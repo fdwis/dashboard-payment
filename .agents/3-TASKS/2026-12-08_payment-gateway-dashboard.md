@@ -1,0 +1,355 @@
+# Implementation Tasks — Payment Gateway Dashboard
+
+**Tanggal:** 2026-12-08  
+**Sumber:** `.agents/1-PRD.md`, `.agents/2-TECH-SPEC.md`, dan kontrak integrasi Payment Gateway  
+**Status keseluruhan:** Todo  
+**Urutan prioritas:** Fondasi lalu MVP  
+**Catatan:** Task adalah rencana dan statusnya mengikuti bukti implementasi/verifikasi yang tercatat pada masing-masing task.
+
+## Keputusan yang Disepakati
+
+- Dashboard menggunakan Laravel full-stack/server-rendered Blade dengan Able Pro sebagai design system utama.
+- Versi project: Laravel `^13.17`, PHP `^8.3`, dan MariaDB `^11`; versi patch runtime server mengikuti constraint project.
+- Database Payment Gateway menggunakan MariaDB `^11`; dashboard akan mengakses database yang sama dengan kredensial serta koneksi terpisah.
+- Login memverifikasi hash bcrypt dari koneksi DB read-only.
+- Pengelolaan akun dilakukan oleh dashboard melalui koneksi DB tersendiri dengan hak tulis terbatas. Perubahan role harus melalui API, bukan direct DB write.
+- Histori audit dibaca melalui koneksi DB read-only.
+- Akses domain (OAuth client, referral, URL, webhook, whitelist, role) tetap melalui REST API dan assertion RS256 per request.
+- Hosting direncanakan pada VPS di belakang HTTPS reverse proxy.
+- Prioritas task: fondasi dan MVP operasional dahulu, kemudian fitur super-admin dan kesiapan deployment.
+
+## Keputusan Terbuka / Gate Implementasi
+
+- Konfirmasi endpoint dan payload API, terutama log/detail/retry; endpoint akun staf belum tersedia dalam kontrak.
+- Sepakati privilege DB minimum serta bagaimana operasi akun dan audit dicatat secara atomik. Koneksi audit untuk pembacaan tetap read-only; kebutuhan write untuk audit akun perlu disepakati.
+- Rinci bootstrap developer root melalui workflow dashboard yang aman sesuai kontrak dan konfigurasi `DASHBOARD_ROOT_USER_IDS`.
+- Verifikasi schema/index aktual `users` dan `audit_logs` sebelum query atau privilege disusun.
+- Tetapkan metode penyimpanan secret yang tersedia pada VPS dan target SLO bila diperlukan.
+
+## Modul 1 — Fondasi Project
+
+### T-01 — Tetapkan versi Laravel, PHP, dan MariaDB yang kompatibel
+- **Deskripsi:** Pilih versi runtime/framework/database berdasarkan kompatibilitas deployment VPS dan kebutuhan kontrak.
+- **Prioritas:** High
+- **Status:** Done
+- **Dependensi:** —
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 2–4 jam
+- **File yang diubah:** `.agents/2-TECH-SPEC.md`, `composer.json`
+- **Keputusan:** Laravel `^13.17`, PHP `^8.3`, MariaDB `^11`; versi patch server tidak dikunci dan harus mengikuti constraint project serta kompatibilitas Payment Gateway.
+- **Verifikasi:** `composer.json` memakai PHP `^8.3` dan Laravel `^13.17`; `composer validate --no-check-publish` berhasil; `composer check-platform-reqs --lock` berhasil pada PHP `8.4.14`; `php artisan --version` berhasil dan melaporkan Laravel `13.46.0`.
+- **Batas verifikasi:** versi patch MariaDB server belum diuji terhadap database live; server akan dikonfigurasi sesuai constraint yang disepakati.
+
+### T-02 — Konfirmasi endpoint dan kontrak API untuk modul dashboard
+- **Deskripsi:** Verifikasi method, path, payload, response, error envelope, dan endpoint yang tersedia; fokus pada log/detail/retry dan konfigurasi assertion.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** —
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `.agents/2-TECH-SPEC.md`, `config/services.php`
+
+### T-03 — Sepakati matriks privilege DB dan pencatatan audit aksi akun
+- **Deskripsi:** Tetapkan koneksi dan grant minimum untuk login, account management, dan audit; pastikan audit aksi akun tidak dapat dipalsukan dan dapat dicatat atomik.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `.agents/2-TECH-SPEC.md`, dokumentasi konfigurasi DB
+
+### T-04 — Bootstrap aplikasi Laravel Blade dan konfigurasi development lokal
+- **Deskripsi:** Buat scaffold aplikasi Laravel sesuai versi yang disepakati, pasang frontend dasar, serta siapkan konfigurasi development tanpa credential production.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-01
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `composer.json`, `routes/`, `resources/`, `.env.example`
+
+### T-05 — Siapkan baseline test dan pemeriksaan kualitas
+- **Deskripsi:** Pastikan test runner dan pemeriksaan kualitas dapat dijalankan untuk baseline project.
+- **Prioritas:** Mid
+- **Status:** Todo
+- **Dependensi:** T-04
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–6 jam
+- **File yang diubah:** `phpunit.xml`, `tests/`, konfigurasi quality tools
+
+## Modul 2 — Autentikasi & Integrasi API
+
+### T-06 — Buat koneksi database autentikasi read-only dan provider user
+- **Deskripsi:** Baca kolom user minimum, status, role, dan hash bcrypt dari koneksi read-only; jangan gunakan koneksi ini untuk menulis.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-01, T-03, T-04
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `config/database.php`, `config/auth.php`, `app/Providers/`, `app/Auth/`
+
+### T-07 — Implementasikan login/logout berbasis sesi
+- **Deskripsi:** Tambahkan login/logout, regenerasi session ID, CSRF protection, pembatasan percobaan, dan pesan kegagalan generik.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-06
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 6–10 jam
+- **File yang diubah:** `routes/web.php`, `app/Http/Controllers/Auth/`, `resources/views/auth/`, `tests/Feature/Auth/`
+
+### T-08 — Implementasikan middleware/policy status dan role
+- **Deskripsi:** Lindungi route sesuai status dan kewenangan; operasi super-admin harus diverifikasi server-side dan mengikuti status/role terbaru.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-07, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 6–10 jam
+- **File yang diubah:** `app/Http/Middleware/`, `app/Policies/`, `routes/web.php`, `tests/Feature/Authorization/`
+
+### T-09 — Buat service signing assertion RS256
+- **Deskripsi:** Buat JWT per request dengan `kid`, claim wajib, timestamp, dan UUID v4 `jti` unik; kunci hanya dari secret/config deployment terlindungi.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-01, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 8–12 jam
+- **File yang diubah:** `app/Services/DashboardAssertion/`, `config/services.php`, `tests/Unit/`
+
+### T-10 — Buat API client yang menandatangani request final
+- **Deskripsi:** Kirim `X-Dashboard-Assertion`; pertahankan method, request-target, query mentah, dan byte body secara identik setelah signing.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-09, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 8–12 jam
+- **File yang diubah:** `app/Services/PaymentGateway/`, `tests/Feature/Services/`
+
+### T-11 — Tangani error API dan redaksi log
+- **Deskripsi:** Petakan error ke pesan aman dan pastikan assertion, secret, token, password, serta credential tidak tercatat.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-10
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `app/Services/PaymentGateway/`, `app/Exceptions/`, `config/logging.php`, `tests/`
+
+### T-12 — Uji alur auth, otorisasi, dan assertion
+- **Deskripsi:** Uji login, role, claim signing, body hash, request-target, dan assertion baru saat request diulang.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-07–T-11
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 8–12 jam
+- **File yang diubah:** `tests/Feature/`, `tests/Unit/`
+
+## Modul 3 — Fitur Operasional MVP
+
+### T-13 — Buat layout, navigasi, dan komponen status dashboard
+- **Deskripsi:** Buat shell dashboard dan navigasi yang menampilkan menu sesuai kewenangan pengguna.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-08
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 6–10 jam
+- **File yang diubah:** `resources/views/layouts/`, `resources/views/components/`, `routes/web.php`
+
+### T-14 — Buat daftar/filter dan detail OAuth client
+- **Deskripsi:** Tampilkan daftar dengan filter revoked dan detail client tanpa secret.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-10, T-13, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 6–10 jam
+- **File yang diubah:** `app/Http/Controllers/`, `app/Services/PaymentGateway/`, `resources/views/oauth-clients/`, `tests/Feature/`
+
+### T-15 — Implementasikan create, rename, regenerate secret, dan revoke client
+- **Deskripsi:** Buat client; tampilkan secret satu kali saja; dukung update nama, rotasi, dan revoke sesuai aturan API.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-14
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 8–12 jam
+- **File yang diubah:** `app/Http/Requests/`, `app/Http/Controllers/`, `resources/views/oauth-clients/`, `tests/Feature/`
+
+### T-16 — Implementasikan daftar referral dan CRUD konfigurasi notify
+- **Deskripsi:** Tampilkan referral induk dan buat/lihat/ubah/archive/restore konfigurasi anak melalui API.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-10, T-13, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 8–12 jam
+- **File yang diubah:** `app/Http/Controllers/`, `app/Services/PaymentGateway/`, `resources/views/referrals/`, `tests/Feature/`
+
+### T-17 — Implementasikan approval/replacement dan revoke URL notify
+- **Deskripsi:** Kelola URL induk dan anak; validasi input/HTTPS production dan tampilkan status approval.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-16
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 6–10 jam
+- **File yang diubah:** `app/Http/Requests/`, `app/Http/Controllers/`, `resources/views/referrals/`, `tests/Feature/`
+
+### T-18 — Buat daftar dan detail log webhook
+- **Deskripsi:** Tampilkan status dan error yang aman berdasarkan endpoint serta payload terkonfirmasi.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-10, T-13, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 6–10 jam
+- **File yang diubah:** `app/Http/Controllers/`, `resources/views/webhook-logs/`, `tests/Feature/`
+
+### T-19 — Implementasikan aksi retry webhook
+- **Deskripsi:** Minta retry lewat API, tampilkan konfirmasi/hasil, dan jangan mengulang event yang tidak memenuhi kebijakan retry.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-18, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `app/Http/Controllers/`, `app/Services/PaymentGateway/`, `resources/views/webhook-logs/`, `tests/Feature/`
+
+### T-20 — Implementasikan pengelolaan IP whitelist
+- **Deskripsi:** Buat daftar, tambah, ubah, dan revoke konfigurasi IP melalui API.
+- **Prioritas:** Mid
+- **Status:** Todo
+- **Dependensi:** T-10, T-13, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 6–10 jam
+- **File yang diubah:** `app/Http/Controllers/`, `app/Http/Requests/`, `resources/views/ip-whitelists/`, `tests/Feature/`
+
+### T-21 — Tampilkan peringatan whitelist belum enforce
+- **Deskripsi:** Tegaskan pada UI bahwa konfigurasi tidak membatasi akses jaringan dan tidak mengubah callback H2H.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-20
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 2–4 jam
+- **File yang diubah:** `resources/views/ip-whitelists/`, `tests/Feature/`
+
+### T-22 — Uji integrasi modul operasional
+- **Deskripsi:** Uji otorisasi, validasi, error handling, secret satu kali, serta batas retry dan whitelist.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-14–T-21
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 8–12 jam
+- **File yang diubah:** `tests/Feature/`
+
+## Modul 4 — Akun, Role, Server Key & Audit
+
+### T-23 — Rinci dan sepakati bootstrap developer root
+- **Deskripsi:** Definisikan workflow dashboard yang aman, integrasi `DASHBOARD_ROOT_USER_IDS`, dan perlindungan root dari edit/nonaktif/downgrade.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-02, T-03
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `.agents/2-TECH-SPEC.md`, dokumentasi operasional
+
+### T-24 — Implementasikan pengelolaan profil/status akun staf
+- **Deskripsi:** Gunakan koneksi DB terbatas; cegah hard-delete dan perubahan `role` langsung.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-03, T-08, T-23
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 8–12 jam
+- **File yang diubah:** `config/database.php`, `app/Services/StaffAccounts/`, `app/Http/Controllers/`, `resources/views/staff-accounts/`, `tests/Feature/`
+
+### T-25 — Implementasikan reset password staf
+- **Deskripsi:** Reset password dengan bcrypt, otorisasi super-admin, dan redaksi seluruh data sensitif.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-24
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `app/Services/StaffAccounts/`, `app/Http/Requests/`, `resources/views/staff-accounts/`, `tests/Feature/`
+
+### T-26 — Implementasikan perubahan role melalui API
+- **Deskripsi:** Beri/cabut role `admin` menggunakan endpoint API; jangan menulis `role` melalui koneksi DB dashboard.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-10, T-08, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 6–10 jam
+- **File yang diubah:** `app/Services/PaymentGateway/`, `app/Http/Controllers/`, `resources/views/staff-accounts/`, `tests/Feature/`
+
+### T-27 — Implementasikan halaman baca audit
+- **Deskripsi:** Baca histori dengan filter/paginasi melalui koneksi read-only; jangan sediakan edit/hapus.
+- **Prioritas:** Mid
+- **Status:** Todo
+- **Dependensi:** T-03, T-13
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 6–10 jam
+- **File yang diubah:** `config/database.php`, `app/Http/Controllers/`, `resources/views/audit-logs/`, `tests/Feature/`
+
+### T-28 — Implementasikan lifecycle webhook server key
+- **Deskripsi:** Daftar metadata, terbitkan, aktifkan/rotasi, dan cabut key; secret hanya ditampilkan satu kali.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-10, T-08, T-02
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 8–12 jam
+- **File yang diubah:** `app/Services/PaymentGateway/`, `app/Http/Controllers/`, `resources/views/webhook-keys/`, `tests/Feature/`
+
+### T-29 — Uji proteksi root, akun, role, audit, dan key
+- **Deskripsi:** Verifikasi otorisasi, lifecycle key, log redaction, dan bahwa audit tidak menyimpan credential/secret.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-23–T-28
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 8–12 jam
+- **File yang diubah:** `tests/Feature/`, `tests/Unit/`
+
+## Modul 5 — Deployment & Verifikasi
+
+### T-30 — Dokumentasikan lingkungan VPS dan prosedur deploy/rollback
+- **Deskripsi:** Tetapkan runtime, reverse proxy HTTPS, deployment, dan rollback tanpa menjalankan production rollout otomatis.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-01, T-04
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `docs/deployment.md`, konfigurasi deploy
+
+### T-31 — Siapkan konfigurasi production dan prosedur key
+- **Deskripsi:** Simpan private key melalui mekanisme secret yang disetujui; dokumentasikan rotasi dan revokasi.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-02, T-09, T-30
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `config/services.php`, `.env.example`, `docs/security.md`
+
+### T-32 — Terapkan kredensial DB least-privilege dan pembatasan jaringan
+- **Deskripsi:** Pisahkan kredensial koneksi dan batasi akses database dari host dashboard yang disetujui.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-03, T-30
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `config/database.php`, dokumentasi operasional
+
+### T-33 — Siapkan logging dan pemantauan aman
+- **Deskripsi:** Tambahkan health monitoring dan redaksi; verifikasi assertion/secret tidak muncul dalam log.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-11, T-30
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `config/logging.php`, `app/`, `docs/operations.md`, `tests/`
+
+### T-34 — Verifikasi otomatis dan manual di sandbox/staging
+- **Deskripsi:** Jalankan suite dan uji alur utama pada environment non-production yang disetujui.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-12, T-22, T-29, T-31–T-33
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 1–2 hari
+- **File yang diubah:** `tests/`, laporan verifikasi
+
+### T-35 — Lakukan review keamanan dan keputusan go/no-go
+- **Deskripsi:** Tinjau hasil test, risiko tersisa, checklist kesiapan, dan rekomendasi rollout; deployment production membutuhkan persetujuan terpisah.
+- **Prioritas:** High
+- **Status:** Todo
+- **Dependensi:** T-34
+- **Tanggal:** 2026-12-08
+- **Estimasi:** 4–8 jam
+- **File yang diubah:** `docs/security-review.md`, `docs/deployment.md`
