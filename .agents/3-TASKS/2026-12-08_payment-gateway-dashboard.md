@@ -96,11 +96,14 @@
 ### T-06 — Buat koneksi database autentikasi read-only dan provider user
 - **Deskripsi:** Baca kolom user minimum, status, role, dan hash bcrypt dari koneksi read-only; jangan gunakan koneksi ini untuk menulis.
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Blocked
 - **Dependensi:** T-01, T-03, T-04
 - **Tanggal:** 2026-12-08
 - **Estimasi:** 4–8 jam
-- **File yang diubah:** `config/database.php`, `config/auth.php`, `app/Providers/`, `app/Auth/`
+- **File yang diubah:** `config/database.php`, `config/auth.php`, `app/Providers/AppServiceProvider.php`, `app/Auth/`, `tests/Unit/Auth/`
+- **Hasil implementasi:** Ditambahkan koneksi bernama `gateway_auth` dengan credential khusus berbasis environment dan fallback ke credential DB lokal (username fallback `root`); koneksi default tetap tidak berubah. `GatewayUser` terikat eksplisit ke koneksi tersebut. Provider autentikasi mengambil hanya kolom `id`, `name`, `email`, `password`, `role`, dan `status`, menggunakan validasi hash bawaan Laravel, tidak mencari remember token, menolak update remember token, dan menonaktifkan rehash agar jalur provider tidak menulis. Tidak ada migrasi atau mutasi data gateway; `.env` lokal tidak diubah.
+- **Verifikasi kode:** `php artisan test --compact` lulus (6 test, 22 assertion); `vendor/bin/pint --dirty --format agent`, `php artisan view:cache`, `php artisan config:show database.default` (tetap `mariadb`), `php artisan config:show auth.providers.users`, dan `git diff --check` berhasil.
+- **Blocker/verifikasi operasional:** Tetap Blocked mengikuti T-03. Credential `root` punya privilege luas sehingga pembatasan read-only hanya dibuktikan pada perilaku provider, bukan hak database. Konektivitas dan grant khusus aplikasi ke gateway belum diuji; sebelum status Done perlu akun/grant read-only yang disetujui dan verifikasi terhadap environment yang benar.
 
 ### T-07 — Implementasikan login/logout berbasis sesi
 - **Deskripsi:** Tambahkan login/logout, regenerasi session ID, CSRF protection, pembatasan percobaan, dan pesan kegagalan generik.
