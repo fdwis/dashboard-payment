@@ -61,20 +61,26 @@
 ### T-04 — Bootstrap aplikasi Laravel Blade dan konfigurasi development lokal
 - **Deskripsi:** Buat scaffold aplikasi Laravel sesuai versi yang disepakati, pasang frontend dasar, serta siapkan konfigurasi development tanpa credential production.
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-01
 - **Tanggal:** 2026-12-08
 - **Estimasi:** 4–8 jam
 - **File yang diubah:** `composer.json`, `routes/`, `resources/`, `.env.example`
+- **Hasil:** Route beranda bernama `home` memakai layout Blade global Able Pro; asset runtime theme lokal disalin ke `public/assets/`; Vite tidak lagi memakai Tailwind. `.env.example` memakai database development `payment_gateway`, placeholder username tanpa credential production, serta driver file/sync agar runtime lokal tidak bergantung pada tabel service database. Perintah migrasi otomatis di Composer setup dihapus untuk melindungi schema Gateway.
+- **Verifikasi:** `npm install --ignore-scripts`, `npm run build`, `php artisan view:cache`, `php artisan test --compact` (2 test lulus), `composer validate --no-check-publish`, `php artisan route:list --except-vendor`, dan pemeriksaan konfigurasi efektif menunjukkan database default `payment_gateway`. Tidak ada migrasi atau query mutasi database dijalankan; `.env` lokal tidak diubah.
+- **Batas verifikasi:** Belum dilakukan uji visual browser/responsiveness. Konfigurasi PHPUnit yang sudah ada tetap memakai `payment_gateway_sandbox`; pengujian ini tidak memverifikasi koneksi/grant aplikasi T-03.
 
 ### T-05 — Siapkan baseline test dan pemeriksaan kualitas
 - **Deskripsi:** Pastikan test runner dan pemeriksaan kualitas dapat dijalankan untuk baseline project.
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-04
 - **Tanggal:** 2026-12-08
 - **Estimasi:** 4–6 jam
 - **File yang diubah:** `phpunit.xml`, `tests/`, konfigurasi quality tools
+- **Hasil:** Smoke test feature beranda memverifikasi response sukses, view `home`, dan teks bootstrap yang terlihat. Konfigurasi PHPUnit yang sudah ada dipertahankan; test runner berjalan tanpa migrasi database. Tidak perlu menambah dependency atau konfigurasi quality tool baru.
+- **Verifikasi:** Baseline sebelum perubahan: 2 test lulus. Setelah perubahan: `php artisan test --compact` lulus (2 test, 4 assertion); `vendor/bin/pint --dirty --format agent`, `composer validate --no-check-publish`, `npm run build`, dan `git diff --check` berhasil.
+- **Batas verifikasi:** Test yang tersedia tidak memakai database; keberhasilan suite tidak membuktikan konektivitas maupun grant pada `payment_gateway_sandbox`. Tidak ada migrasi, seeding, atau operasi mutasi database yang dijalankan.
 
 ## Modul 2 — Autentikasi & Integrasi API
 
