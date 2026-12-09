@@ -1,7 +1,7 @@
 # Tech Spec — Payment Gateway Dashboard
 
-**Status:** Disetujui oleh pengguna; keputusan fondasi T-01 telah ditetapkan dan diverifikasi. Implementasi fitur dashboard belum dimulai. Keputusan teknis terbuka lainnya dicatat pada bagian tindak lanjut.
-**Sumber kontrak:** `C:/laragon/www/payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`
+**Status:** Disetujui oleh pengguna; T-01 dan T-02 selesai. Schema `payment_gateway_sandbox` untuk T-03 telah diverifikasi baca-saja dan default role SQL `NULL` sesuai. T-03 masih diblokir sampai grant akun aplikasi dan uji privilege/transaksi diverifikasi; grant deployment belum diterapkan.
+**Sumber kontrak:** [`docs/DASHBOARD-INTEGRATION-REFERENCE.md`](../docs/DASHBOARD-INTEGRATION-REFERENCE.md), salinan lokal referensi integrasi Payment Gateway.
 
 ## 1. Tech Stack & Arsitektur
 
@@ -36,7 +36,7 @@ Laravel Dashboard (VPS)
 - Laravel menjadi aplikasi server-side; browser tidak menerima private key atau memanggil API gateway secara langsung.
 - Operasi domain—OAuth client, referral, URL, webhook, whitelist, dan perubahan role—dilakukan melalui REST API.
 - Akses database dashboard dibatasi untuk autentikasi, workflow akun yang belum memiliki endpoint API, serta pembacaan histori audit.
-- **Guardrail:** perubahan role tetap melalui API. Kredensial DB untuk login, pengelolaan akun, dan pembacaan audit dipisahkan serta diberi hak minimum. Cara audit untuk aksi pengelolaan akun perlu dirinci sebelum implementasi.
+- **Guardrail:** perubahan role tetap melalui API. Kredensial DB untuk login, pengelolaan akun/audit-write, dan pembacaan audit dipisahkan serta diberi hak minimum. Audit actor selalu diturunkan dari sesi/identitas yang tervalidasi; input klien tidak dapat memilih actor.
 
 ### Struktur Folder Usulan
 
@@ -112,11 +112,18 @@ erDiagram
 Relasi tersebut adalah referensi kontrak Payment Gateway. Dashboard mengakses entitas domain melalui API, bukan mengelolanya langsung lewat Eloquent.
 
 ### Strategi Hak Akses Database
-1. **Login:** koneksi read-only ke kolom user minimum yang diperlukan, termasuk hash bcrypt untuk verifikasi kredensial.
-2. **Pembacaan audit:** koneksi read-only ke `audit_logs`.
-3. **Pengelolaan akun:** koneksi terpisah dengan hak terbatas pada kolom akun yang dikelola dashboard; tidak diberi hak mengubah `role`.
-4. **Audit aksi akun:** aksi tulis akun tetap perlu tercatat. Usulan awal: koneksi pengelolaan akun memperoleh hak `INSERT` terbatas ke `audit_logs` agar perubahan akun dan audit dapat berada dalam transaksi yang sama. Privilege, format event, dan pembatasan append-only perlu divalidasi dengan schema/API gateway.
-5. **Perubahan role:** tetap melalui API; jangan menulis `role` langsung lewat koneksi DB dashboard.
+Matriks operasional, contoh grant berbasis kolom, pemisahan kredensial, serta batas verifikasi dicatat pada [`docs/DATABASE-ACCESS.md`](../docs/DATABASE-ACCESS.md). Matriks ini adalah target privilege; belum ada grant aplikasi yang dibuat atau diverifikasi.
+
+1. **Login/authentication:** koneksi read-only khusus untuk kolom `users` yang diperlukan, termasuk password hash bcrypt. Koneksi ini tidak menulis user maupun audit.
+2. **Account management dan audit-write:** kredensial terpisah. Hak baca/tulis `users` dibatasi ke kolom workflow akun yang disetujui, tidak memiliki `UPDATE(role)` atau `DELETE`; hak audit dibatasi ke `INSERT` kolom payload audit dan tidak mencakup `UPDATE`/`DELETE`.
+3. **Login audit:** setelah login berhasil dan actor teridentifikasi, backend memakai koneksi account-management/audit-write untuk mencatat event login. Actor harus berasal dari user yang berhasil diautentikasi; identitas dari body/query/header tidak diterima sebagai actor. Login gagal tanpa user terverifikasi tidak dapat ditulis dengan benar sebagai `actor_user_id` berdasarkan schema saat ini.
+4. **Audit aksi akun:** perubahan user dan catatan audit terkait dijalankan lewat koneksi account-management yang sama dan dalam satu transaksi InnoDB. Kegagalan INSERT audit membatalkan mutasi user, dan kegagalan mutasi user tidak menghasilkan audit.
+5. **Pembacaan audit:** koneksi tersendiri read-only ke kolom histori `audit_logs`; tidak dipakai untuk menulis akun/audit.
+6. **Perubahan role:** tetap melalui API `PATCH /api/admin/users/{userId}/role`; tidak ada direct DB write untuk role.
+
+Audit yang dicatat dashboard menggunakan `subject_type='user'`; untuk aktivitas login, `actor_user_id` dan `subject_id` menunjuk user yang login. Untuk aksi akun, actor adalah super-admin yang sedang terautentikasi dan subject adalah akun yang dikelola. Event minimum yang direncanakan: `user.login.succeeded`, `user.created`, `user.updated`, `user.password.reset`, `user.activated`, dan `user.deactivated`. Catat hanya metadata aman; jangan audit nilai password/hash, token sesi, assertion, atau credential. Pengulangan/no-op tidak boleh menghasilkan audit perubahan palsu.
+
+Istilah “client” untuk login harus berarti principal yang punya `users.id`. OAuth client tidak memiliki foreign-key yang cocok untuk `audit_logs.actor_user_id`; jangan mengatribusikan OAuth client langsung sebagai actor tanpa model identitas yang disetujui.
 
 ### Index & Integritas
 - Dashboard menggunakan index yang sudah ada pada `users.email` untuk login; keunikan email harus dipastikan pada schema aktual.
@@ -125,9 +132,13 @@ Relasi tersebut adalah referensi kontrak Payment Gateway. Dashboard mengakses en
 - Tidak ada perubahan schema gateway yang diasumsikan atau direncanakan dalam rancangan ini.
 
 ### Risiko & Keputusan Terbuka
-- Dokumen kontrak bukan inspeksi schema database aktual; tipe kolom, index, dan constraint harus diverifikasi sebelum implementasi.
-- Hak tulis akun melalui dashboard adalah pengecualian terhadap prinsip operasi domain lewat API. Harus dibatasi, diuji, dan diaudit.
-- Pembacaan audit read-only saja tidak cukup untuk mencatat aksi pengelolaan akun. Usulan hak `INSERT` audit di atas perlu disetujui bersama pemilik gateway.
+- Koneksi Boost default melihat database `payment_gateway`; inspeksi sandbox berikutnya menggunakan query baca-saja yang mengkualifikasi penuh `payment_gateway_sandbox`. Keduanya MariaDB `11.4.2`. Jangan menganggap temuan pada satu schema mewakili environment lain.
+- Schema sandbox memiliki `users.id` unsigned bigint PK, `users_email_unique`, dan `users.role VARCHAR(50) NULL DEFAULT NULL` (SQL NULL, terkonfirmasi oleh DDL aktual). `audit_logs` InnoDB memiliki FK actor ke `users.id` dengan `ON DELETE RESTRICT`/`ON UPDATE RESTRICT`, tiga indeks histori, dan tidak ditemukan trigger. `changes` adalah `LONGTEXT` dengan constraint `JSON_VALID`, bukan tipe native JSON. Rincian ada di `docs/DATABASE-ACCESS.md`.
+- Inspeksi sebelumnya terhadap schema berbeda `payment_gateway` menunjukkan `users.role DEFAULT 'NULL'` (string literal); ini bukan hasil sandbox dan perlu diperlakukan sebagai temuan environment terpisah. Jangan memberi account writer hak INSERT/UPDATE `role` sebagai workaround.
+- Pemilik Payment Gateway menyetujui koneksi account-management melakukan `INSERT` terbatas ke `audit_logs` untuk aktivitas login client/staf/operator/super-admin dan aksi pengelolaan akun. Persetujuan tidak memberi hak `UPDATE`/`DELETE` audit atau hak mengubah role.
+- `SHOW GRANTS` pada koneksi inspeksi menunjukkan `root@localhost` dengan hak administratif; ini bukan bukti grant aplikasi. Tidak ditemukan akun/grant deployment khusus dashboard, sehingga prinsip least privilege belum diverifikasi secara operasional.
+- Hak `INSERT` tabel/kolom mencegah update/delete lewat kredensial aplikasi dan membatasi field yang dapat ditulis, tetapi tidak memvalidasi nilai actor/event. Identitas actor harus dipaksakan di server. Pemegang kredensial account-management yang dikompromikan tetap dapat menulis actor/event palsu; perlindungan dari kompromi credential memerlukan mekanisme tambahan di luar grant INSERT biasa.
+- Hak tulis akun melalui dashboard tetap pengecualian terhadap prinsip operasi domain lewat API. Jangan jalankan GRANT, migration, atau perubahan data pada Payment Gateway sebagai bagian T-03; penerapan grant memerlukan rollout dengan account/environment yang telah dikonfirmasi.
 - Pengelolaan sesi Laravel dapat memakai storage lokal pada satu VPS; jika dashboard berjalan di beberapa instance, strategi sesi/cache bersama perlu diputuskan.
 
 ## 3. Interface Design
@@ -183,8 +194,27 @@ Route dashboard adalah antarmuka internal; path dan payload API gateway tetap me
 - Form URL menampilkan status approval serta aturan HTTPS di production.
 - Error API ditampilkan sebagai pesan aman; assertion, key, dan detail kredensial tidak ditampilkan.
 
-### Keputusan yang Masih Perlu Dikonfirmasi
-Endpoint untuk pembacaan log/retry dan akun staf belum dirinci lengkap pada kontrak; endpoint audit-read juga belum disebutkan. Route dashboard di atas adalah rancangan UI, bukan klaim bahwa endpoint API tersebut sudah tersedia.
+### Status Kontrak Endpoint API
+Route dashboard di atas adalah antarmuka internal; bukan path API Payment Gateway. Endpoint domain dan assertion mengikuti referensi kontrak lokal. Akun staf dikelola melalui workflow database dashboard dan bukan endpoint API umum; perubahan role tetap dilakukan melalui API.
+
+#### Notify log, detail, dan retry — diverifikasi terhadap implementasi Payment Gateway
+
+| Method dan path API | Request | Respons sukses | Aturan |
+|---|---|---|---|
+| `GET /api/admin/notify-logs` | Query opsional `status` (`pending`, `sent`, `failed`), `transaction_id` (maks. 20 karakter), `event_id` (maks. 50), `endpoint` (maks. 255), dan `per_page` (integer 1–100; default 20). | Paginator Laravel: `data`, `links`, `meta`. Resource list memuat `id`, `transaction_id`, `event_id`, `status`, `attempts`, `last_attempt_at`, `created_at`, `updated_at`. | Urut terbaru dahulu. `transaction_id` dipetakan ke kolom `kode_tagihan`. Endpoint/payload/error internal tidak disertakan dalam list.
+| `GET /api/admin/notify-logs/{id}` | Tanpa body. | Satu resource dengan field yang sama seperti list. | Detail juga tidak mengekspos `endpoint`, `request_payload`, `response_payload`, atau `last_error`.
+| `POST /api/admin/notify-logs/{id}/retry` | Tanpa body. | HTTP 200: `message`, `id`, `status`, `attempts`. | Hanya log berstatus `failed` yang dapat diminta retry; status berubah menjadi `pending` saat dispatch diterima.
+| `POST /api/admin/notify-logs/retry-failed` | JSON opsional `{"limit":50}`; integer 1–200, default 50. | HTTP 200: `message`, `requested_limit`, `dispatched`, `ids`. | Memproses hanya log `failed`, urut dari `last_attempt_at` paling lama. `limit` adalah batas batch, bukan ukuran pagination.
+
+Keempat route memakai assertion dashboard melalui middleware yang sama. Assertion tidak dapat diganti Passport Bearer token. Assertion tidak valid/absen atau subject tidak aktif menghasilkan HTTP 401 generik `Unauthenticated.`. Filter/body tidak valid menghasilkan HTTP 422; retry satu log yang tidak berstatus `failed` juga menghasilkan HTTP 422 dengan `message`. ID yang tidak ditemukan menghasilkan HTTP 404. Respons validasi Laravel dapat memuat `message` dan `errors`; jangan mengasumsikan envelope resource untuk error.
+
+Kontrak di atas dicocokkan dengan route, controller, resource, service, dan feature test Payment Gateway. Test memastikan endpoint/payload/error sensitif disembunyikan dari respons, assertion baru wajib per request, serta retry individual dan batch hanya mengantrikan status gagal. Retry webhook memakai `event_id` yang sama; aturan ACK/retry outbound tetap mengacu pada referensi kontrak.
+
+#### Batas kepastian endpoint lainnya
+
+- Path/method OAuth client, role, referral/URL, server key, dan IP whitelist mengacu pada referensi integrasi lokal. Bentuk payload/response yang tidak dirinci di sana tetap dianggap belum ditetapkan; jangan menebak atau memperluas kontraknya.
+- Tidak ada endpoint API umum untuk daftar/provisioning/reset password akun staf atau untuk membaca audit. Workflow akun dan pembacaan audit mengikuti rancangan koneksi DB dashboard; verifikasi schema/privilege adalah pekerjaan task terpisah.
+- Error API wajib mempertahankan HTTP status dan envelope upstream yang benar-benar dikirim. Jangan menormalisasi error menjadi sukses atau menampilkan detail sensitif.
 
 ## 4. Alur Logika & Business Rules
 
@@ -246,6 +276,11 @@ Endpoint untuk pembacaan log/retry dan akun staf belum dirinci lengkap pada kont
 - Siapkan backup konfigurasi non-secret, pemantauan kesehatan aplikasi/API, dan prosedur pencabutan key bila terjadi kebocoran.
 - Atur logging agar tidak mencatat header assertion, body sensitif, private key, atau secret yang diterima satu kali.
 
+### Konfigurasi Payment Gateway
+`config/services.php` menyediakan `services.payment_gateway` untuk `base_url`, `connect_timeout`, `timeout`, serta `assertion.issuer`, `assertion.audience`, `assertion.active_kid`, dan `assertion.private_keys`. Nilai runtime diambil dari `PAYMENT_GATEWAY_BASE_URL`, `PAYMENT_GATEWAY_CONNECT_TIMEOUT`, `PAYMENT_GATEWAY_TIMEOUT`, `DASHBOARD_ASSERTION_ISSUER`, `DASHBOARD_ASSERTION_AUDIENCE`, `DASHBOARD_ASSERTION_ACTIVE_KID`, dan `DASHBOARD_ASSERTION_PRIVATE_KEYS`.
+
+`DASHBOARD_ASSERTION_PRIVATE_KEYS` harus berupa JSON object `kid` → PEM private key. Konfigurasi mem-parse JSON dan escape newline; PEM/key aktual hanya disediakan oleh secret manager atau konfigurasi deployment, tidak dimasukkan ke repository atau `.env.example`. Kode aplikasi nantinya membaca nilai melalui `config('services.payment_gateway...')`, bukan memanggil `env()` langsung. Config ini belum membuat HTTP request atau menandatangani assertion.
+
 ### Development Setup
 Constraint project adalah Laravel `^13.17` dan PHP `^8.3`; database menggunakan MariaDB `^11`. Server deployment harus menyediakan versi yang memenuhi constraint tersebut dan kompatibel dengan Payment Gateway. Versi patch server belum dikunci. Runtime lokal yang diverifikasi adalah PHP `8.4.14` dan Laravel `13.46.0`.
 
@@ -263,8 +298,7 @@ php artisan serve
 Jangan mengisi `.env` dengan credential production atau menjalankan migrasi pada database Payment Gateway dari dashboard.
 
 ### Keputusan/Tindak Lanjut Sebelum Implementasi
-- Verifikasi schema dan index `users`/`audit_logs` yang sebenarnya.
-- Sepakati privilege DB untuk operasi tulis akun dan pencatatan audit atomik; akses audit untuk pembacaan tetap read-only.
-- Konfirmasi ketersediaan endpoint API untuk log/retry dan rincian responsnya.
+- Schema, index, dan FK `payment_gateway_sandbox` telah diverifikasi baca-saja. Sebelum penerapan deployment, verifikasi grant aktual dengan masing-masing akun aplikasi dan pastikan identitas actor login adalah `users.id` (bukan OAuth client ID).
+- Terapkan grant least-privilege hanya pada rollout yang disetujui; grant aktual harus diverifikasi dengan koneksi masing-masing sebelum T-32 selesai.
 - Pastikan runtime VPS memenuhi PHP `^8.3` dan MariaDB `^11`, serta kompatibel dengan Payment Gateway; tetapkan metode penyimpanan secret yang tersedia pada VPS.
 - Tetapkan SLO performa/ketersediaan bila dibutuhkan.

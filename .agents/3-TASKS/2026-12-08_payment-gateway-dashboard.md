@@ -2,7 +2,7 @@
 
 **Tanggal:** 2026-12-08  
 **Sumber:** `.agents/1-PRD.md`, `.agents/2-TECH-SPEC.md`, dan kontrak integrasi Payment Gateway  
-**Status keseluruhan:** Todo  
+**Status keseluruhan:** In Progress (T-03 blocked; T-04 dan T-05 done)
 **Urutan prioritas:** Fondasi lalu MVP  
 **Catatan:** Task adalah rencana dan statusnya mengikuti bukti implementasi/verifikasi yang tercatat pada masing-masing task.
 
@@ -20,10 +20,10 @@
 
 ## Keputusan Terbuka / Gate Implementasi
 
-- Konfirmasi endpoint dan payload API, terutama log/detail/retry; endpoint akun staf belum tersedia dalam kontrak.
-- Sepakati privilege DB minimum serta bagaimana operasi akun dan audit dicatat secara atomik. Koneksi audit untuk pembacaan tetap read-only; kebutuhan write untuk audit akun perlu disepakati.
+- Implementasi route lain yang payload/response-nya belum dirinci pada kontrak harus diverifikasi terhadap API sebelum modul terkait dibangun. Akun staf tetap workflow database dashboard, bukan endpoint API umum.
+- T-03 merancang privilege minimum dan transaksi akun/audit. Schema aktual `payment_gateway_sandbox` mengonfirmasi `users.role DEFAULT NULL` (SQL NULL). Temuan `DEFAULT 'NULL'` berasal dari schema berbeda `payment_gateway`; grant tetap hanya diterapkan lewat rollout tersendiri yang disetujui.
 - Rinci bootstrap developer root melalui workflow dashboard yang aman sesuai kontrak dan konfigurasi `DASHBOARD_ROOT_USER_IDS`.
-- Verifikasi schema/index aktual `users` dan `audit_logs` sebelum query atau privilege disusun.
+- T-03 telah memeriksa schema/index/FK/trigger `payment_gateway_sandbox` secara baca-saja; grant dan uji akun aplikasi tetap perlu diverifikasi sebelum rollout.
 - Tetapkan metode penyimpanan secret yang tersedia pada VPS dan target SLO bila diperlukan.
 
 ## Modul 1 — Fondasi Project
@@ -43,20 +43,29 @@
 ### T-02 — Konfirmasi endpoint dan kontrak API untuk modul dashboard
 - **Deskripsi:** Verifikasi method, path, payload, response, error envelope, dan endpoint yang tersedia; fokus pada log/detail/retry dan konfigurasi assertion.
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** —
 - **Tanggal:** 2026-12-08
 - **Estimasi:** 4–8 jam
-- **File yang diubah:** `.agents/2-TECH-SPEC.md`, `config/services.php`
+- **File yang diubah:** `docs/DASHBOARD-INTEGRATION-REFERENCE.md`, `.agents/2-TECH-SPEC.md`, `config/services.php`
+- **Hasil:** Referensi kontrak disalin ke repository dashboard dan Tech Spec diarahkan ke salinan lokal. Method/path, filter/body, response, error, dan aturan retry notify-log diverifikasi terhadap route, controller, resource, service, dan feature test Payment Gateway. Path/method fitur lainnya tetap merujuk kontrak; detail payload/response yang tidak didefinisikan ditandai agar tidak ditebak. Akun staf/audit-read bukan endpoint API umum.
+- **Konfigurasi:** `services.payment_gateway` memuat base URL, timeout, issuer, audience, active `kid`, dan map private key JSON dari environment. Tidak ada credential/key nyata yang ditambahkan.
+- **Verifikasi:** Pemeriksaan statis kontrak terhadap implementasi dan test Payment Gateway; `php -l config/services.php`, `php artisan config:clear`, serta `php artisan config:cache` (bila berhasil) dan `php artisan config:clear` setelahnya.
 
 ### T-03 — Sepakati matriks privilege DB dan pencatatan audit aksi akun
-- **Deskripsi:** Tetapkan koneksi dan grant minimum untuk login, account management, dan audit; pastikan audit aksi akun tidak dapat dipalsukan dan dapat dicatat atomik.
+- **Deskripsi:** Tetapkan koneksi dan grant minimum untuk login, account management, dan audit; paksa atribusi actor/event di backend dan catat aksi akun secara atomik. Grant INSERT saja tidak melindungi dari credential database writer yang dikompromikan.
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Blocked
 - **Dependensi:** T-02
 - **Tanggal:** 2026-12-08
 - **Estimasi:** 4–8 jam
-- **File yang diubah:** `.agents/2-TECH-SPEC.md`, dokumentasi konfigurasi DB
+- **File yang diubah:** `.agents/2-TECH-SPEC.md`, `docs/DATABASE-ACCESS.md`, `.agents/3-TASKS.md`
+- **Keputusan:** Pemilik Payment Gateway menyetujui INSERT kolom terbatas ke `audit_logs` melalui kredensial account-management untuk login dan aksi pengelolaan akun. Audit viewer memakai credential read-only; account writer tidak memperoleh update/delete audit, delete akun, atau update role.
+- **Hasil:** Matriks koneksi/grant minimum, alur audit dan transaksi, event yang direncanakan, batas atribusi actor, serta prosedur verifikasi ditulis di Tech Spec dan `docs/DATABASE-ACCESS.md`. Tidak ada grant atau perubahan database yang dijalankan.
+- **Verifikasi schema:** Query baca-saja yang mengkualifikasi penuh `payment_gateway_sandbox` mengonfirmasi MariaDB 11.4.2; `users` InnoDB dengan PK bigint unsigned, unique email, dan `role VARCHAR(50) NULL DEFAULT NULL`; `audit_logs` InnoDB dengan FK actor (`ON DELETE/UPDATE RESTRICT`), indeks histori, `changes LONGTEXT` dengan constraint `JSON_VALID`, dan tanpa trigger pada kedua tabel. Temuan schema berbeda `payment_gateway` tidak dianggap bukti sandbox. `SHOW GRANTS` sebelumnya menunjukkan account inspeksi root, bukan account dashboard.
+- **Blocker:** Schema role sandbox telah sesuai konfirmasi SQL `NULL`. Kredensial/grant least-privilege untuk akun aplikasi belum dibuat/diverifikasi dan uji operasi terlarang maupun rollback transaksi belum dijalankan. Jangan menambah grant INSERT/UPDATE role sebagai workaround.
+- **Batas jaminan:** actor diturunkan server-side dan tidak dapat dipilih melalui request biasa; INSERT-only tidak melindungi dari account database writer yang dikompromikan atau superuser. Credential tersebut harus dianggap sebagai trusted capability dan dibatasi secara operasional.
+- **Verifikasi:** Inspeksi read-only schema/index/FK/trigger sandbox selesai; belum ada uji grants atau transaksi menggunakan account aplikasi. Status tetap Blocked sampai verifikasi grant dan uji transaksi/penolakan privilege yang disetujui lulus.
 
 ### T-04 — Bootstrap aplikasi Laravel Blade dan konfigurasi development lokal
 - **Deskripsi:** Buat scaffold aplikasi Laravel sesuai versi yang disepakati, pasang frontend dasar, serta siapkan konfigurasi development tanpa credential production.

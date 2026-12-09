@@ -1,6 +1,6 @@
 # Task Index — Payment Gateway Dashboard
 
-**Status:** Task list disusun dari PRD dan Tech Spec yang disetujui; T-01 `Done`, task lainnya masih `Todo`.
+**Status:** T-01, T-02, T-04, dan T-05 `Done`; T-03 tetap `Blocked` menunggu verifikasi grant dan uji akun aplikasi; task berikutnya masih `Todo`.
 **Prioritas urutan:** Fondasi lalu MVP.
 
 ## Task List
