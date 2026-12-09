@@ -3,6 +3,16 @@
 @section('title', 'Beranda | ' . config('app.name'))
 
 @section('content')
+    <div class="d-flex justify-content-end mb-3">
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="btn btn-outline-secondary">
+                <i class="ti ti-logout me-1" aria-hidden="true"></i>
+                Keluar
+            </button>
+        </form>
+    </div>
+
     <div class="row justify-content-center">
         <div class="col-12 col-xl-10">
             <div class="card">
