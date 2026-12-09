@@ -8,7 +8,7 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:login')->name('login.store');
 });
 
-Route::middleware('auth')->group(function (): void {
-    Route::view('/', 'home')->name('home');
+Route::middleware(['auth', 'gateway.active'])->group(function (): void {
+    Route::view('/', 'home')->middleware('can:dashboard-operational')->name('home');
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
 });
