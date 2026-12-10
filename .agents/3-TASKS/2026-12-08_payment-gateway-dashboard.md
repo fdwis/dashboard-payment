@@ -2,7 +2,7 @@
 
 **Tanggal:** 2026-12-08  
 **Sumber:** `.agents/1-PRD.md`, `.agents/2-TECH-SPEC.md`, dan kontrak integrasi Payment Gateway  
-**Status keseluruhan:** In Progress (T-03 blocked; T-04 dan T-05 done)
+**Status keseluruhan:** In Progress (T-03, T-06, dan T-08 blocked; T-04, T-05, T-09, dan T-10 done)
 **Urutan prioritas:** Fondasi lalu MVP  
 **Catatan:** Task adalah rencana dan statusnya mengikuti bukti implementasi/verifikasi yang tercatat pada masing-masing task.
 
@@ -145,11 +145,14 @@
 ### T-10 — Buat API client yang menandatangani request final
 - **Deskripsi:** Kirim `X-Dashboard-Assertion`; pertahankan method, request-target, query mentah, dan byte body secara identik setelah signing.
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-09, T-02
 - **Tanggal:** 2026-12-08
 - **Estimasi:** 8–12 jam
 - **File yang diubah:** `app/Services/PaymentGateway/`, `tests/Feature/Services/`
+- **Hasil implementasi:** `DashboardPaymentGatewayClient` membentuk request memakai body mentah, memeriksa method, PSR-7 request-target, dan byte body final sebelum membuat assertion dengan `DashboardAssertionSigner`, lalu memasang `X-Dashboard-Assertion`. Timeout berasal dari config; redirect dan retry otomatis dinonaktifkan. URL HTTP diizinkan di local/development dan ditolak saat production; HTTPS diterima.
+- **Verifikasi:** Tes client lulus (8 tes, 49 assertion); seluruh suite lulus (52 tes, 278 assertion); `vendor/bin/pint --dirty --format agent`, `php -l` pada client dan tes, serta `git diff --check` berhasil. Tes memeriksa query mentah/encoding dan parameter berulang, byte body kosong/nonkosong serta hash JWT, `jti` berbeda antar-request, tidak ada retry/redirect otomatis, request yang dimodifikasi middleware ditolak sebelum dikirim, dan kebijakan HTTP/HTTPS per environment. Test runner lokal memakai `OPENSSL_CONF` dari PHP Laragon.
+- **Batas verifikasi:** Pengiriman diuji melalui Laravel HTTP fake; belum diuji terhadap endpoint Gateway live atau staging. Pemetaan error dan redaksi log tetap cakupan T-11.
 
 ### T-11 — Tangani error API dan redaksi log
 - **Deskripsi:** Petakan error ke pesan aman dan pastikan assertion, secret, token, password, serta credential tidak tercatat.
