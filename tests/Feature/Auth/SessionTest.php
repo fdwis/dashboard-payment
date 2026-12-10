@@ -93,9 +93,31 @@ it('authenticates an active gateway user, rotates the session id, and redirects 
         ->and($audit->request_id)->toBeNull();
 });
 
+it('redirects to the intended URL only after a successful audited login', function () use ($createGatewayUser): void {
+    $createGatewayUser();
+    $intendedUrl = route('home').'?panel=overview';
+    $this->withSession(['url.intended' => $intendedUrl]);
+
+    $this->post(route('login.store'), [
+        'email' => 'admin@example.test',
+        'password' => 'wrong-password',
+    ])->assertRedirect(route('login'));
+
+    $this->post(route('login.store'), [
+        'email' => 'admin@example.test',
+        'password' => 'correct-horse-battery-staple',
+    ])->assertRedirect($intendedUrl);
+
+    $this->assertAuthenticated('web');
+    expect(DB::connection('gateway_account')->table('audit_logs')->count())->toBe(1);
+});
+
 it('denies login and invalidates the session when the success audit cannot be written', function () use ($createGatewayUser): void {
     $createGatewayUser();
     Schema::connection('gateway_account')->drop('audit_logs');
+    $this->withSession(['login_marker' => 'discard me', 'url.intended' => route('home').'?panel=overview']);
+    $sessionIdBeforeLogin = app('session.store')->getId();
+    $tokenBeforeLogin = app('session.store')->token();
 
     $this->from(route('login'))
         ->post(route('login.store'), [
@@ -107,6 +129,10 @@ it('denies login and invalidates the session when the success audit cannot be wr
         ->assertSessionMissing('_old_input.password');
 
     $this->assertGuest('web');
+    expect(app('session.store')->getId())->not->toBe($sessionIdBeforeLogin)
+        ->and(app('session.store')->token())->not->toBe($tokenBeforeLogin);
+    expect(app('session.store')->has('login_marker'))->toBeFalse();
+    expect(app('session.store')->has('url.intended'))->toBeFalse();
     $this->get(route('home'))->assertRedirect(route('login'));
 });
 
@@ -126,11 +152,90 @@ it('uses the same generic error for invalid credentials and inactive accounts wi
         ->assertSessionMissing('_old_input.password');
 
     $this->assertGuest('web');
+    expect(DB::connection('gateway_account')->table('audit_logs')->count())->toBe(0);
 })->with([
     'unknown account' => ['missing', 'wrong-password'],
     'wrong password' => ['active', 'wrong-password'],
     'inactive account' => ['inactive', 'correct-horse-battery-staple'],
 ]);
+
+it('invalidates the session and rotates the CSRF token when an inactive account is rejected', function () use ($createGatewayUser): void {
+    $createGatewayUser('inactive');
+    $this->withSession(['login_marker' => 'discard me']);
+    $sessionIdBeforeLogin = app('session.store')->getId();
+    $tokenBeforeLogin = app('session.store')->token();
+
+    $this->post(route('login.store'), [
+        'email' => 'admin@example.test',
+        'password' => 'correct-horse-battery-staple',
+    ])->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['email' => 'Email atau password tidak valid.']);
+
+    $this->assertGuest('web');
+    expect(app('session.store')->has('login_marker'))->toBeFalse();
+    expect(app('session.store')->getId())->not->toBe($sessionIdBeforeLogin)
+        ->and(app('session.store')->token())->not->toBe($tokenBeforeLogin)
+        ->and(DB::connection('gateway_account')->table('audit_logs')->count())->toBe(0);
+});
+
+it('validates missing and malformed login fields without authenticating or writing an audit', function (array $input, array $errors) use ($createGatewayUser): void {
+    $createGatewayUser();
+
+    $this->from(route('login'))
+        ->post(route('login.store'), $input)
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors($errors)
+        ->assertSessionMissing('_old_input.password');
+
+    $this->assertGuest('web');
+    expect(DB::connection('gateway_account')->table('audit_logs')->count())->toBe(0);
+})->with([
+    'missing fields' => [[], ['email', 'password']],
+    'malformed email' => [['email' => 'not-an-email', 'password' => 'a password'], ['email']],
+    'non-string email' => [['email' => ['admin@example.test'], 'password' => 'a password'], ['email']],
+]);
+
+it('renders the login form after rejecting an array email without exposing the password', function () use ($createGatewayUser): void {
+    $createGatewayUser();
+
+    $this->from(route('login'))
+        ->post(route('login.store'), [
+            'email' => ['admin@example.test'],
+            'password' => 'sensitive-password-value',
+        ])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('email')
+        ->assertSessionMissing('_old_input.password');
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertViewIs('auth.login')
+        ->assertSee('id="email"', false)
+        ->assertDontSee('sensitive-password-value');
+
+    $this->assertGuest('web');
+    expect(DB::connection('gateway_account')->table('audit_logs')->count())->toBe(0);
+});
+
+it('requires a CSRF token for login when request forgery protection is enabled', function () use ($createGatewayUser): void {
+    $createGatewayUser();
+    app()->instance('env', 'local');
+    $this->get(route('login'))->assertOk();
+    $token = app('session.store')->token();
+    $credentials = [
+        'email' => 'admin@example.test',
+        'password' => 'correct-horse-battery-staple',
+    ];
+
+    $this->post(route('login.store'), $credentials)->assertStatus(419);
+    $this->post(route('login.store'), $credentials + ['_token' => 'invalid'])->assertStatus(419);
+    $this->assertGuest('web');
+    expect(DB::connection('gateway_account')->table('audit_logs')->count())->toBe(0);
+
+    $this->post(route('login.store'), $credentials + ['_token' => $token])
+        ->assertRedirect(route('home'));
+    $this->assertAuthenticated('web');
+});
 
 it('limits login attempts by normalized email and client ip', function () use ($createGatewayUser): void {
     $createGatewayUser();
@@ -153,10 +258,31 @@ it('limits login attempts by normalized email and client ip', function () use ($
 it('logs out and invalidates the authenticated session', function () use ($createGatewayUser): void {
     $user = $createGatewayUser();
     $this->actingAs($user, 'web');
+    $this->withSession(['login_marker' => 'discard me']);
+    $sessionIdBeforeLogout = app('session.store')->getId();
+    $tokenBeforeLogout = app('session.store')->token();
 
     $this->post(route('logout'))
         ->assertRedirect(route('login'));
 
     $this->assertGuest('web');
+    expect(app('session.store')->has('login_marker'))->toBeFalse();
+    expect(app('session.store')->getId())->not->toBe($sessionIdBeforeLogout)
+        ->and(app('session.store')->token())->not->toBe($tokenBeforeLogout);
     $this->get(route('home'))->assertRedirect(route('login'));
+});
+
+it('requires a CSRF token for logout when request forgery protection is enabled', function () use ($createGatewayUser): void {
+    $user = $createGatewayUser();
+    app()->instance('env', 'local');
+    $this->actingAs($user, 'web');
+    $this->get(route('home'))->assertOk();
+    $token = app('session.store')->token();
+
+    $this->post(route('logout'))->assertStatus(419);
+    $this->post(route('logout'), ['_token' => 'invalid'])->assertStatus(419);
+    $this->assertAuthenticatedAs($user, 'web');
+
+    $this->post(route('logout'), ['_token' => $token])->assertRedirect(route('login'));
+    $this->assertGuest('web');
 });

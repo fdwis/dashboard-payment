@@ -35,7 +35,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-webhook-keys', fn (GatewayUser $user): bool => $user->role === 'super-admin');
 
         RateLimiter::for('login', function (Request $request): Limit {
-            $email = Str::transliterate(Str::lower((string) $request->input('email')));
+            $emailInput = $request->input('email');
+            $email = is_string($emailInput) ? Str::transliterate(Str::lower(mb_substr($emailInput, 0, 255))) : '';
 
             return Limit::perMinute(5)->by($email.'|'.$request->ip());
         });

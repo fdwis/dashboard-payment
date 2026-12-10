@@ -39,6 +39,8 @@ class SessionController extends Controller
 
         if ($user->status !== 'active') {
             Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
             $exception = ValidationException::withMessages([
                 'email' => 'Email atau password tidak valid.',

@@ -113,6 +113,9 @@
 - **Tanggal:** 2026-12-08
 - **Estimasi:** 6–10 jam
 - **File yang diubah:** `routes/web.php`, `app/Http/Controllers/Auth/`, `resources/views/auth/`, `tests/Feature/Auth/`
+- **Hasil verifikasi kode:** Alur login/logout berbasis sesi telah diimplementasikan. Ditemukan regresi saat email berbentuk array ditolak: nilai `old('email')` diteruskan ke Blade dan menyebabkan HTTP 500 ketika halaman login dirender kembali. View kini hanya menampilkan nilai lama jika bertipe string; tes POST → GET memastikan halaman login berhasil dirender dan password tidak terekspos.
+- **Verifikasi:** Tes regresi terbukti gagal sebelum perbaikan dan lulus setelahnya. Tes auth lulus (16 tes, 132 assertion); seluruh suite lulus (32 tes, 171 assertion). `vendor/bin/pint --dirty --format agent`, `php artisan view:cache`, `php artisan route:list --except-vendor`, dan `git diff --check` berhasil.
+- **Gate operasional yang belum diverifikasi:** Akun/grant least-privilege T-03/T-06 belum diuji pada sandbox; atribut cookie sesi pada deployment HTTPS juga belum diverifikasi. Tes kode tidak membuktikan kedua kondisi operasional tersebut. Jangan tandai `Done` sebelum gate yang relevan disetujui dan diverifikasi.
 
 ### T-08 — Implementasikan middleware/policy status dan role
 - **Deskripsi:** Lindungi route sesuai status dan kewenangan; operasi super-admin harus diverifikasi server-side dan mengikuti status/role terbaru.

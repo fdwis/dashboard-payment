@@ -22,7 +22,7 @@
                                 name="email"
                                 type="email"
                                 class="form-control @error('email') is-invalid @enderror"
-                                value="{{ old('email') }}"
+                                value="{{ is_string(old('email')) ? old('email') : '' }}"
                                 autocomplete="username"
                                 required
                                 autofocus
