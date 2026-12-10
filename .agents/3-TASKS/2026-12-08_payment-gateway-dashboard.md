@@ -133,11 +133,14 @@
 ### T-09 — Buat service signing assertion RS256
 - **Deskripsi:** Buat JWT per request dengan `kid`, claim wajib, timestamp, dan UUID v4 `jti` unik; kunci hanya dari secret/config deployment terlindungi.
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-01, T-02
 - **Tanggal:** 2026-12-08
 - **Estimasi:** 8–12 jam
 - **File yang diubah:** `app/Services/DashboardAssertion/`, `config/services.php`, `tests/Unit/`
+- **Hasil implementasi:** `DashboardAssertionSigner` membuat JWT compact menggunakan `firebase/php-jwt` RS256. Signer memvalidasi method, raw request-target, subject kanonis, issuer/audience, `active_kid`, serta PEM private RSA minimal 2048-bit; memulihkan escaped newline; dan membentuk seluruh claim kontrak dengan `jti` UUID v4 baru dan hash SHA-256 atas byte body yang diterima. Tidak membuat key atau mencatat secret/assertion.
+- **Verifikasi:** Tes unit T-09 lulus (7 tes, 48 assertion); seluruh suite lulus (44 tes, 229 assertion); Pint lulus; `composer validate --no-check-publish` dan `git diff --check` lulus. Test runner lokal memerlukan `OPENSSL_CONF` menunjuk ke file `extras/ssl/openssl.cnf` PHP Laragon karena konfigurasi OpenSSL default runtime tidak ditemukan.
+- **Batas:** Pengiriman HTTP dan pembuktian byte request final tetap cakupan T-10; pemetaan error API dan redaksi logging menyeluruh tetap cakupan T-11.
 
 ### T-10 — Buat API client yang menandatangani request final
 - **Deskripsi:** Kirim `X-Dashboard-Assertion`; pertahankan method, request-target, query mentah, dan byte body secara identik setelah signing.
