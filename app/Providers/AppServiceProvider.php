@@ -31,8 +31,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('dashboard-operational', fn (GatewayUser $user): bool => in_array($user->role, [null, 'admin', 'super-admin'], true));
         Gate::define('manage-oauth-clients', fn (GatewayUser $user): bool => in_array($user->role, ['admin', 'super-admin'], true));
-        Gate::define('manage-user-roles', fn (GatewayUser $user): bool => $user->role === 'super-admin');
-        Gate::define('manage-webhook-keys', fn (GatewayUser $user): bool => $user->role === 'super-admin');
+        Gate::define('manage-user-roles', fn (GatewayUser $user): bool => $this->isConfiguredRootDeveloper($user));
+        Gate::define('manage-webhook-keys', fn (GatewayUser $user): bool => $this->isConfiguredRootDeveloper($user));
 
         RateLimiter::for('login', function (Request $request): Limit {
             $emailInput = $request->input('email');
@@ -44,5 +44,28 @@ class AppServiceProvider extends ServiceProvider
         Auth::provider('gateway-eloquent', function (Application $app, array $config): UserProvider {
             return new GatewayUserProvider($app['hash'], $config['model']);
         });
+    }
+
+    private function isConfiguredRootDeveloper(GatewayUser $user): bool
+    {
+        if ($user->status !== 'active' || $user->role !== 'super-admin') {
+            return false;
+        }
+
+        $configuredRootUserIds = config('services.payment_gateway.root_user_ids');
+
+        if (! is_string($configuredRootUserIds) || trim($configuredRootUserIds) === '') {
+            return false;
+        }
+
+        $rootUserIds = array_map('trim', explode(',', $configuredRootUserIds));
+
+        foreach ($rootUserIds as $rootUserId) {
+            if (preg_match('/\A[1-9][0-9]*\z/', $rootUserId) !== 1) {
+                return false;
+            }
+        }
+
+        return in_array((string) $user->getAuthIdentifier(), $rootUserIds, true);
     }
 }

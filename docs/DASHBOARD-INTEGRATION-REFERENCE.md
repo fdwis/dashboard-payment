@@ -118,14 +118,14 @@ File `dashboard-assertion-private.pem`, `dashboard-assertion-public.pem`, dan ni
 |---|---:|---:|---:|
 | `NULL` | Tidak | Ya, bila user berstatus `active` dan terautentikasi | Tidak | Tidak |
 | `admin` | Ya | Ya | Tidak | Tidak |
-| `super-admin` | Ya | Ya | Ya, hanya developer root yang ditetapkan | Ya |
+| `super-admin` | Ya | Ya | Ya, hanya developer root yang ditetapkan | Ya, hanya developer root yang ditetapkan |
 
-- Hanya akun developer root yang ID-nya ditetapkan pada konfigurasi deployment dan ber-role `super-admin` boleh memberi atau mencabut role `admin`.
+- Hanya akun developer root yang ID-nya tercantum pada `DASHBOARD_ROOT_USER_IDS`, berstatus `active`, dan ber-role `super-admin` boleh memberi atau mencabut role `admin`.
 - Akun developer `super-admin` tidak dapat diedit, dihapus, dinonaktifkan, atau diturunkan role-nya melalui dashboard/API. Rotasi kredensial hanya lewat prosedur developer yang aman.
 - Role `super-admin` hanya diberikan kepada akun developer root yang ditetapkan; API tidak memberikan role ini kepada akun lain.
 - User existing tidak otomatis mendapat role. Bootstrap akun super-admin dilakukan oleh workflow project dashboard secara terkendali tanpa default credential.
 - Perubahan role dicatat pada `audit_logs` dengan user target, actor `users.id`, role sebelum/sesudah, waktu, dan alasan opsional.
-- Konfigurasi deployment API: `DASHBOARD_ROOT_USER_IDS`, berupa daftar ID dipisahkan koma. Daftar kosong atau tidak valid menolak semua perubahan role.
+- Konfigurasi dashboard dan API pada setiap environment harus menyinkronkan `DASHBOARD_ROOT_USER_IDS`, berupa daftar ID dipisahkan koma. Daftar kosong atau memuat ID tidak valid menolak semua operasi pengelolaan role dan server key.
 - Endpoint perubahan role: `PATCH /api/admin/users/{userId}/role`, wajib memakai `X-Dashboard-Assertion` dan body JSON seperti `{"role":"admin","reason":"Persetujuan akses"}` untuk memberi role atau `{"role":null,"reason":"Masa tugas berakhir"}` untuk mencabutnya.
 - Hanya body JSON `role` dan `reason` yang didukung; parameter query tidak menggantikan body. `reason` opsional, maksimum 1.000 karakter. Respons sukses minimal `{"user_id":123,"role":"admin"}` (role dapat `null`).
 - Actor yang tidak terdaftar sebagai root atau tidak lagi aktif/ber-role `super-admin` ditolak; target root, input `super-admin`, dan field tambahan ditolak. `401` untuk assertion/actor tidak aktif, `403` untuk actor/target yang tidak berwenang, `404` untuk target tidak ditemukan, dan `422` untuk input tidak valid.
@@ -186,7 +186,7 @@ File `dashboard-assertion-private.pem`, `dashboard-assertion-public.pem`, dan ni
 
 - Satu referral induk memiliki lifecycle server key sendiri; key yang sama berlaku untuk endpoint anak referral tersebut.
 - Key dibuat oleh gateway dari 32 byte acak kriptografis sebagai 64 karakter hex lowercase, dienkripsi di database, dan hanya ditampilkan sekali pada penerbitan/rotasi. API list/detail hanya mengembalikan metadata dan `key_id`.
-- Hanya user aktif ber-role `super-admin` yang boleh menerbitkan, mengaktifkan, merotasi, atau mencabut key. Actor selalu diambil dari assertion dashboard yang tervalidasi.
+- Hanya developer root yang ID-nya tercantum dalam `DASHBOARD_ROOT_USER_IDS`, berstatus `active`, dan ber-role `super-admin` yang boleh menerbitkan, mengaktifkan, merotasi, atau mencabut key. Actor selalu diambil dari assertion dashboard yang tervalidasi.
 - Status lifecycle adalah `pending`, `active`, `retiring`, dan `revoked`. Dalam rotasi, client lebih dahulu menyiapkan penerimaan key baru dan lama, gateway mengaktifkan key baru, lalu key lama dicabut setelah overlap operasional. Hanya satu key `active` digunakan untuk signing pada satu referral; `retiring` tersedia untuk overlap verifikasi client, bukan signing gateway.
 - Audit lifecycle masuk `audit_logs` (subject `referal_webhook_key`, event spesifik per aksi). Audit tidak boleh menyimpan secret, signature, atau payload yang memuatnya.
 - Outbound mengirim `X-Webhook-Key-Id`; signature tetap menjadi bukti autentikasi. Retry menghitung signature ulang dengan key `active` pada saat request dikirim.

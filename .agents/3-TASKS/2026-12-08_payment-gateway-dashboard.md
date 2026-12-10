@@ -120,11 +120,15 @@
 ### T-08 — Implementasikan middleware/policy status dan role
 - **Deskripsi:** Lindungi route sesuai status dan kewenangan; operasi super-admin harus diverifikasi server-side dan mengikuti status/role terbaru.
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Blocked
 - **Dependensi:** T-07, T-02
 - **Tanggal:** 2026-12-08
 - **Estimasi:** 6–10 jam
 - **File yang diubah:** `app/Http/Middleware/`, `app/Policies/`, `routes/web.php`, `tests/Feature/Authorization/`
+- **Hasil implementasi:** Pemeriksaan akun aktif tetap memuat ulang status dan role terkini pada setiap request; Gate pengelolaan role dan webhook key mensyaratkan akun `active`, role `super-admin`, dan ID yang tercantum dalam `DASHBOARD_ROOT_USER_IDS`. Daftar kosong atau memuat ID tidak valid menolak akses. Gate OAuth client tetap menerima `admin`/`super-admin`. Tidak ada akun atau data database yang dibuat/diubah.
+- **Verifikasi kode:** `php artisan test --compact tests/Feature/Authorization/GatewayAuthorizationTest.php` lulus (15 tes, 28 assertion); `php artisan test --compact tests/Feature/Authorization tests/Feature/Auth` lulus (31 tes, 160 assertion); seluruh suite `php artisan test --compact` lulus (37 tes, 181 assertion). `vendor/bin/pint --dirty --format agent`, `php artisan view:cache`, `php artisan route:list --except-vendor`, dan `git diff --check` berhasil.
+- **Verifikasi sandbox:** Query baca-saja terhadap `payment_gateway_sandbox.users` mengonfirmasi ID `1` berstatus `active` dan role `super-admin`. Konfigurasi efektif aplikasi lokal menunjukkan `DASHBOARD_ROOT_USER_IDS=1`; konfigurasi `gateway_auth` lokal masih menunjuk database `payment_gateway`, bukan sandbox. Tidak ada mutasi database.
+- **Batas verifikasi:** Konfigurasi allowlist pada API dan dashboard deployment, koneksi/grant akun aplikasi untuk sandbox (T-03/T-06), serta route bisnis pengelolaan role dan webhook key belum diverifikasi; route tersebut belum ada di aplikasi. Status tetap `Blocked`; jangan tandai `Done` sampai gate yang relevan di setiap environment diverifikasi.
 
 ### T-09 — Buat service signing assertion RS256
 - **Deskripsi:** Buat JWT per request dengan `kid`, claim wajib, timestamp, dan UUID v4 `jti` unik; kunci hanya dari secret/config deployment terlindungi.

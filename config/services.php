@@ -36,6 +36,7 @@ return [
     ],
 
     'payment_gateway' => [
+        'root_user_ids' => env('DASHBOARD_ROOT_USER_IDS', ''),
         'base_url' => env('PAYMENT_GATEWAY_BASE_URL'),
         'connect_timeout' => (int) env('PAYMENT_GATEWAY_CONNECT_TIMEOUT', 3),
         'timeout' => (int) env('PAYMENT_GATEWAY_TIMEOUT', 15),

@@ -78,6 +78,8 @@ it('allows OAuth client management only to admin and super-admin', function (?st
 ]);
 
 it('restricts role management and webhook keys to super-admin', function (): void {
+    config(['services.payment_gateway.root_user_ids' => '1']);
+
     $id = DB::connection('gateway_auth')->table('users')->insertGetId([
         'name' => 'Gateway Admin',
         'email' => 'admin@example.test',
@@ -94,6 +96,66 @@ it('restricts role management and webhook keys to super-admin', function (): voi
 
     $this->get('/_authorization/user-roles')->assertOk();
     $this->get('/_authorization/webhook-keys')->assertOk();
+});
+
+it('forbids role management to a super-admin who is not a configured root developer', function (): void {
+    config(['services.payment_gateway.root_user_ids' => '1']);
+
+    DB::connection('gateway_auth')->table('users')->insert([
+        'id' => 1,
+        'name' => 'Another Developer',
+        'email' => 'another-developer@example.test',
+        'password' => 'unused-test-hash',
+        'role' => 'super-admin',
+        'status' => 'active',
+    ]);
+    $userId = DB::connection('gateway_auth')->table('users')->insertGetId([
+        'name' => 'Gateway Super Admin',
+        'email' => 'super-admin@example.test',
+        'password' => 'unused-test-hash',
+        'role' => 'super-admin',
+        'status' => 'active',
+    ]);
+    $this->actingAs(GatewayUser::query()->findOrFail($userId), 'web');
+
+    $this->get('/_authorization/user-roles')->assertForbidden();
+    $this->get('/_authorization/webhook-keys')->assertForbidden();
+});
+
+it('forbids role management when the configured root developer ID list is empty or malformed', function (string $configuredRootUserIds): void {
+    config(['services.payment_gateway.root_user_ids' => $configuredRootUserIds]);
+
+    $userId = DB::connection('gateway_auth')->table('users')->insertGetId([
+        'name' => 'Gateway Root Super Admin',
+        'email' => 'root-super-admin@example.test',
+        'password' => 'unused-test-hash',
+        'role' => 'super-admin',
+        'status' => 'active',
+    ]);
+    $this->actingAs(GatewayUser::query()->findOrFail($userId), 'web');
+
+    $this->get('/_authorization/user-roles')->assertForbidden();
+    $this->get('/_authorization/webhook-keys')->assertForbidden();
+})->with([
+    'empty list' => [''],
+    'invalid entry' => ['1,not-an-id'],
+    'non-canonical ID' => ['01'],
+]);
+
+it('forbids role management when the configured root developer is not a super-admin', function (): void {
+    config(['services.payment_gateway.root_user_ids' => '1']);
+
+    $userId = DB::connection('gateway_auth')->table('users')->insertGetId([
+        'name' => 'Gateway Root Admin',
+        'email' => 'root-admin@example.test',
+        'password' => 'unused-test-hash',
+        'role' => 'admin',
+        'status' => 'active',
+    ]);
+    $this->actingAs(GatewayUser::query()->findOrFail($userId), 'web');
+
+    $this->get('/_authorization/user-roles')->assertForbidden();
+    $this->get('/_authorization/webhook-keys')->assertForbidden();
 });
 
 it('uses the latest database role on the next request', function (): void {
