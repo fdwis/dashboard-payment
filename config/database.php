@@ -104,6 +104,26 @@ return [
             ]) : [],
         ],
 
+        'gateway_account' => [
+            'driver' => 'mariadb',
+            'url' => env('GATEWAY_ACCOUNT_DB_URL'),
+            'host' => env('GATEWAY_ACCOUNT_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('GATEWAY_ACCOUNT_DB_PORT', env('DB_PORT', '3306')),
+            'database' => env('GATEWAY_ACCOUNT_DB_DATABASE', env('DB_DATABASE', 'payment_gateway')),
+            'username' => env('GATEWAY_ACCOUNT_DB_USERNAME', env('DB_USERNAME')),
+            'password' => env('GATEWAY_ACCOUNT_DB_PASSWORD', env('DB_PASSWORD')),
+            'unix_socket' => env('GATEWAY_ACCOUNT_DB_SOCKET', env('DB_SOCKET', '')),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('GATEWAY_ACCOUNT_MYSQL_ATTR_SSL_CA', env('MYSQL_ATTR_SSL_CA')),
+            ]) : [],
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
