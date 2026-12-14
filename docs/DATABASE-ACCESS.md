@@ -40,7 +40,7 @@ Indeks: PK `id`, histori subject (`audit_logs_subject_history_index`: `subject_t
 
 ## Matriks koneksi target
 
-Setiap koneksi memakai username/password unik, database/schema yang sama, koneksi TLS bila didukung, dan pembatasan host sumber hanya ke host dashboard. Nama koneksi di bawah adalah peran konseptual; konfigurasi Laravel aktual dibuat pada task koneksi masing-masing.
+Setiap koneksi memakai username/password unik, database/schema yang sama, koneksi TLS bila didukung, dan pembatasan host sumber hanya ke host dashboard. Kredensial dengan username persis `apiPay` telah disediakan pengguna dan dipetakan untuk peran `gateway_account_rw`; password tidak dicatat di repository atau dokumen. Koneksi auth read-only dan audit read-only memakai credential terpisah melalui koneksi Laravel `gateway_auth` dan `gateway_audit`. Pengguna mengonfirmasi dashboard dan API production memakai server MariaDB dan host database yang sama; bersama laporan grant `apiPay`@`localhost`, ini membuat scope lokal tampak sesuai, tetapi identitas akun aktual dari koneksi aplikasi masih perlu dipastikan lewat `CURRENT_USER()`. Grant yang ditempelkan mencakup privilege luas tingkat schema dan tidak memenuhi matriks least-privilege di bawah. Isi grant belum diverifikasi langsung dengan `SHOW GRANTS`. Credential untuk kedua koneksi read-only tetap harus disediakan.
 
 | Peran koneksi | Operasi yang diperlukan | Operasi yang dilarang |
 |---|---|---|
@@ -61,10 +61,10 @@ GRANT SELECT (`id`, `name`, `email`, `password`, `role`, `status`)
 GRANT SELECT (`id`, `name`, `email`, `status`, `email_verified_at`, `created_at`, `updated_at`),
       INSERT (`name`, `email`, `password`, `status`, `email_verified_at`, `created_at`, `updated_at`),
       UPDATE (`name`, `email`, `password`, `status`, `email_verified_at`, `updated_at`)
-    ON `payment_gateway_sandbox`.`users` TO 'dashboard_account_rw'@'DASHBOARD_HOST';
+    ON `payment_gateway_sandbox`.`users` TO 'apiPay'@'DASHBOARD_HOST';
 
 GRANT INSERT (`actor_user_id`, `subject_type`, `subject_id`, `event`, `changes`, `reason`, `request_id`)
-    ON `payment_gateway_sandbox`.`audit_logs` TO 'dashboard_account_rw'@'DASHBOARD_HOST';
+    ON `payment_gateway_sandbox`.`audit_logs` TO 'apiPay'@'DASHBOARD_HOST';
 
 GRANT SELECT (`id`, `actor_user_id`, `subject_type`, `subject_id`, `event`, `changes`, `reason`, `request_id`, `created_at`)
     ON `payment_gateway_sandbox`.`audit_logs` TO 'dashboard_audit_ro'@'DASHBOARD_HOST';
@@ -88,8 +88,8 @@ Grant level kolom membatasi operasi/kolom, tetapi tidak membatasi nilai `event`,
 ## Penerapan dan verifikasi
 
 1. Sandbox `payment_gateway_sandbox` telah diperiksa baca-saja; ulangi pemeriksaan jika schema berubah atau sebelum rollout. Untuk environment lain, verifikasi DDL aktual secara terpisah. Provisioning tidak boleh memberi dashboard hak memilih role.
-2. Terapkan akun/grant pada rollout sandbox yang disetujui. Jangan memakai `root`/superuser untuk aplikasi dan jangan menjalankan grant dari dashboard.
+2. Username account-management yang disediakan adalah `apiPay`. Pengguna mengonfirmasi dashboard dan API production memakai host MariaDB yang sama; karena itu host `localhost` tampak sesuai untuk instalasi tersebut, tetapi pastikan aplikasi benar-benar login sebagai akun yang dimaksud dengan memeriksa `CURRENT_USER()` dan jalankan `SHOW GRANTS FOR 'apiPay'@'localhost'` dari administrator berwenang. Grant yang dilaporkan memberi DML dan DDL luas ke seluruh tabel di dua schema, termasuk `DELETE`, `DROP`, `ALTER`, `TRIGGER`, dan routine/event privileges; karena itu jangan gunakan credential ini sebagai account writer dashboard sebelum diubah menjadi grant tabel/kolom minimum dan akses schema `payment_gateway` dicabut bila tidak diperlukan. Auth reader dan audit reader tetap memakai akun terpisah. Jangan memakai `root`/superuser untuk aplikasi dan jangan menjalankan grant dari dashboard.
 3. Dengan masing-masing account aplikasi, uji operasi yang diizinkan serta penolakan `UPDATE role`, `DELETE users`, `UPDATE/DELETE audit_logs`, akses schema lain, dan DDL.
 4. Uji dalam sandbox bahwa mutasi akun + audit commit atomik dan bahwa kegagalan audit me-rollback perubahan; verifikasi event actor/subject dan tidak adanya data credential.
-5. Catat hasil `SHOW GRANTS` untuk setiap account khusus. Grant yang terlihat pada inspeksi saat ini adalah milik `root@localhost` dan bukan bukti account least-privilege dashboard.
+5. Catat hasil `SHOW GRANTS` untuk setiap account khusus. Bukti yang tersedia untuk `apiPay` saat ini adalah pernyataan grant yang dilaporkan pengguna, bukan hasil query langsung; hasil inspeksi terdahulu adalah milik `root@localhost` dan bukan bukti account least-privilege dashboard.
 6. Pemeriksaan sandbox memakai query DDL/metadata baca-saja; tidak ada grant atau perubahan data/schema yang dijalankan. Penerapan deployment dan network allowlist masuk rollout tersendiri yang disetujui.
