@@ -25,20 +25,20 @@ class EnsureFullLogin
             return $redirect;
         }
 
-        if ($request->session()->has($mfaPendingKey)) {
-            return Route::has('mfa')
-                ? redirect()->route('mfa')
-                : redirect('/mfa');
-        }
-
-        if (! $request->session()->has($fullLoginKey)) {
-            return Route::has('mfa')
-                ? redirect()->route('mfa')
-                : redirect('/mfa');
-        }
-
-        if (! $user->hasValidAccountConfiguration()) {
+        if (! $user->isActive() || ! $user->hasValidRoleConfiguration()) {
             return $this->terminateSession($request);
+        }
+
+        if ($user->email_verified_at === null) {
+            return Route::has('verification.notice')
+                ? redirect()->route('verification.notice')
+                : redirect('/email/verify');
+        }
+
+        if ($request->session()->has($mfaPendingKey) || ! $request->session()->has($fullLoginKey)) {
+            return Route::has('mfa')
+                ? redirect()->route('mfa')
+                : redirect('/mfa');
         }
 
         return $next($request);
