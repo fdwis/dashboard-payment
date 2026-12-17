@@ -39,20 +39,29 @@ test('full login middleware rejects guests and pending mfa sessions', function (
 test('full login middleware terminates invalid or inactive accounts', function () {
     Route::middleware(['web', 'auth.full'])->get('/_test/protected', fn () => 'protected');
 
-    foreach ([
-        User::factory()->internalAdmin()->inactive()->create(),
-        User::factory()->internalAdmin()->unverified()->create(),
-    ] as $user) {
-        $this->actingAs($user)
-            ->withSession([
-                'auth.full_login_at' => now()->toIso8601String(),
-                'auth.last_activity_at' => now()->toIso8601String(),
-            ])
-            ->get('/_test/protected')
-            ->assertRedirect('/login');
+    $inactive = User::factory()->internalAdmin()->inactive()->create();
 
-        $this->assertGuest();
-    }
+    $this->actingAs($inactive)
+        ->withSession([
+            'auth.full_login_at' => now()->toIso8601String(),
+            'auth.last_activity_at' => now()->toIso8601String(),
+        ])
+        ->get('/_test/protected')
+        ->assertRedirect('/login');
+
+    $this->assertGuest();
+
+    $unverified = User::factory()->internalAdmin()->unverified()->create();
+
+    $this->actingAs($unverified)
+        ->withSession([
+            'auth.full_login_at' => now()->toIso8601String(),
+            'auth.last_activity_at' => now()->toIso8601String(),
+        ])
+        ->get('/_test/protected')
+        ->assertRedirect('/email/verify');
+
+    $this->assertAuthenticatedAs($unverified);
 });
 
 test('internal and portal middleware isolate account areas and fail closed', function () {
