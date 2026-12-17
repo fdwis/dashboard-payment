@@ -257,7 +257,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Implementasi signed assertion `X-Dashboard-Assertion` dengan header `alg=RS256`, `kid`, dan claim `iss`, `aud`, `sub`, `iat`, `nbf`, `exp`, `jti` UUID v4 unik, `htm`, `htu` (path + raw query tanpa normalisasi), `body_sha256`; TTL maksimal 60 detik; unit test kasus header/claim/binding/body hash.
 - **Modul:** Integrasi Payment Gateway
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-01
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -269,7 +269,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** HTTP client server-side dengan header `X-Dashboard-Assertion`, timeout koneksi/total terukur; GET boleh retry dengan assertion baru, mutasi tidak di-retry otomatis; `GatewayResponse`, `GatewayException`, pemetaan `401/403/404/409/422/429/5xx`, korelasi `request_id`; tidak membocorkan private key/assertion ke log atau browser; test unit mapper dan HTTP fake.
 - **Modul:** Integrasi Payment Gateway
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-19, T-08
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 6 jam
@@ -281,7 +281,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Service domain Admin/Portal yang memanggil `PaymentGatewayClient` per kelompok endpoint Gateway dan memetakan error ke halaman/pesan aman; `401` menghapus session dan redirect ke login.
 - **Modul:** Integrasi Payment Gateway
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-20
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -297,7 +297,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET /admin/dashboard` ringkasan area internal dan menu navigasi internal sesuai role (super-admin, staff internal, developer root).
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-06, T-07, T-21
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -309,7 +309,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /admin/organizations`: daftar dan form provisioning dengan nama + `code_referal`; Gateway membuat organisasi, OAuth client, referral parent, dan `code_referal` secara atomik; secret OAuth client tampil sekali; penanganan `409`/`422`; hanya super-admin internal.
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-22
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
@@ -321,7 +321,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/PATCH/DELETE /admin/organizations/{id}`: detail, update tunduk pada lock `code_referal` (`409`), revoke menonaktifkan organisasi dan OAuth client tanpa hard delete dengan konfirmasi.
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-23
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -333,7 +333,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /admin/organizations/{organizationId}/users` dan `GET /admin/organizations/{organizationId}/users/{userId}`: daftar, buat, dan detail user eksternal; validasi email unik; password awal mengikuti kontrak Gateway; verifikasi email tetap diperlukan; hanya super-admin.
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-23
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
@@ -345,7 +345,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `PATCH /admin/users/{userId}/status` untuk menonaktifkan/mengaktifkan user eksternal dengan konfirmasi; menolak target root/internal.
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-25
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 2 jam
@@ -357,7 +357,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `PATCH /admin/users/{userId}/role` hanya untuk developer root; memberi/mencabut role `admin`; menolak target root, assignment `super-admin`, dan field tambahan; perubahan tercatat di audit Gateway.
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-18, T-22
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -369,7 +369,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /admin/oauth-clients`, `GET/PATCH/DELETE /admin/oauth-clients/{clientId}`, dan `POST .../regenerate-secret`: metadata client, secret sekali tampil; client revoked tidak dapat diedit/diregenerasi.
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-22
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -381,7 +381,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /admin/referral-clients`, `GET/PATCH /admin/referral-clients/{id}`, dan `PUT/DELETE /admin/referral-clients/{id}/notify-url`: baca untuk internal aktif, mutasi hanya super-admin; `client_id` valid/unik; `code_referal` 6 digit unik dan terkunci setelah transaksi (`409`).
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-22
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
@@ -393,7 +393,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /admin/referral-notify-configs`, `GET/PATCH/DELETE .../{id}`, `POST .../{id}/restore`, `PUT/DELETE .../{id}/notify-url`: unique `(referal_client_id, jenis_pembayaran_id)`, archive/restore, penanganan `422` NotifyUrlPolicy, URL induk sebagai fallback; baca internal aktif, mutasi super-admin.
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-29
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 6 jam
@@ -405,7 +405,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /admin/referral-clients/{parentId}/webhook-keys`, `POST /admin/webhook-keys/{keyId}/activate`, `POST /admin/webhook-keys/{keyId}/revoke`: status `pending`, `active`, `retiring`, `revoked`; secret hanya tampil sekali saat issue/rotate; hanya super-admin.
 - **Modul:** Area Internal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-29
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -417,7 +417,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /admin/ip-whitelists`, `GET/PATCH/DELETE /admin/ip-whitelists/{id}`: CRUD CIDR kanonis + label; revoke menonaktifkan tanpa hard delete; baca internal aktif, mutasi super-admin; UI menjelaskan `enforcement_active: false`.
 - **Modul:** Area Internal
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-22
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -429,7 +429,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET /admin/notify-logs`, `GET /admin/notify-logs/{id}`, `POST .../{id}/retry`, `POST /admin/notify-logs/retry-failed`: filter/daftar/detail dengan pagination server-side, payload sensitif diredaksi, retry satu/batch dengan konfirmasi, penanganan snapshot endpoint usang.
 - **Modul:** Area Internal
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-22
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -441,7 +441,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET /admin/tagihans`, `/admin/pembayarans`, `/admin/transactions`, `/admin/logs`: daftar read-only dengan filter/pencarian/pagination server-side dan redaksi data sensitif.
 - **Modul:** Area Internal
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-22
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -453,7 +453,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET /admin/audit-logs` dan `GET /admin/audit-logs/{id}`: list/detail read-only audit global internal dengan filter dan pagination; metadata rahasia tetap tersembunyi.
 - **Modul:** Area Internal
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-22
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -469,7 +469,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET /portal/dashboard` dan `GET /portal/organization`: ringkasan portal dan profil organisasi; menu sesuai Owner/Admin/Member; `organization_id` diambil dari identitas/session Gateway, bukan input browser.
 - **Modul:** Portal Eksternal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-06, T-07, T-21
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -481,7 +481,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Menangani penolakan Gateway untuk user organisasi nonaktif: mengakhiri session atau menampilkan halaman akses dihentikan; tidak ada reaktivasi otomatis dari Dashboard.
 - **Modul:** Portal Eksternal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -493,7 +493,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/PATCH /portal/oauth-client` dan `POST /portal/oauth-client/regenerate-secret`: baca untuk semua role, mutasi hanya Owner; plaintext secret hanya tampil sekali; client revoked tidak dapat diubah/diregenerasi.
 - **Modul:** Portal Eksternal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -505,7 +505,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /portal/referral-notify-configs`, `GET/PATCH/DELETE .../{configId}`, `POST .../{configId}/restore`, `PUT/DELETE .../{configId}/notify-url`, dan `PUT/DELETE /portal/referral-clients/{parentId}/notify-url`: baca semua role, mutasi Owner/Admin, tampilkan fallback URL induk, penanganan `422` NotifyUrlPolicy dan `409`.
 - **Modul:** Portal Eksternal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
@@ -517,7 +517,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /portal/referral-clients/{parentId}/webhook-keys`, `POST /portal/webhook-keys/{keyId}/activate`, `POST /portal/webhook-keys/{keyId}/revoke`: hanya Owner; secret hanya tampil sekali saat issue/rotate; status key ditampilkan.
 - **Modul:** Portal Eksternal
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -529,7 +529,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET/POST /portal/ip-whitelists`, `GET/PATCH/DELETE /portal/ip-whitelists/{id}`: baca semua role, mutasi Owner/Admin; CIDR kanonis; notice enforcement belum aktif (`enforcement_active: false`).
 - **Modul:** Portal Eksternal
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -541,7 +541,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET /portal/notify-logs`, `GET /portal/notify-logs/{id}`, `POST .../{id}/retry`, `POST /portal/notify-logs/retry-failed`: tenant-scoped; Member read-only, retry hanya Owner/Admin; payload sensitif diredaksi; konfirmasi untuk retry batch.
 - **Modul:** Portal Eksternal
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -553,7 +553,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET /portal/tagihans`, `/portal/pembayarans`, `/portal/transactions`, `/portal/logs`: daftar read-only tenant-scoped dengan filter/pagination; akses lintas tenant menghasilkan `404` generik.
 - **Modul:** Portal Eksternal
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -565,7 +565,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET /portal/audit-logs` dan `GET /portal/audit-logs/{id}`: list/detail read-only tenant-scoped; akses lintas tenant `404` generik; metadata rahasia disembunyikan.
 - **Modul:** Portal Eksternal
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -581,7 +581,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Menyembunyikan menu/aksi sesuai `RoleMatrix`, menampilkan state read-only/disabled bila relevan; penyembunyian menu bukan pengganti otorisasi backend; test menu role.
 - **Modul:** UX, Keamanan Operasional & Infrastruktur
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-22, T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -593,7 +593,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Menerapkan modal konfirmasi untuk aksi sensitif (revoke, archive, regenerate secret, retry batch, perubahan role/status), fallback form biasa tanpa JS, submit guard anti double-submit, copy secret, dan pengumuman `aria-live`; checklist aksesibilitas.
 - **Modul:** UX, Keamanan Operasional & Infrastruktur
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-06, T-23 s.d. T-44
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -605,7 +605,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Memastikan secret OAuth/signing key hanya dirender pada respons aksi terkait, tidak tampil ulang setelah reload/back, dan tidak tercatat log; test feature.
 - **Modul:** UX, Keamanan Operasional & Infrastruktur
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-08, T-23, T-28, T-31, T-38, T-40
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 2 jam
@@ -617,7 +617,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Memastikan pemetaan konsisten: `401` logout/redirect login, `403` akses ditolak, `404` tidak ditemukan generik, `409` konflik bisnis, `422` error field, `429` rate limit, `5xx`/timeout error aman; halaman/form menampilkan state loading, kosong, error, sukses, dan read-only.
 - **Modul:** UX, Keamanan Operasional & Infrastruktur
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-21, T-22, T-36
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -629,7 +629,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Security event allowlist tanpa credential, korelasi `request_id` Dashboardâ€“Gateway bila tersedia, dan test/log review yang memastikan password, OTP, token reset, assertion, private key, client secret, dan signing key tidak pernah masuk log.
 - **Modul:** UX, Keamanan Operasional & Infrastruktur
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-08, T-11
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -641,7 +641,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Command pembersihan `mfa_challenges` dan `email_change_requests` kedaluwarsa (retensi minimal 24 jam untuk troubleshooting) serta prune `login_attempts`/`security_events` sesuai kebijakan operator; dijadwalkan harian; test command.
 - **Modul:** UX, Keamanan Operasional & Infrastruktur
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-03
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -653,7 +653,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Semua Mailable Dashboard memakai queue `dashboard-mail` yang terpisah dari worker Gateway; konfigurasi queue dan test `Queue::fake` memastikan email ter-queue pada queue yang benar.
 - **Modul:** UX, Keamanan Operasional & Infrastruktur
 - **Prioritas:** Mid
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-01, T-12, T-13, T-17
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 2 jam
