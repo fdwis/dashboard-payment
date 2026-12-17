@@ -133,7 +133,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Implementasi GET/POST `/login`: verifikasi kredensial terhadap `payment_gateway.users`, cek `status=active`, email terverifikasi, tipe akun, dan kelengkapan `organization_id`/`organization_role` untuk eksternal; pesan error generik; regenerasi session ID; redirect ke area sesuai role atau pending MFA untuk privileged user.
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-04, T-07, T-08
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -145,7 +145,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Implementasi `POST /logout`: invalidasi session, regenerasi token CSRF, hapus cookie session, catat security event; test timeout idle/absolute dan regenerasi session ID.
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-09
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 2 jam
@@ -157,7 +157,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Pencatatan `login_attempts` dan `security_events` dengan metadata allowlist; rate limiter untuk login, OTP, resend verifikasi, reset password, dan perubahan email; respons HTTP 429 atau pesan generik saat batas tercapai.
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-03, T-09
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -169,7 +169,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Halaman status verifikasi email, signed URL verifikasi untuk mengisi `users.email_verified_at`, resend dengan cooldown/rate limit, pemblokiran fitur terproteksi sebelum email terverifikasi, dan mail template verifikasi.
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-09, T-11
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -181,7 +181,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Implementasi OTP 6 digit acak kriptografis, hash HMAC-SHA256 (bukan plaintext), TTL 5 menit, maksimal 5 percobaan, resend cooldown 60 detik, invalidasi challenge lama, verifikasi constant-time, penandaan `consumed_at`, dan pengiriman email OTP.
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-09, T-11
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
@@ -193,7 +193,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Memastikan session pending MFA tidak dapat mengakses route terproteksi melalui `EnsureFullLogin`; halaman `/mfa` dengan countdown/error aksesibel; test alur pending session.
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-13
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -205,7 +205,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Form permintaan reset dengan respons selalu generik, token di `password_reset_tokens` sekali pakai + expiry, simpan password baru, hapus token terkait, invalidasi seluruh session user dan `remember_token`, catat security event.
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-09, T-11
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -217,7 +217,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `GET /account/security` dan `PUT /account/password`: verifikasi password saat ini, validasi password baru 8â€“255 karakter, simpan hash, regenerasi session saat ini, invalidasi session lain, dan catat security event.
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-09, T-11
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
@@ -229,7 +229,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** `PUT /account/email` (verifikasi password, validasi format/keunikan, simpan `email_change_requests`, kirim verifikasi ke email baru) dan `GET /account/email/verify/{token}` (update atomik `users.email` + `email_verified_at`, tandai consumed, bersihkan token reset, invalidasi session lain, kirim notifikasi ke email lama, catat `auth.email.changed`).
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-16, T-11
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
@@ -241,7 +241,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Implementasi `DASHBOARD_ROOT_USER_IDS` fail-closed dan helper `RootProtection` untuk menolak aksi edit/hapus/nonaktifkan/turunkan role terhadap akun developer root; unit test.
 - **Modul:** Autentikasi & Keamanan Akun
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-01, T-08
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 2 jam
