@@ -669,7 +669,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Test arsitektur/guard: tidak ada write Eloquent/DB ke tabel domain Gateway selain tabel auth Dashboard dan kolom `users` yang disepakati; migration ledger hanya menyentuh `dashboard_migrations`; unit test `AssertionSigner`, `GatewayErrorMapper`, `RoleMatrix`, `SensitiveDataRedactor`; HTTP fake memastikan assertion terkirim, private key tidak bocor, mutasi tidak di-retry.
 - **Modul:** Testing, Verifikasi & Rollout
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-02, T-07, T-19, T-20
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
@@ -681,7 +681,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Uji alur utama terhadap Gateway sandbox: lock `code_referal` (`409`), organisasi nonaktif, `NotifyUrlPolicy` (`422`), `enforcement_active: false`, akses lintas tenant `404`, dan end-to-end Dashboard â†” Gateway. Bergantung ketersediaan sandbox dan gate Payment Gateway (T-61, T-89).
 - **Modul:** Testing, Verifikasi & Rollout
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Blocked
 - **Dependensi:** T-23 s.d. T-44, T-21
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 8 jam
@@ -693,7 +693,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Verifikasi dialog konfirmasi, submit guard, copy secret, fokus/keyboard, responsivitas, `aria-live`, form dasar tetap berfungsi tanpa JavaScript, dan escaping output Blade; catat hasil verifikasi.
 - **Modul:** Testing, Verifikasi & Rollout
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Done
 - **Dependensi:** T-46, T-47, T-48
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 6 jam
@@ -705,7 +705,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Deskripsi:** Verifikasi gate produksi: konfigurasi assertion, HTTPS/secure cookie, cache database, akses DB; egress Gateway T-61; status T-89 GO; backup/restore test; provider/SMTP email production aktif; review keamanan dan checklist rilis; runbook rotasi key assertion dan `DASHBOARD_ROOT_USER_IDS` (pembuatan dokumen runbook hanya setelah disetujui).
 - **Modul:** Testing, Verifikasi & Rollout
 - **Prioritas:** High
-- **Status:** Todo
+- **Status:** Blocked
 - **Dependensi:** Semua task
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
