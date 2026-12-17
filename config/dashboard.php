@@ -59,6 +59,23 @@ return [
         'security_events_days' => max(1, (int) env('DASHBOARD_SECURITY_EVENTS_RETENTION_DAYS', 180)),
     ],
 
+    'sandbox' => [
+        'enabled' => filter_var(env('DASHBOARD_SANDBOX_E2E', false), FILTER_VALIDATE_BOOL),
+        'invalid_notify_url' => env('DASHBOARD_SANDBOX_INVALID_NOTIFY_URL', 'http://127.0.0.1/notify'),
+        'internal_user_id' => env('DASHBOARD_SANDBOX_INTERNAL_USER_ID'),
+        'owner_user_id' => env('DASHBOARD_SANDBOX_OWNER_USER_ID'),
+        'owner_organization_id' => env('DASHBOARD_SANDBOX_OWNER_ORGANIZATION_ID'),
+        'member_user_id' => env('DASHBOARD_SANDBOX_MEMBER_USER_ID'),
+        'member_organization_id' => env('DASHBOARD_SANDBOX_MEMBER_ORGANIZATION_ID'),
+        'locked_referral_client_id' => env('DASHBOARD_SANDBOX_LOCKED_REFERRAL_CLIENT_ID'),
+        'referral_config_id' => env('DASHBOARD_SANDBOX_REFERRAL_CONFIG_ID'),
+        'inactive_owner_user_id' => env('DASHBOARD_SANDBOX_INACTIVE_OWNER_USER_ID'),
+        'inactive_organization_id' => env('DASHBOARD_SANDBOX_INACTIVE_ORGANIZATION_ID'),
+        'other_tenant_owner_user_id' => env('DASHBOARD_SANDBOX_OTHER_TENANT_OWNER_USER_ID'),
+        'other_tenant_organization_id' => env('DASHBOARD_SANDBOX_OTHER_TENANT_ORGANIZATION_ID'),
+        'other_tenant_audit_log_id' => env('DASHBOARD_SANDBOX_OTHER_TENANT_AUDIT_LOG_ID'),
+    ],
+
     'rate_limits' => [
         'login' => ['attempts' => 5, 'decay_seconds' => 60],
         'login_ip' => ['attempts' => 20, 'decay_seconds' => 60],
