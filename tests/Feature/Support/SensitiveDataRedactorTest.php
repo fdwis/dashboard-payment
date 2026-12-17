@@ -62,6 +62,32 @@ test('redactor redacts private key blocks and bearer tokens in strings', functio
     expect($redacted['header'])->toBe('Bearer '.SensitiveDataRedactor::REDACTED);
 });
 
+test('redactor removes jwt query credentials and throwable secrets', function () {
+    $redactor = new SensitiveDataRedactor;
+    $jwt = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlMTIzNDU2Nzg5MA';
+
+    $redacted = $redactor->redact([
+        'message' => 'failed https://example.test/reset?token=reset-secret&email=user%40example.test',
+        'assertion_text' => 'header '.$jwt,
+        'signature' => 'signature-secret',
+        'verification_url' => 'https://example.test/verify/secret-token',
+        'exception' => new RuntimeException('failed with Bearer bearer-secret'),
+        'safe' => 'visible',
+    ]);
+
+    expect($redacted['message'])->not->toContain('reset-secret');
+    expect($redacted['message'])->toContain('token='.SensitiveDataRedactor::REDACTED);
+    expect($redacted['assertion_text'])->not->toContain($jwt);
+    expect($redacted['assertion_text'])->toContain(SensitiveDataRedactor::REDACTED);
+    expect($redacted['signature'])->toBe(SensitiveDataRedactor::REDACTED);
+    expect($redacted['verification_url'])->toBe(SensitiveDataRedactor::REDACTED);
+    expect($redacted['exception']['message'])->not->toContain('bearer-secret');
+    expect($redacted['safe'])->toBe('visible');
+
+    expect($redactor->redactValue('token=value-secret'))->toContain(SensitiveDataRedactor::REDACTED);
+    expect($redactor->redactValue('plain'))->toBe('plain');
+});
+
 test('allowOnly keeps allowlisted keys and redacts retained values', function () {
     $redactor = new SensitiveDataRedactor;
 

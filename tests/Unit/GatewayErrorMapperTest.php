@@ -70,6 +70,27 @@ test('gateway error mapper resolves request id from payload header or fallback',
     expect($mapper->map(404, [], 'fallback-req')->requestId)->toBe('fallback-req');
 });
 
+test('gateway error mapper detects inactive organization codes without flagging normal forbidden', function () {
+    $mapper = new GatewayErrorMapper;
+
+    $inactive = $mapper->map(403, ['error_code' => 'organization_inactive'], 'req-inactive');
+    expect($inactive->errorCode)->toBe('organization_inactive');
+    expect($inactive->isOrganizationInactive())->toBeTrue();
+
+    $disabled = $mapper->map(403, ['code' => 'organization_disabled'], 'req-disabled');
+    expect($disabled->isOrganizationInactive())->toBeTrue();
+
+    $locked = $mapper->map(423, ['code' => 'organization_suspended'], 'req-locked');
+    expect($locked->statusCode)->toBe(423);
+    expect($locked->isOrganizationInactive())->toBeTrue();
+
+    $messageOnly = $mapper->map(403, ['message' => 'Organization is inactive.'], 'req-message');
+    expect($messageOnly->isOrganizationInactive())->toBeTrue();
+
+    $normalForbidden = $mapper->map(403, ['error_code' => 'forbidden'], 'req-forbidden');
+    expect($normalForbidden->isOrganizationInactive())->toBeFalse();
+});
+
 test('gateway error mapper handles transport invalid response and configuration errors safely', function () {
     $mapper = app(GatewayErrorMapper::class);
 

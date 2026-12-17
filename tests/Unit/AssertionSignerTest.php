@@ -60,8 +60,11 @@ test('assertion signer binds exact method path raw query and body hash', functio
     expect($decoded['payload']['htm'])->toBe('POST');
     expect($decoded['payload']['htu'])->toBe('/api/admin/organizations?'.$rawQuery);
     expect($decoded['payload']['body_sha256'])->toBe(hash('sha256', $rawBody));
-    expect($decoded['payload']['body_sha256'])->toBe(hash('sha256', $rawBody));
     expect(GatewayKeys::verify($assertion))->toBeTrue();
+
+    $differentBody = GatewayKeys::decode($signer->sign($user, 'post', '/api/admin/organizations', $rawQuery, '{"amount":1000}'));
+    expect($differentBody['payload']['body_sha256'])->toBe(hash('sha256', '{"amount":1000}'));
+    expect($differentBody['payload']['body_sha256'])->not->toBe($decoded['payload']['body_sha256']);
 });
 
 test('assertion signer generates unique jti per assertion and respects ttl bounds', function () {
