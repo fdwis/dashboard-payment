@@ -6,9 +6,12 @@ use App\Http\Middleware\EnsurePortalUser;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureSessionNotExpired;
 use App\Http\Middleware\SecurityHeaders;
+use App\Services\Gateway\GatewayException;
+use App\Support\GatewayErrorHandler;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -43,5 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (GatewayException $exception, Request $request) {
+            return app(GatewayErrorHandler::class)->render($request, $exception);
+        });
     })->create();

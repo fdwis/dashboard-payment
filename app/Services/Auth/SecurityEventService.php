@@ -21,6 +21,8 @@ class SecurityEventService
         'auth.login.mfa_required' => ['account_type', 'organization_role', 'channel'],
         'auth.login.pending_verification' => ['account_type', 'organization_role'],
         'auth.login.rate_limited' => ['reason'],
+        'auth.gateway.unauthenticated' => ['reason', 'request_id'],
+        'auth.portal.organization_inactive' => ['reason', 'organization_role', 'request_id'],
         'auth.logout' => ['account_type', 'organization_role'],
         'auth.mfa.sent' => ['channel'],
         'auth.mfa.failed' => ['reason', 'attempts_remaining'],
@@ -50,6 +52,23 @@ class SecurityEventService
         $safeMetadata = $allowedKeys === []
             ? []
             : $this->redactor->allowOnly($metadata, $allowedKeys);
+
+        if (array_key_exists('request_id', $safeMetadata)) {
+            $requestId = $safeMetadata['request_id'];
+
+            if (is_string($requestId)) {
+                $requestId = trim((string) preg_replace('/[^A-Za-z0-9._:-]/', '', $requestId));
+                $requestId = Str::limit($requestId, 100, '');
+
+                if ($requestId !== '') {
+                    $safeMetadata['request_id'] = $requestId;
+                } else {
+                    unset($safeMetadata['request_id']);
+                }
+            } else {
+                unset($safeMetadata['request_id']);
+            }
+        }
 
         return SecurityEvent::create([
             'user_id' => $user?->id,

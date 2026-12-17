@@ -31,6 +31,11 @@ return [
 
     'connect_timeout' => (int) env('PAYMENT_GATEWAY_CONNECT_TIMEOUT', 5),
 
+    'retry' => [
+        'get_attempts' => max(1, (int) env('PAYMENT_GATEWAY_GET_ATTEMPTS', 2)),
+        'delay_ms' => max(0, (int) env('PAYMENT_GATEWAY_RETRY_DELAY_MS', 100)),
+    ],
+
     'assertion' => [
         'active_kid' => env('DASHBOARD_ASSERTION_ACTIVE_KID'),
         'private_keys' => $parsePrivateKeys(env('DASHBOARD_ASSERTION_PRIVATE_KEYS')),
