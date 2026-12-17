@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Auth\GatewayUserProvider;
 use App\Support\Migration\DashboardMigrationRepository;
+use App\Support\RoleMatrix;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\MigrationServiceProvider;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -44,6 +46,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Auth::provider('gateway', function ($app, array $config) {
             return new GatewayUserProvider($app['hash'], $config['model']);
+        });
+
+        Blade::if('canCapability', function (string $capability): bool {
+            return app(RoleMatrix::class)->allows(auth()->user(), $capability);
         });
     }
 }

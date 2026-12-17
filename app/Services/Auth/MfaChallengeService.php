@@ -35,7 +35,7 @@ class MfaChallengeService
             'user_agent' => $this->truncate($request->userAgent()),
         ]);
 
-        Mail::to($user->email)->send(new MfaCodeMail(
+        Mail::to($user->email)->queue(new MfaCodeMail(
             recipientName: $user->name,
             code: $code,
             ttlMinutes: $ttlMinutes,

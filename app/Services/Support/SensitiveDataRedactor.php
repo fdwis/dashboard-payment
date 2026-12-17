@@ -39,6 +39,10 @@ class SensitiveDataRedactor
         'assertion',
         'x_dashboard_assertion',
         'authorization',
+        'signature',
+        'signed_url',
+        'verification_url',
+        'reset_url',
         'cookie',
         'cookies',
         'session',
@@ -74,6 +78,11 @@ class SensitiveDataRedactor
                     $redacted[$key] = is_array($serialized)
                         ? $this->redact($serialized)
                         : $this->redactString($serialized);
+                } elseif ($value instanceof \Throwable) {
+                    $redacted[$key] = [
+                        'exception' => get_class($value),
+                        'message' => $this->redactString($value->getMessage()),
+                    ];
                 } else {
                     $redacted[$key] = self::REDACTED;
                 }
@@ -85,6 +94,19 @@ class SensitiveDataRedactor
         }
 
         return $redacted;
+    }
+
+    public function redactValue(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return $this->redact($value);
+        }
+
+        if (is_string($value)) {
+            return $this->redactString($value);
+        }
+
+        return $value;
     }
 
     /**
@@ -108,7 +130,7 @@ class SensitiveDataRedactor
         return $this->redact($filtered);
     }
 
-    private function isSensitiveKey(string $key): bool
+    public function isSensitiveKey(string $key): bool
     {
         $normalized = strtolower($key);
         $normalized = (string) preg_replace('/[^a-z0-9]+/', '_', $normalized);
@@ -132,6 +154,18 @@ class SensitiveDataRedactor
         $value = (string) preg_replace(
             '/\bBearer\s+[A-Za-z0-9\-._~+\/=]+/i',
             'Bearer '.self::REDACTED,
+            $value,
+        );
+
+        $value = (string) preg_replace(
+            '/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/',
+            self::REDACTED,
+            $value,
+        );
+
+        $value = (string) preg_replace(
+            '/(^|[\s?&])((?:token|password|secret|assertion|signature|otp|code|client_secret|signing_key)=)([^&\s]+)/i',
+            '$1$2'.self::REDACTED,
             $value,
         );
 

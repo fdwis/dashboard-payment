@@ -42,7 +42,7 @@ class EmailChangeService
 
         $verificationUrl = route('account.email.verify', ['token' => $token]);
 
-        Mail::to($newEmail)->send(new VerifyNewEmailMail(
+        Mail::to($newEmail)->queue(new VerifyNewEmailMail(
             recipientName: $user->name,
             newEmail: $newEmail,
             verificationUrl: $verificationUrl,
@@ -134,7 +134,7 @@ class EmailChangeService
         $this->events->record('auth.email.changed', $user, ['channel' => 'email'], $request);
 
         try {
-            Mail::to($oldEmail)->send(new EmailChangedNoticeMail(
+            Mail::to($oldEmail)->queue(new EmailChangedNoticeMail(
                 recipientName: $user->name,
                 oldEmail: $oldEmail,
                 newEmail: $newEmail,

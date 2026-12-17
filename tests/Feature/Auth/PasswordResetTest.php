@@ -28,7 +28,7 @@ test('password reset request always responds generically and sends mail only for
     expect($row)->not->toBeNull();
 
     $token = null;
-    Mail::assertSent(ResetPasswordMail::class, function (ResetPasswordMail $mail) use (&$token, $active): bool {
+    Mail::assertQueued(ResetPasswordMail::class, function (ResetPasswordMail $mail) use (&$token, $active): bool {
         if (! $mail->hasTo($active->email)) {
             return false;
         }
@@ -52,7 +52,7 @@ test('password reset request always responds generically and sends mail only for
             ->assertSessionHas('status', $generic);
     }
 
-    Mail::assertNothingSent();
+    Mail::assertNothingQueued();
     expect(DB::table('password_reset_tokens')->where('email', $inactive->email)->exists())->toBeFalse();
 });
 

@@ -3,12 +3,13 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class EmailChangedNoticeMail extends Mailable
+class EmailChangedNoticeMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
@@ -16,7 +17,9 @@ class EmailChangedNoticeMail extends Mailable
         public readonly string $recipientName,
         public readonly string $oldEmail,
         public readonly string $newEmail,
-    ) {}
+    ) {
+        $this->onQueue((string) config('dashboard.mail.queue', config('queue.dashboard_mail.queue', 'dashboard-mail')));
+    }
 
     public function envelope(): Envelope
     {

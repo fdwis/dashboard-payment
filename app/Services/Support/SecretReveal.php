@@ -26,8 +26,12 @@ class SecretReveal
         $payload = $session->get(self::SESSION_KEY);
         $session->forget(self::SESSION_KEY);
 
-        if (! is_array($payload) || ! isset($payload['secret']) || ! is_string($payload['secret']) || $payload['secret'] === '') {
+        if (! is_array($payload) || ! isset($payload['secret']) || ! is_string($payload['secret']) || trim($payload['secret']) === '') {
             return null;
+        }
+
+        if (app()->bound('request')) {
+            request()->attributes->set('dashboard.secret_revealed', true);
         }
 
         return [
@@ -35,5 +39,10 @@ class SecretReveal
             'secret' => $payload['secret'],
             'note' => is_string($payload['note'] ?? null) && $payload['note'] !== '' ? $payload['note'] : self::DEFAULT_NOTE,
         ];
+    }
+
+    public function clear(): void
+    {
+        session()->forget(self::SESSION_KEY);
     }
 }

@@ -46,7 +46,7 @@ test('resend verification sends signed link email and enforces cooldown', functi
         ->assertRedirect('/email/verify')
         ->assertSessionHas('status', 'Link verifikasi telah dikirim ulang ke email Anda.');
 
-    Mail::assertSent(VerifyEmailMail::class, function (VerifyEmailMail $mail) use ($user): bool {
+    Mail::assertQueued(VerifyEmailMail::class, function (VerifyEmailMail $mail) use ($user): bool {
         return $mail->hasTo($user->email)
             && str_contains($mail->verificationUrl, '/email/verify/'.$user->id.'/'.sha1($user->email));
     });
@@ -59,7 +59,7 @@ test('resend verification sends signed link email and enforces cooldown', functi
         ->assertRedirect('/email/verify')
         ->assertSessionHasErrors('email');
 
-    Mail::assertSentCount(1);
+    Mail::assertQueuedCount(1);
 });
 
 test('resend verification is rate limited', function () {

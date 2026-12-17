@@ -7,6 +7,7 @@
 <dialog
     class="confirm-dialog"
     data-confirm-dialog
+    aria-modal="true"
     aria-labelledby="confirm-dialog-title"
     aria-describedby="confirm-dialog-message"
 >

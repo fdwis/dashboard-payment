@@ -31,11 +31,11 @@ export function initSubmitGuards() {
             return;
         }
 
-        form.dataset.submitting = 'true';
-        form.setAttribute('aria-busy', 'true');
-
         const submitter = event.submitter
             ?? form.querySelector('button[type="submit"], input[type="submit"]');
+
+        form.dataset.submitting = 'true';
+        form.setAttribute('aria-busy', 'true');
 
         if (!submitter) {
             return;
@@ -56,7 +56,7 @@ export function initSubmitGuards() {
 
         if (submitter instanceof HTMLButtonElement) {
             submitter.dataset.originalLabel = submitter.innerHTML;
-            submitter.textContent = submitter.dataset.loadingLabel || 'Memproses…';
+            submitter.textContent = submitter.dataset.loadingLabel || 'Memproses...';
         }
 
         submitter.disabled = true;

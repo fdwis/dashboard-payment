@@ -54,7 +54,7 @@ class PasswordResetController extends Controller
                 'email' => $user->email,
             ]);
 
-            Mail::to($user->email)->send(new ResetPasswordMail(
+            Mail::to($user->email)->queue(new ResetPasswordMail(
                 recipientName: $user->name,
                 resetUrl: $resetUrl,
                 expiresMinutes: $expiresMinutes,

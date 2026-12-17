@@ -12,7 +12,7 @@
         </button>
     </div>
 
-    <pre class="mb-2 p-2 bg-body rounded border"><code data-secret-value>{{ $secret }}</code></pre>
+    <pre class="mb-2 p-2 bg-body rounded border" spellcheck="false" autocomplete="off"><code data-secret-value>{{ $secret }}</code></pre>
 
     <p class="small mb-1">{{ $note }}</p>
     <p class="small mb-0" role="status" aria-live="polite" data-copy-feedback></p>

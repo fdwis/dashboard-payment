@@ -77,7 +77,7 @@ class EmailVerificationController extends Controller
             ['id' => $user->id, 'hash' => sha1($user->email)],
         );
 
-        Mail::to($user->email)->send(new VerifyEmailMail(
+        Mail::to($user->email)->queue(new VerifyEmailMail(
             recipientName: $user->name,
             verificationUrl: $verificationUrl,
             expiresMinutes: $ttlMinutes,

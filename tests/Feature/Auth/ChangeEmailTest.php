@@ -48,7 +48,7 @@ test('user can request email change and verification mail is sent to new email',
     expect($change->token_hash)->toHaveLength(64);
     expect($change->expires_at->isFuture())->toBeTrue();
 
-    Mail::assertSent(VerifyNewEmailMail::class, fn (VerifyNewEmailMail $mail) => $mail->hasTo('new-email@example.test')
+    Mail::assertQueued(VerifyNewEmailMail::class, fn (VerifyNewEmailMail $mail) => $mail->hasTo('new-email@example.test')
         && str_contains($mail->verificationUrl, '/account/email/verify/'));
 
     expect(SecurityEvent::where('event', 'auth.email.change_requested')->where('user_id', $user->id)->exists())->toBeTrue();
@@ -79,7 +79,7 @@ test('email change request validates password, uniqueness, and same email', func
     }
 
     expect(EmailChangeRequest::count())->toBe(0);
-    Mail::assertNothingSent();
+    Mail::assertNothingQueued();
 });
 
 test('verifying email change updates email atomically, invalidates sessions, and notifies old email', function () {
@@ -100,7 +100,7 @@ test('verifying email change updates email atomically, invalidates sessions, and
         ->assertRedirect('/account/security');
 
     $token = null;
-    Mail::assertSent(VerifyNewEmailMail::class, function (VerifyNewEmailMail $mail) use (&$token): bool {
+    Mail::assertQueued(VerifyNewEmailMail::class, function (VerifyNewEmailMail $mail) use (&$token): bool {
         if (! $mail->hasTo('new-change@example.test')) {
             return false;
         }
@@ -132,7 +132,7 @@ test('verifying email change updates email atomically, invalidates sessions, and
     expect(DB::table('password_reset_tokens')->whereIn('email', ['old-change@example.test', 'new-change@example.test'])->count())->toBe(0);
     expect(SecurityEvent::where('event', 'auth.email.changed')->where('user_id', $user->id)->exists())->toBeTrue();
 
-    Mail::assertSent(EmailChangedNoticeMail::class, fn (EmailChangedNoticeMail $mail) => $mail->hasTo('old-change@example.test'));
+    Mail::assertQueued(EmailChangedNoticeMail::class, fn (EmailChangedNoticeMail $mail) => $mail->hasTo('old-change@example.test'));
 
     $this->get('/account/email/verify/'.$token)->assertRedirect('/login')->assertSessionHas('error');
     expect($user->fresh()->email)->toBe('new-change@example.test');
@@ -155,7 +155,7 @@ test('expired or invalid email change token is rejected', function () {
         ->assertRedirect('/account/security');
 
     $token = null;
-    Mail::assertSent(VerifyNewEmailMail::class, function (VerifyNewEmailMail $mail) use (&$token): bool {
+    Mail::assertQueued(VerifyNewEmailMail::class, function (VerifyNewEmailMail $mail) use (&$token): bool {
         $parts = explode('/', (string) parse_url($mail->verificationUrl, PHP_URL_PATH));
         $token = end($parts);
 

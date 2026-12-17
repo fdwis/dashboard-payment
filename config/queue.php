@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Dashboard Mail Queue
+    |--------------------------------------------------------------------------
+    |
+    | Email Dashboard selalu diantrikan pada queue terpisah agar worker
+    | Dashboard tidak bercampur dengan job Payment Gateway.
+    |
+    */
+    'dashboard_mail' => [
+        'queue' => env('DASHBOARD_MAIL_QUEUE', 'dashboard-mail'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------
     |

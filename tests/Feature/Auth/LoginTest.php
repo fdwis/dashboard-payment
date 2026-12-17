@@ -74,7 +74,7 @@ test('privileged user must complete mfa and otp email is sent', function () {
     expect(MfaChallenge::where('user_id', $owner->id)->count())->toBe(1);
     expect(SecurityEvent::where('event', 'auth.login.mfa_required')->exists())->toBeTrue();
 
-    Mail::assertSent(MfaCodeMail::class, fn (MfaCodeMail $mail) => $mail->hasTo($owner->email));
+    Mail::assertQueued(MfaCodeMail::class, fn (MfaCodeMail $mail) => $mail->hasTo($owner->email));
 });
 
 test('invalid credentials return the same generic error and record audited failures', function () {

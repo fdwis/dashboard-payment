@@ -26,7 +26,7 @@ function loginAndExtractMfaCode(object $test, User $user): string
 
     $code = null;
 
-    Mail::assertSent(MfaCodeMail::class, function (MfaCodeMail $mail) use (&$code, $user): bool {
+    Mail::assertQueued(MfaCodeMail::class, function (MfaCodeMail $mail) use (&$code, $user): bool {
         if (! $mail->hasTo($user->email)) {
             return false;
         }
@@ -149,7 +149,7 @@ test('resend enforces cooldown and invalidates previous challenge after cooldown
         ->assertRedirect('/mfa')
         ->assertSessionHasErrors('code');
 
-    Mail::assertSentCount(1);
+    Mail::assertQueuedCount(1);
 
     $this->travel(61)->seconds();
 
@@ -157,12 +157,12 @@ test('resend enforces cooldown and invalidates previous challenge after cooldown
         ->assertRedirect('/mfa')
         ->assertSessionHas('status', 'Kode OTP baru telah dikirim ke email Anda.');
 
-    Mail::assertSentCount(2);
+    Mail::assertQueuedCount(2);
     expect(MfaChallenge::where('user_id', $user->id)->count())->toBe(2);
     expect(MfaChallenge::where('user_id', $user->id)->oldest('id')->first()->consumed_at)->not->toBeNull();
 
     $secondCode = null;
-    Mail::assertSent(MfaCodeMail::class, function (MfaCodeMail $mail) use (&$secondCode, $firstCode): bool {
+    Mail::assertQueued(MfaCodeMail::class, function (MfaCodeMail $mail) use (&$secondCode, $firstCode): bool {
         if ($secondCode === null && $mail->code !== $firstCode) {
             $secondCode = $mail->code;
 

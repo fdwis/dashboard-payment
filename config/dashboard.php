@@ -53,6 +53,12 @@ return [
         'queue' => env('DASHBOARD_MAIL_QUEUE', 'dashboard-mail'),
     ],
 
+    'retention' => [
+        'expired_auth_grace_hours' => max(24, (int) env('DASHBOARD_EXPIRED_AUTH_GRACE_HOURS', 24)),
+        'login_attempts_days' => max(1, (int) env('DASHBOARD_LOGIN_ATTEMPTS_RETENTION_DAYS', 90)),
+        'security_events_days' => max(1, (int) env('DASHBOARD_SECURITY_EVENTS_RETENTION_DAYS', 180)),
+    ],
+
     'rate_limits' => [
         'login' => ['attempts' => 5, 'decay_seconds' => 60],
         'login_ip' => ['attempts' => 20, 'decay_seconds' => 60],
