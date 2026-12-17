@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Auth\GatewayUserProvider;
+use App\Support\Migration\DashboardMigrationRepository;
+use Illuminate\Database\Migrations\Migrator;
+use Illuminate\Database\MigrationServiceProvider;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +16,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->register(MigrationServiceProvider::class);
+
+        $this->app->singleton('migration.repository', function ($app) {
+            return new DashboardMigrationRepository(
+                $app['db'],
+                (string) $app['config']->get('dashboard.migrations.table', 'dashboard_migrations'),
+            );
+        });
+
+        $this->app->singleton('migrator', function ($app) {
+            return new Migrator(
+                $app['migration.repository'],
+                $app['db'],
+                $app['files'],
+                $app['events'],
+            );
+        });
+
+        $this->app->bind(Migrator::class, fn ($app) => $app['migrator']);
     }
 
     /**
@@ -19,6 +42,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Auth::provider('gateway', function ($app, array $config) {
+            return new GatewayUserProvider($app['hash'], $config['model']);
+        });
     }
 }
