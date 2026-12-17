@@ -1,0 +1,82 @@
+@extends('layouts.app')
+
+@section('title', 'OAuth Client - '.config('app.name'))
+
+@section('navigation')
+    @include('portal.partials.navigation')
+@endsection
+
+@section('content')
+    @php
+        $canManage = app(\App\Support\RoleMatrix::class)->allows(auth()->user(), \App\Support\RoleMatrix::PORTAL_OAUTH_CLIENT_MANAGE);
+        $status = data_get($clientData, 'status', 'unknown');
+        $isRevoked = in_array($status, ['revoked', 'inactive'], true);
+    @endphp
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <h1 class="h4 mb-1">OAuth Client</h1>
+            <p class="text-muted mb-0">Metadata OAuth client milik organisasi Anda.</p>
+        </div>
+        <a href="{{ route('portal.dashboard') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+    </div>
+
+    @if ($revealedSecret)
+        <x-secret-reveal :label="$revealedSecret['label']" :secret="$revealedSecret['secret']" :note="$revealedSecret['note']" />
+    @endif
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Client ID</dt>
+                <dd class="col-sm-9">{{ data_get($clientData, 'client_id', '-') }}</dd>
+                <dt class="col-sm-3">Nama</dt>
+                <dd class="col-sm-9">{{ data_get($clientData, 'name', '-') }}</dd>
+                <dt class="col-sm-3">Status</dt>
+                <dd class="col-sm-9"><x-badge :status="$status">{{ $status }}</x-badge></dd>
+                <dt class="col-sm-3">Grant Type</dt>
+                <dd class="col-sm-9">{{ data_get($clientData, 'grant_type', 'client_credentials') }}</dd>
+            </dl>
+        </div>
+    </div>
+
+    @if ($isRevoked)
+        <x-alert variant="warning" :dismissible="false">
+            OAuth client berstatus {{ $status }} sehingga tidak dapat diubah atau diregenerasi.
+        </x-alert>
+    @elseif ($canManage)
+        <div class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Ubah Nama Client</h2>
+                <form method="POST" action="{{ route('portal.oauth-client.update') }}" novalidate>
+                    @csrf
+                    @method('PATCH')
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nama Client</label>
+                        <input id="name" name="name" type="text" value="{{ old('name', data_get($clientData, 'name')) }}" required maxlength="255"
+                               class="form-control @error('name') is-invalid @enderror">
+                        <x-form-error name="name" />
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan...">Simpan</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-danger">
+            <div class="card-body">
+                <h2 class="h5 text-danger mb-2">Regenerasi Secret</h2>
+                <p class="text-muted mb-3">Regenerasi secret akan menampilkan secret baru satu kali dan membuat secret lama tidak berlaku.</p>
+                <form method="POST" action="{{ route('portal.oauth-client.regenerate-secret') }}"
+                      data-confirm="Secret lama akan langsung tidak berlaku dan secret baru hanya ditampilkan sekali."
+                      data-confirm-title="Regenerasi secret?"
+                      data-confirm-button="Regenerasi"
+                      data-confirm-variant="warning">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-warning">Regenerasi Secret</button>
+                </form>
+            </div>
+        </div>
+    @else
+        <x-readonly-notice>Anda hanya dapat melihat metadata OAuth client. Perubahan hanya dapat dilakukan oleh Owner.</x-readonly-notice>
+    @endif
+@endsection
