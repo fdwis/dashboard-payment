@@ -1,23 +1,24 @@
-# Panduan Pengembangan UI — Able Pro
+# Panduan Pengembangan UI — Payment Gateway Dashboard
 
 ## Tujuan dan cakupan
 
-Able Pro adalah design system utama untuk seluruh halaman admin Payment Gateway Dashboard yang dibuat dengan Laravel Blade. Terapkan panduan ini pada halaman dan komponen UI baru maupun perubahan UI yang sudah ada.
+Able Pro berbasis Bootstrap 5 adalah design system untuk halaman dan komponen UI Payment Gateway Dashboard berbasis Laravel Blade. Terapkan panduan ini pada UI baru maupun perubahan UI yang sudah ada, dengan mengikuti arsitektur dan perilaku yang telah diterapkan aplikasi.
 
-Salinan referensi theme tersimpan di direktori [`template/`](template/):
+Referensi theme dan integrasi yang tersedia di repository:
 
-- [`template/able-pro/`](template/able-pro/) — demo halaman Able Pro;
-- [`template/assets/`](template/assets/) — CSS, JavaScript, font, gambar, dan asset theme;
-- [`template/dashboard.blade.php`](template/dashboard.blade.php) — contoh slicing UI dashboard ke Blade;
-- [`template/app.blade.php`](template/app.blade.php) — contoh layout Blade utama.
+- [`template/able-pro/`](template/able-pro/) dan [`template/assets/`](template/assets/) — demo Able Pro serta asset referensi. Keduanya hanya untuk referensi pengembangan.
+- [`template/dashboard.blade.php`](template/dashboard.blade.php) — contoh slicing komponen dashboard ke Blade; konten di dalamnya masih berupa demo dan bukan data aplikasi.
+- [`template/app.blade.php`](template/app.blade.php) — contoh integrasi theme, bukan layout aplikasi yang boleh digunakan untuk mengganti layout utama.
+- [`resources/views/layouts/app.blade.php`](../../../resources/views/layouts/app.blade.php) — layout global yang benar-benar digunakan aplikasi.
+- [`public/assets/`](../../../public/assets/) — asset runtime yang tersedia di aplikasi, termasuk CSS Able Pro, font Inter, Tabler Icons, dan gambar.
 
-> Salinan di `template/` adalah referensi pengembangan. Asset yang digunakan oleh aplikasi saat runtime harus ditempatkan/diintegrasikan ke direktori publik project sesuai struktur Laravel, lalu dirujuk melalui helper `asset()`.
+> Demo dan asset di direktori guideline tidak boleh dirujuk langsung oleh halaman runtime. Jangan membawa menu, tautan, profil, data, analytics snippet, atau konten demo Able Pro ke aplikasi. Gunakan asset lokal runtime melalui helper `asset()`.
 
 ## Prinsip wajib
 
-### 1. Gunakan layout global
+### 1. Gunakan layout global aplikasi
 
-Semua halaman Blade admin harus mewarisi layout utama aplikasi, `resources/views/layouts/app.blade.php`:
+Semua halaman Blade admin harus mewarisi `resources/views/layouts/app.blade.php`:
 
 ```blade
 @extends('layouts.app')
@@ -29,69 +30,65 @@ Semua halaman Blade admin harus mewarisi layout utama aplikasi, `resources/views
 @endsection
 ```
 
-Layout utama menyediakan struktur HTML, navigasi, header, footer, theme customizer, serta pemuatan CSS, JavaScript, font, dan asset Able Pro.
+Layout saat ini menyediakan document shell, header, area konten, footer, pemuatan asset Able Pro, Vite, dan stack styles. Perlakukan implementasi layout tersebut sebagai sumber kebenaran; jangan mengasumsikan fitur shell seperti sidebar, theme customizer, atau plugin tersedia jika belum ditambahkan dan diverifikasi.
 
 ### 2. Jangan membuat layout admin duplikat
 
-Jangan membuat layout alternatif seperti `layouts/master.blade.php`, `layouts/admin.blade.php`, atau `layouts/dashboard.blade.php`, dan jangan menduplikasi sidebar, header, maupun footer. Variasi kecil harus dibuat sebagai section, component, atau partial yang tetap digunakan dari layout utama.
+Jangan membuat layout alternatif atau menduplikasi header, footer, maupun kerangka global. Buat variasi halaman sebagai section, component, atau partial yang tetap dirender melalui layout utama. Perubahan terhadap shell global harus sesuai scope fitur dan tidak dilakukan sebagai jalan pintas untuk satu halaman.
 
 ### 3. Cari dan gunakan komponen Able Pro
 
-Sebelum membuat markup atau styling baru, periksa:
+Sebelum membuat markup atau styling baru, periksa demo yang relevan di `template/able-pro/`, asset referensi di `template/assets/`, asset runtime di `public/assets/`, layout, komponen Blade, serta halaman sejenis yang sudah ada. Gunakan komponen Able Pro/Bootstrap 5 yang tersedia untuk card/widget, button/badge, form dan validation state, table/pagination, modal/dropdown/offcanvas/alert, breadcrumb/page header, tab/accordion/list/timeline, icon, serta grid dan utility theme.
 
-- `template/able-pro/` untuk demo halaman lengkap;
-- `template/assets/css/` untuk class dan styling;
-- `template/assets/js/` untuk plugin dan perilaku interaktif;
-- `template/dashboard.blade.php` untuk contoh integrasi Blade.
-
-Prioritaskan card/widget, button/badge, form dan validation state, table/pagination, modal/dropdown/offcanvas/alert, breadcrumb/page header, tab/accordion/list/timeline, icon yang tersedia, serta grid Bootstrap dan utility Able Pro.
+Ambil hanya struktur yang dibutuhkan. Adaptasikan markup demo ke named route, data backend, bahasa, authorization, asset, dan pola interaksi aplikasi. Jangan menyalin halaman demo utuh tanpa penyesuaian.
 
 ## Referensi plugin dan komponen khusus
 
-Untuk kontrol atau interaksi berikut, gunakan plugin Able Pro yang ditunjukkan pada demo terkait. Adaptasikan markup dan inisialisasinya ke Blade, dan pastikan asset/plugin yang diperlukan telah dimuat oleh layout.
+Demo berikut adalah referensi desain dan konfigurasi, bukan bukti bahwa plugin sudah dimuat pada runtime. Sebelum menggunakan plugin, periksa file lokal, `package.json`, `resources/js/`, layout, dan pola inisialisasi yang tersedia. Jangan menambahkan CDN, plugin, atau dependency baru tanpa kebutuhan yang jelas dan persetujuan yang sesuai.
 
-| Kebutuhan | Referensi demo | Panduan penggunaan |
+| Kebutuhan | Demo referensi | Panduan |
 |---|---|---|
-| Input tanggal | [`template/able-pro/forms/form2_datepicker.html`](template/able-pro/forms/form2_datepicker.html) | Gunakan datepicker Able Pro; jangan mengganti dengan input tanggal buatan sendiri tanpa kebutuhan khusus. |
-| Input waktu | [`template/able-pro/forms/form2_timepicker.html`](template/able-pro/forms/form2_timepicker.html) | Gunakan plugin timepicker Able Pro dan pola konfigurasi dari demo. |
-| Select | [`template/able-pro/forms/form2_choices.html`](template/able-pro/forms/form2_choices.html) | Gunakan Choices untuk select yang membutuhkan pencarian atau interaksi tambahannya; ikuti markup dan inisialisasi demo. |
-| Input mask | [`template/able-pro/forms/form2_inputmask.html`](template/able-pro/forms/form2_inputmask.html) | Gunakan plugin input mask Able Pro untuk format input terstruktur. Mask di sisi browser tidak menggantikan validasi server. |
-| Validasi form | [`template/able-pro/forms/form-validation.html`](template/able-pro/forms/form-validation.html) | Gunakan pola validasi dan state feedback pada demo; validasi server tetap wajib dan pesan Laravel ditampilkan dengan pola theme. |
-| Chart | [`template/able-pro/chart/chart-apex.html`](template/able-pro/chart/chart-apex.html) | Gunakan ApexCharts mengikuti pola demo serta asset/plugin yang tersedia. Sediakan data dari backend dan tangani kondisi tanpa data atau gagal memuat. |
-| Multiple upload | [`template/able-pro/forms/file-upload.html`](template/able-pro/forms/file-upload.html) | Gunakan contoh multiple upload pada demo, termasuk pola interaksi upload; validasi tipe dan ukuran file tetap dilakukan di server. |
-| Textarea rich text | [`template/able-pro/forms/form2_tinymce.html`](template/able-pro/forms/form2_tinymce.html) | Untuk textarea yang memang memerlukan formatting khusus, gunakan TinyMCE sesuai demo. Jangan gunakan rich text editor untuk input teks biasa. |
-| Alert/notifikasi interaktif | [`template/able-pro/elements/ac_notification.html`](template/able-pro/elements/ac_notification.html) | Ikuti contoh notification Able Pro; **auto-close menjadi perilaku default**. Berikan waktu baca yang wajar dan gunakan notifikasi persisten hanya bila konteks mengharuskannya. |
-| Icon navigation/header | Demo Able Pro yang relevan di [`template/able-pro/`](template/able-pro/) dan layout contoh [`template/app.blade.php`](template/app.blade.php) | Pertahankan keluarga, ukuran, dan gaya icon yang digunakan oleh demo pada navigation dan header; jangan mencampur set icon tanpa alasan desain. |
-| Icon pada form | [`template/able-pro/elements/icon-tabler.html`](template/able-pro/elements/icon-tabler.html) | Gunakan Tabler Icons untuk icon di dalam atau terkait kontrol form, dengan ukuran dan alignment konsisten. |
+| Input tanggal | [`form2_datepicker.html`](template/able-pro/forms/form2_datepicker.html) | Utamakan pola datepicker Able Pro bila plugin tersedia dan kebutuhan memerlukannya. Validasi server tetap wajib. |
+| Input waktu | [`form2_timepicker.html`](template/able-pro/forms/form2_timepicker.html) | Gunakan pola timepicker hanya bila kebutuhan memerlukannya dan plugin tersedia pada runtime. |
+| Select yang dapat dicari | [`form2_choices.html`](template/able-pro/forms/form2_choices.html) | Gunakan Choices untuk select yang membutuhkan pencarian/interaksi tambahan, bukan untuk setiap select; pastikan asset dan inisialisasinya tersedia. |
+| Input mask | [`form2_inputmask.html`](template/able-pro/forms/form2_inputmask.html) | Gunakan untuk format input terstruktur bila plugin tersedia. Mask browser tidak menggantikan validasi server. |
+| Validasi form | [`form-validation.html`](template/able-pro/forms/form-validation.html) | Ikuti pola feedback theme, hubungkan error ke field, dan pertahankan validasi Laravel di server. |
+| Chart | [`chart-apex.html`](template/able-pro/chart/chart-apex.html) | Gunakan ApexCharts hanya bila library tersedia dan data disediakan backend; tangani kondisi tanpa data maupun gagal memuat. |
+| Upload file | [`file-upload.html`](template/able-pro/forms/file-upload.html) | Adaptasikan interaksi yang diperlukan. Validasi tipe/ukuran, authorization, dan penyimpanan harus tetap dilakukan di server. |
+| Rich text | [`form2_tinymce.html`](template/able-pro/forms/form2_tinymce.html) | Gunakan editor hanya untuk kebutuhan formatting; jangan gunakan rich text editor untuk input teks biasa. Periksa ketersediaan library dan sanitasi HTML. |
+| Alert/notifikasi interaktif | [`ac_notification.html`](template/able-pro/elements/ac_notification.html) | Auto-close adalah default dengan waktu baca yang wajar; notifikasi persisten hanya bila konteks mengharuskannya. |
+| Icon navigasi/header | Demo Able Pro dan [`template/app.blade.php`](template/app.blade.php) | Ikuti gaya visual theme dan layout aktif aplikasi. Hindari icon atau konten navigasi demo. |
+| Icon pada form | [`icon-tabler.html`](template/able-pro/elements/icon-tabler.html) | Gunakan Tabler Icons, yang asset font-nya tersedia di aplikasi, dengan ukuran dan alignment konsisten. |
 
-Path di tabel menunjuk pada salinan demo yang disediakan untuk referensi di repository, bukan URL runtime aplikasi.
+Path pada tabel menunjuk ke salinan demo di repository, bukan URL runtime.
 
-## Prosedur membuat halaman
+## Prosedur membuat atau mengubah halaman
 
-1. Tentukan route dan nama view Laravel.
-2. Pilih demo terdekat dari `template/able-pro/`.
-3. Ambil hanya struktur komponen yang diperlukan; jangan menyalin seluruh halaman demo tanpa penyesuaian.
-4. Gunakan `{{ asset('assets/...') }}` untuk asset aplikasi dan `route('nama-route')` untuk link internal.
-5. Gunakan data dari controller/model, bukan data statis, ketika halaman terhubung ke backend.
-6. Pastikan layout dan komponen tetap responsif.
-7. Jalankan `php artisan view:cache` dan test terkait sebelum menyatakan perubahan selesai.
+1. Tentukan route bernama, view, kebutuhan data, interaksi, authorization, dan scope halaman.
+2. Cari demo Able Pro terdekat di `template/able-pro/`, lalu periksa layout, komponen Blade, asset runtime, dan halaman sejenis dalam aplikasi.
+3. Pastikan setiap plugin atau perilaku interaktif benar-benar tersedia pada runtime sebelum mengandalkannya.
+4. Ambil hanya markup yang dibutuhkan; jangan menyalin halaman demo secara utuh atau meninggalkan konten demo.
+5. Gunakan `route('nama-route')` untuk tautan internal dan `asset('assets/...')` untuk asset runtime lokal.
+6. Gunakan data dari controller/model, bukan data statis, untuk halaman yang terhubung dengan backend.
+7. Pertahankan responsivitas Able Pro, locale aplikasi, aksesibilitas dasar, serta validasi dan authorization.
+8. Jalankan `php artisan view:cache` dan test relevan sebelum menyatakan perubahan UI selesai.
 
 Contoh minimum:
 
 ```blade
 @extends('layouts.app')
 
-@section('title', 'Daftar Pengguna')
+@section('title', 'Daftar Transaksi')
 
 @section('content')
     <div class="row">
         <div class="col-12">
             <div class="card">
                 <div class="card-header">
-                    <h5 class="mb-0">Daftar Pengguna</h5>
+                    <h5 class="mb-0">Daftar Transaksi</h5>
                 </div>
                 <div class="card-body">
-                    {{-- Konten halaman --}}
+                    {{-- Konten berbasis data aplikasi --}}
                 </div>
             </div>
         </div>
@@ -101,25 +98,59 @@ Contoh minimum:
 
 ## Asset dan dependency
 
-- Utamakan asset Able Pro lokal yang disediakan project; jangan merujuk salinan di `.ai/guidelines/.../template` dari halaman runtime.
-- Jangan memakai URL relatif seperti `../assets/...` pada Blade.
-- Jangan menambahkan CSS inline untuk menggantikan styling theme.
-- Jangan menambahkan Tailwind, Bootstrap versi lain, AdminLTE, CoreUI, atau framework UI lain.
-- Dependency tambahan hanya boleh dipakai bila fitur tidak tersedia pada theme/plugin yang ada dan alasannya dijelaskan.
+- Asset di `template/` hanya untuk referensi. Asset runtime harus berasal dari `public/assets/` dan dipanggil menggunakan `asset()`.
+- Jangan memakai URL relatif seperti `../assets/...` pada Blade atau merujuk file runtime ke dalam `.ai/guidelines/`.
+- Layout saat ini memuat stylesheet lokal Able Pro/Inter/Tabler Icons dan entry point Vite `resources/js/app.js`. Verifikasi isi dan pola pemuatan aktual sebelum menambah perilaku JavaScript.
+- Jangan menambahkan CSS inline untuk menggantikan styling theme. Styling tambahan harus minimal, mengikuti pola asset aplikasi, dan hanya digunakan bila kebutuhan tidak dapat dipenuhi theme secara wajar.
+- Jangan menambahkan Tailwind, Bootstrap versi lain, AdminLTE, CoreUI, framework UI, library, atau dependency frontend lain tanpa kebutuhan teknis yang jelas dan persetujuan yang sesuai.
+- Jangan menambahkan referensi CDN atau telemetry/tracking dari demo. Hormati lisensi serta batas penggunaan asset Able Pro.
 
-## Pengecualian
+## Pengecualian komponen
 
-Komponen khusus di luar Able Pro hanya diperbolehkan bila kebutuhan bisnis, integrasi vendor, aksesibilitas, atau keamanan memang tidak dapat dipenuhi komponen bawaan. Sebelum membuat pengecualian, catat komponen yang telah diperiksa, alasan ketidakcukupan, dampak pada konsistensi visual, dan alasan solusi dibuat sebagai component/partial kecil. Pengecualian tidak mengizinkan layout global baru.
+Komponen di luar Able Pro hanya diperbolehkan bila kebutuhan bisnis, integrasi vendor, aksesibilitas, atau keamanan tidak dapat dipenuhi komponen bawaan setelah konfigurasi yang wajar. Sebelum membuatnya:
 
-## Checklist review
+1. Catat demo, komponen, dan asset yang sudah diperiksa.
+2. Jelaskan alasan komponen bawaan tidak memadai serta cakupan pengecualian.
+3. Pertahankan warna, tipografi, spacing, responsivitas, dan pola interaksi Able Pro.
+4. Buat component/partial sekecil dan sereusable mungkin.
+5. Dokumentasikan alasan dan dampaknya pada perubahan/review. Pengecualian tidak mengizinkan layout global baru.
 
-- [ ] View menggunakan `@extends('layouts.app')`.
-- [ ] Tidak ada sidebar/header/footer duplikat.
-- [ ] Komponen visual menggunakan class, plugin, dan asset Able Pro.
-- [ ] Kontrol khusus mengikuti demo plugin yang sesuai; validasi server tetap diterapkan.
-- [ ] Notifikasi interaktif menggunakan auto-close sebagai default.
-- [ ] Icon navigation/header konsisten dengan demo dan icon form memakai Tabler Icons.
-- [ ] Asset memakai helper `asset()` dan link internal memakai `route()`.
-- [ ] Tidak ada framework UI atau CDN baru tanpa alasan yang disetujui.
-- [ ] Pengecualian theme didokumentasikan bila ada.
-- [ ] View cache dan test terkait berhasil.
+## Interaksi, aksesibilitas, dan keamanan
+
+- Pertahankan validasi server-side, CSRF, serta method spoofing `PUT`/`PATCH`/`DELETE` sesuai operasi form.
+- Tampilkan label, nilai lama yang relevan, state invalid, dan pesan error yang terhubung dengan field.
+- Navigasi/menu bukan kontrol keamanan. Authorization, akses record, dan pembatasan akses yang relevan harus ditegakkan backend.
+- Gunakan markup semantik, label jelas, teks alternatif sesuai, serta kontrol yang dapat digunakan dengan keyboard bila relevan.
+- Jangan mengubah layout global atau perilaku responsif theme tanpa scope dan alasan yang sesuai.
+
+## Form interaktif dan AJAX
+
+- Submit form biasa adalah perilaku default. Gunakan AJAX secara selektif dan opt-in hanya untuk form yang memang memerlukan interaksi; jangan mencegat submit semua form secara global.
+- Terapkan progressive enhancement: bila JavaScript tidak tersedia atau handler gagal diinisialisasi, form tetap dapat dikirim melalui `action` dan `method` normal.
+- Handler reusable harus kecil dan fokus pada lifecycle request serta feedback form. Jangan membangun framework AJAX generik atau mengubah form lain yang tidak memilih AJAX.
+- Untuk form opt-in, gunakan action, method, field, CSRF token, dan method spoofing dari form yang sama. Kirim file sebagai `FormData`; biarkan browser menetapkan `Content-Type` multipart beserta boundary-nya.
+- Tetapkan kontrak respons yang jelas: sukses menggunakan status HTTP 2xx; kegagalan validasi mengembalikan error per field dalam JSON dengan status yang sesuai (umumnya 422 untuk validasi Laravel); kegagalan lain menggunakan status yang sesuai dan pesan aman. Jangan mengekspos exception, stack trace, atau detail internal kepada pengguna.
+- Petakan error hanya ke field yang ada pada form, hubungkan pesan ke field, dan tampilkan pesan umum yang aksesibel untuk error yang tidak dapat dipetakan. Jangan memasukkan pesan atau markup respons ke DOM sebagai HTML tepercaya.
+- Sediakan feedback yang terlihat untuk state loading, sukses, error validasi, error server, dan kegagalan jaringan. Saat submit berlangsung, cegah pengiriman ganda dan tampilkan indikator beserta label “Memproses…”. Pulihkan kontrol dan state yang relevan bila request gagal; saat sukses, lakukan redirect atau tampilkan konfirmasi sesuai alur form.
+- Pastikan perubahan state dapat diketahui pengguna keyboard dan pembaca layar. Hubungkan error ke field, umumkan status request melalui live region yang sesuai, dan jangan mengandalkan warna atau spinner saja.
+- Tampilkan progres upload hanya bila bermanfaat. Gunakan `XMLHttpRequest` bila progres transfer perlu dibaca; submit biasa tetap menjadi fallback. Progres transfer bukan bukti bahwa server selesai memvalidasi atau menyimpan file.
+- Gunakan elemen `<progress>` atau indikator kustom bernama aksesibel. Untuk indikator kustom, gunakan `role="progressbar"` serta `aria-valuemin`, `aria-valuemax`, dan `aria-valuenow` bila nilainya dapat dihitung. Jika total transfer tidak diketahui, tampilkan progres indeterminat dan jangan mengarang persentase. Setelah transfer selesai, tampilkan state pemrosesan sampai respons server diterima.
+- Validasi tipe/ukuran file, CSRF, authorization, akses record, dan penyimpanan tetap wajib dilakukan server-side. Validasi klien serta indikator progres hanya membantu interaksi, bukan kontrol keamanan.
+- Uji fallback submit biasa serta state sukses, error validasi, error server/jaringan, loading, dan progres upload bila digunakan. Uji pula keyboard dan pengumuman status aksesibel.
+
+## Checklist review UI
+
+- [ ] View admin mewarisi `layouts.app` dan menggunakan section yang tersedia.
+- [ ] Tidak ada layout atau shell global duplikat.
+- [ ] Demo/komponen Able Pro, komponen aplikasi, serta asset runtime sudah diperiksa; hanya markup yang diperlukan digunakan.
+- [ ] Tidak ada menu, data, tautan, profil, tracking, atau konten demo yang terbawa ke runtime.
+- [ ] Plugin yang digunakan tersedia dan dimuat di runtime; pengecualian theme didokumentasikan.
+- [ ] Asset lokal memakai `asset()` dan tautan internal memakai named route `route()`.
+- [ ] Tidak ada CDN, framework, atau dependency baru tanpa alasan/persetujuan.
+- [ ] Form mempertahankan validasi, CSRF, method spoofing, dan pesan error yang jelas.
+- [ ] AJAX hanya digunakan pada form opt-in; fallback submit biasa tetap berfungsi.
+- [ ] Kontrak respons AJAX menangani sukses, error validasi per field, serta kegagalan lain tanpa mengekspos detail internal.
+- [ ] Loading/progres upload (bila digunakan) memiliki feedback visual dan aksesibel; validasi serta authorization tetap ditegakkan server-side.
+- [ ] Backend memeriksa authorization dan batas akses data; menu bukan satu-satunya kontrol akses.
+- [ ] Responsivitas dan aksesibilitas dasar diperiksa.
+- [ ] `php artisan view:cache` dan test relevan berhasil.

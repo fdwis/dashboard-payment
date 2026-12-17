@@ -60,7 +60,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 
@@ -80,67 +80,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
-        ],
-
-        'gateway_auth' => [
-            'driver' => 'mariadb',
-            'url' => env('GATEWAY_AUTH_DB_URL'),
-            'host' => env('GATEWAY_AUTH_DB_HOST', env('DB_HOST', '127.0.0.1')),
-            'port' => env('GATEWAY_AUTH_DB_PORT', env('DB_PORT', '3306')),
-            'database' => env('GATEWAY_AUTH_DB_DATABASE'),
-            'username' => env('GATEWAY_AUTH_DB_USERNAME'),
-            'password' => env('GATEWAY_AUTH_DB_PASSWORD'),
-            'unix_socket' => env('GATEWAY_AUTH_DB_SOCKET', env('DB_SOCKET', '')),
-            'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
-            'prefix' => '',
-            'prefix_indexes' => true,
-            'strict' => true,
-            'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('GATEWAY_AUTH_MYSQL_ATTR_SSL_CA', env('MYSQL_ATTR_SSL_CA')),
-            ]) : [],
-        ],
-
-        'gateway_account' => [
-            'driver' => 'mariadb',
-            'url' => env('GATEWAY_ACCOUNT_DB_URL'),
-            'host' => env('GATEWAY_ACCOUNT_DB_HOST', env('DB_HOST', '127.0.0.1')),
-            'port' => env('GATEWAY_ACCOUNT_DB_PORT', env('DB_PORT', '3306')),
-            'database' => env('GATEWAY_ACCOUNT_DB_DATABASE'),
-            'username' => env('GATEWAY_ACCOUNT_DB_USERNAME'),
-            'password' => env('GATEWAY_ACCOUNT_DB_PASSWORD'),
-            'unix_socket' => env('GATEWAY_ACCOUNT_DB_SOCKET', env('DB_SOCKET', '')),
-            'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
-            'prefix' => '',
-            'prefix_indexes' => true,
-            'strict' => true,
-            'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('GATEWAY_ACCOUNT_MYSQL_ATTR_SSL_CA', env('MYSQL_ATTR_SSL_CA')),
-            ]) : [],
-        ],
-
-        'gateway_audit' => [
-            'driver' => 'mariadb',
-            'url' => env('GATEWAY_AUDIT_DB_URL'),
-            'host' => env('GATEWAY_AUDIT_DB_HOST', env('DB_HOST', '127.0.0.1')),
-            'port' => env('GATEWAY_AUDIT_DB_PORT', env('DB_PORT', '3306')),
-            'database' => env('GATEWAY_AUDIT_DB_DATABASE'),
-            'username' => env('GATEWAY_AUDIT_DB_USERNAME'),
-            'password' => env('GATEWAY_AUDIT_DB_PASSWORD'),
-            'unix_socket' => env('GATEWAY_AUDIT_DB_SOCKET', env('DB_SOCKET', '')),
-            'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
-            'prefix' => '',
-            'prefix_indexes' => true,
-            'strict' => true,
-            'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('GATEWAY_AUDIT_MYSQL_ATTR_SSL_CA', env('MYSQL_ATTR_SSL_CA')),
+                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 

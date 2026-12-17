@@ -1,26 +1,27 @@
 <laravel-boost-guidelines>
 === .ai/ui-development/README rules ===
 
-# Panduan Pengembangan UI — Able Pro
+# Panduan Pengembangan UI — Payment Gateway Dashboard
 
 ## Tujuan dan cakupan
 
-Able Pro adalah design system utama untuk seluruh halaman admin Payment Gateway Dashboard yang dibuat dengan Laravel Blade. Terapkan panduan ini pada halaman dan komponen UI baru maupun perubahan UI yang sudah ada.
+Able Pro berbasis Bootstrap 5 adalah design system untuk halaman dan komponen UI Payment Gateway Dashboard berbasis Laravel Blade. Terapkan panduan ini pada UI baru maupun perubahan UI yang sudah ada, dengan mengikuti arsitektur dan perilaku yang telah diterapkan aplikasi.
 
-Salinan referensi theme tersimpan di direktori [`template/`](template/):
+Referensi theme dan integrasi yang tersedia di repository:
 
-- [`template/able-pro/`](template/able-pro/) — demo halaman Able Pro;
-- [`template/assets/`](template/assets/) — CSS, JavaScript, font, gambar, dan asset theme;
-- [`template/dashboard.blade.php`](template/dashboard.blade.php) — contoh slicing UI dashboard ke Blade;
-- [`template/app.blade.php`](template/app.blade.php) — contoh layout Blade utama.
+- [`template/able-pro/`](template/able-pro/) dan [`template/assets/`](template/assets/) — demo Able Pro serta asset referensi. Keduanya hanya untuk referensi pengembangan.
+- [`template/dashboard.blade.php`](template/dashboard.blade.php) — contoh slicing komponen dashboard ke Blade; konten di dalamnya masih berupa demo dan bukan data aplikasi.
+- [`template/app.blade.php`](template/app.blade.php) — contoh integrasi theme, bukan layout aplikasi yang boleh digunakan untuk mengganti layout utama.
+- [`resources/views/layouts/app.blade.php`](../../../resources/views/layouts/app.blade.php) — layout global yang benar-benar digunakan aplikasi.
+- [`public/assets/`](../../../public/assets/) — asset runtime yang tersedia di aplikasi, termasuk CSS Able Pro, font Inter, Tabler Icons, dan gambar.
 
-> Salinan di `template/` adalah referensi pengembangan. Asset yang digunakan oleh aplikasi saat runtime harus ditempatkan/diintegrasikan ke direktori publik project sesuai struktur Laravel, lalu dirujuk melalui helper `asset()`.
+> Demo dan asset di direktori guideline tidak boleh dirujuk langsung oleh halaman runtime. Jangan membawa menu, tautan, profil, data, analytics snippet, atau konten demo Able Pro ke aplikasi. Gunakan asset lokal runtime melalui helper `asset()`.
 
 ## Prinsip wajib
 
-### 1. Gunakan layout global
+### 1. Gunakan layout global aplikasi
 
-Semua halaman Blade admin harus mewarisi layout utama aplikasi, `resources/views/layouts/app.blade.php`:
+Semua halaman Blade admin harus mewarisi `resources/views/layouts/app.blade.php`:
 
 ```blade
 @extends('layouts.app')
@@ -32,69 +33,65 @@ Semua halaman Blade admin harus mewarisi layout utama aplikasi, `resources/views
 @endsection
 ```
 
-Layout utama menyediakan struktur HTML, navigasi, header, footer, theme customizer, serta pemuatan CSS, JavaScript, font, dan asset Able Pro.
+Layout saat ini menyediakan document shell, header, area konten, footer, pemuatan asset Able Pro, Vite, dan stack styles. Perlakukan implementasi layout tersebut sebagai sumber kebenaran; jangan mengasumsikan fitur shell seperti sidebar, theme customizer, atau plugin tersedia jika belum ditambahkan dan diverifikasi.
 
 ### 2. Jangan membuat layout admin duplikat
 
-Jangan membuat layout alternatif seperti `layouts/master.blade.php`, `layouts/admin.blade.php`, atau `layouts/dashboard.blade.php`, dan jangan menduplikasi sidebar, header, maupun footer. Variasi kecil harus dibuat sebagai section, component, atau partial yang tetap digunakan dari layout utama.
+Jangan membuat layout alternatif atau menduplikasi header, footer, maupun kerangka global. Buat variasi halaman sebagai section, component, atau partial yang tetap dirender melalui layout utama. Perubahan terhadap shell global harus sesuai scope fitur dan tidak dilakukan sebagai jalan pintas untuk satu halaman.
 
 ### 3. Cari dan gunakan komponen Able Pro
 
-Sebelum membuat markup atau styling baru, periksa:
+Sebelum membuat markup atau styling baru, periksa demo yang relevan di `template/able-pro/`, asset referensi di `template/assets/`, asset runtime di `public/assets/`, layout, komponen Blade, serta halaman sejenis yang sudah ada. Gunakan komponen Able Pro/Bootstrap 5 yang tersedia untuk card/widget, button/badge, form dan validation state, table/pagination, modal/dropdown/offcanvas/alert, breadcrumb/page header, tab/accordion/list/timeline, icon, serta grid dan utility theme.
 
-- `template/able-pro/` untuk demo halaman lengkap;
-- `template/assets/css/` untuk class dan styling;
-- `template/assets/js/` untuk plugin dan perilaku interaktif;
-- `template/dashboard.blade.php` untuk contoh integrasi Blade.
-
-Prioritaskan card/widget, button/badge, form dan validation state, table/pagination, modal/dropdown/offcanvas/alert, breadcrumb/page header, tab/accordion/list/timeline, icon yang tersedia, serta grid Bootstrap dan utility Able Pro.
+Ambil hanya struktur yang dibutuhkan. Adaptasikan markup demo ke named route, data backend, bahasa, authorization, asset, dan pola interaksi aplikasi. Jangan menyalin halaman demo utuh tanpa penyesuaian.
 
 ## Referensi plugin dan komponen khusus
 
-Untuk kontrol atau interaksi berikut, gunakan plugin Able Pro yang ditunjukkan pada demo terkait. Adaptasikan markup dan inisialisasinya ke Blade, dan pastikan asset/plugin yang diperlukan telah dimuat oleh layout.
+Demo berikut adalah referensi desain dan konfigurasi, bukan bukti bahwa plugin sudah dimuat pada runtime. Sebelum menggunakan plugin, periksa file lokal, `package.json`, `resources/js/`, layout, dan pola inisialisasi yang tersedia. Jangan menambahkan CDN, plugin, atau dependency baru tanpa kebutuhan yang jelas dan persetujuan yang sesuai.
 
-| Kebutuhan | Referensi demo | Panduan penggunaan |
+| Kebutuhan | Demo referensi | Panduan |
 |---|---|---|
-| Input tanggal | [`template/able-pro/forms/form2_datepicker.html`](template/able-pro/forms/form2_datepicker.html) | Gunakan datepicker Able Pro; jangan mengganti dengan input tanggal buatan sendiri tanpa kebutuhan khusus. |
-| Input waktu | [`template/able-pro/forms/form2_timepicker.html`](template/able-pro/forms/form2_timepicker.html) | Gunakan plugin timepicker Able Pro dan pola konfigurasi dari demo. |
-| Select | [`template/able-pro/forms/form2_choices.html`](template/able-pro/forms/form2_choices.html) | Gunakan Choices untuk select yang membutuhkan pencarian atau interaksi tambahannya; ikuti markup dan inisialisasi demo. |
-| Input mask | [`template/able-pro/forms/form2_inputmask.html`](template/able-pro/forms/form2_inputmask.html) | Gunakan plugin input mask Able Pro untuk format input terstruktur. Mask di sisi browser tidak menggantikan validasi server. |
-| Validasi form | [`template/able-pro/forms/form-validation.html`](template/able-pro/forms/form-validation.html) | Gunakan pola validasi dan state feedback pada demo; validasi server tetap wajib dan pesan Laravel ditampilkan dengan pola theme. |
-| Chart | [`template/able-pro/chart/chart-apex.html`](template/able-pro/chart/chart-apex.html) | Gunakan ApexCharts mengikuti pola demo serta asset/plugin yang tersedia. Sediakan data dari backend dan tangani kondisi tanpa data atau gagal memuat. |
-| Multiple upload | [`template/able-pro/forms/file-upload.html`](template/able-pro/forms/file-upload.html) | Gunakan contoh multiple upload pada demo, termasuk pola interaksi upload; validasi tipe dan ukuran file tetap dilakukan di server. |
-| Textarea rich text | [`template/able-pro/forms/form2_tinymce.html`](template/able-pro/forms/form2_tinymce.html) | Untuk textarea yang memang memerlukan formatting khusus, gunakan TinyMCE sesuai demo. Jangan gunakan rich text editor untuk input teks biasa. |
-| Alert/notifikasi interaktif | [`template/able-pro/elements/ac_notification.html`](template/able-pro/elements/ac_notification.html) | Ikuti contoh notification Able Pro; **auto-close menjadi perilaku default**. Berikan waktu baca yang wajar dan gunakan notifikasi persisten hanya bila konteks mengharuskannya. |
-| Icon navigation/header | Demo Able Pro yang relevan di [`template/able-pro/`](template/able-pro/) dan layout contoh [`template/app.blade.php`](template/app.blade.php) | Pertahankan keluarga, ukuran, dan gaya icon yang digunakan oleh demo pada navigation dan header; jangan mencampur set icon tanpa alasan desain. |
-| Icon pada form | [`template/able-pro/elements/icon-tabler.html`](template/able-pro/elements/icon-tabler.html) | Gunakan Tabler Icons untuk icon di dalam atau terkait kontrol form, dengan ukuran dan alignment konsisten. |
+| Input tanggal | [`form2_datepicker.html`](template/able-pro/forms/form2_datepicker.html) | Utamakan pola datepicker Able Pro bila plugin tersedia dan kebutuhan memerlukannya. Validasi server tetap wajib. |
+| Input waktu | [`form2_timepicker.html`](template/able-pro/forms/form2_timepicker.html) | Gunakan pola timepicker hanya bila kebutuhan memerlukannya dan plugin tersedia pada runtime. |
+| Select yang dapat dicari | [`form2_choices.html`](template/able-pro/forms/form2_choices.html) | Gunakan Choices untuk select yang membutuhkan pencarian/interaksi tambahan, bukan untuk setiap select; pastikan asset dan inisialisasinya tersedia. |
+| Input mask | [`form2_inputmask.html`](template/able-pro/forms/form2_inputmask.html) | Gunakan untuk format input terstruktur bila plugin tersedia. Mask browser tidak menggantikan validasi server. |
+| Validasi form | [`form-validation.html`](template/able-pro/forms/form-validation.html) | Ikuti pola feedback theme, hubungkan error ke field, dan pertahankan validasi Laravel di server. |
+| Chart | [`chart-apex.html`](template/able-pro/chart/chart-apex.html) | Gunakan ApexCharts hanya bila library tersedia dan data disediakan backend; tangani kondisi tanpa data maupun gagal memuat. |
+| Upload file | [`file-upload.html`](template/able-pro/forms/file-upload.html) | Adaptasikan interaksi yang diperlukan. Validasi tipe/ukuran, authorization, dan penyimpanan harus tetap dilakukan di server. |
+| Rich text | [`form2_tinymce.html`](template/able-pro/forms/form2_tinymce.html) | Gunakan editor hanya untuk kebutuhan formatting; jangan gunakan rich text editor untuk input teks biasa. Periksa ketersediaan library dan sanitasi HTML. |
+| Alert/notifikasi interaktif | [`ac_notification.html`](template/able-pro/elements/ac_notification.html) | Auto-close adalah default dengan waktu baca yang wajar; notifikasi persisten hanya bila konteks mengharuskannya. |
+| Icon navigasi/header | Demo Able Pro dan [`template/app.blade.php`](template/app.blade.php) | Ikuti gaya visual theme dan layout aktif aplikasi. Hindari icon atau konten navigasi demo. |
+| Icon pada form | [`icon-tabler.html`](template/able-pro/elements/icon-tabler.html) | Gunakan Tabler Icons, yang asset font-nya tersedia di aplikasi, dengan ukuran dan alignment konsisten. |
 
-Path di tabel menunjuk pada salinan demo yang disediakan untuk referensi di repository, bukan URL runtime aplikasi.
+Path pada tabel menunjuk ke salinan demo di repository, bukan URL runtime.
 
-## Prosedur membuat halaman
+## Prosedur membuat atau mengubah halaman
 
-1. Tentukan route dan nama view Laravel.
-2. Pilih demo terdekat dari `template/able-pro/`.
-3. Ambil hanya struktur komponen yang diperlukan; jangan menyalin seluruh halaman demo tanpa penyesuaian.
-4. Gunakan `{{ asset('assets/...') }}` untuk asset aplikasi dan `route('nama-route')` untuk link internal.
-5. Gunakan data dari controller/model, bukan data statis, ketika halaman terhubung ke backend.
-6. Pastikan layout dan komponen tetap responsif.
-7. Jalankan `php artisan view:cache` dan test terkait sebelum menyatakan perubahan selesai.
+1. Tentukan route bernama, view, kebutuhan data, interaksi, authorization, dan scope halaman.
+2. Cari demo Able Pro terdekat di `template/able-pro/`, lalu periksa layout, komponen Blade, asset runtime, dan halaman sejenis dalam aplikasi.
+3. Pastikan setiap plugin atau perilaku interaktif benar-benar tersedia pada runtime sebelum mengandalkannya.
+4. Ambil hanya markup yang dibutuhkan; jangan menyalin halaman demo secara utuh atau meninggalkan konten demo.
+5. Gunakan `route('nama-route')` untuk tautan internal dan `asset('assets/...')` untuk asset runtime lokal.
+6. Gunakan data dari controller/model, bukan data statis, untuk halaman yang terhubung dengan backend.
+7. Pertahankan responsivitas Able Pro, locale aplikasi, aksesibilitas dasar, serta validasi dan authorization.
+8. Jalankan `php artisan view:cache` dan test relevan sebelum menyatakan perubahan UI selesai.
 
 Contoh minimum:
 
 ```blade
 @extends('layouts.app')
 
-@section('title', 'Daftar Pengguna')
+@section('title', 'Daftar Transaksi')
 
 @section('content')
     <div class="row">
         <div class="col-12">
             <div class="card">
                 <div class="card-header">
-                    <h5 class="mb-0">Daftar Pengguna</h5>
+                    <h5 class="mb-0">Daftar Transaksi</h5>
                 </div>
                 <div class="card-body">
-                    {{-- Konten halaman --}}
+                    {{-- Konten berbasis data aplikasi --}}
                 </div>
             </div>
         </div>
@@ -104,28 +101,62 @@ Contoh minimum:
 
 ## Asset dan dependency
 
-- Utamakan asset Able Pro lokal yang disediakan project; jangan merujuk salinan di `.ai/guidelines/.../template` dari halaman runtime.
-- Jangan memakai URL relatif seperti `../assets/...` pada Blade.
-- Jangan menambahkan CSS inline untuk menggantikan styling theme.
-- Jangan menambahkan Tailwind, Bootstrap versi lain, AdminLTE, CoreUI, atau framework UI lain.
-- Dependency tambahan hanya boleh dipakai bila fitur tidak tersedia pada theme/plugin yang ada dan alasannya dijelaskan.
+- Asset di `template/` hanya untuk referensi. Asset runtime harus berasal dari `public/assets/` dan dipanggil menggunakan `asset()`.
+- Jangan memakai URL relatif seperti `../assets/...` pada Blade atau merujuk file runtime ke dalam `.ai/guidelines/`.
+- Layout saat ini memuat stylesheet lokal Able Pro/Inter/Tabler Icons dan entry point Vite `resources/js/app.js`. Verifikasi isi dan pola pemuatan aktual sebelum menambah perilaku JavaScript.
+- Jangan menambahkan CSS inline untuk menggantikan styling theme. Styling tambahan harus minimal, mengikuti pola asset aplikasi, dan hanya digunakan bila kebutuhan tidak dapat dipenuhi theme secara wajar.
+- Jangan menambahkan Tailwind, Bootstrap versi lain, AdminLTE, CoreUI, framework UI, library, atau dependency frontend lain tanpa kebutuhan teknis yang jelas dan persetujuan yang sesuai.
+- Jangan menambahkan referensi CDN atau telemetry/tracking dari demo. Hormati lisensi serta batas penggunaan asset Able Pro.
 
-## Pengecualian
+## Pengecualian komponen
 
-Komponen khusus di luar Able Pro hanya diperbolehkan bila kebutuhan bisnis, integrasi vendor, aksesibilitas, atau keamanan memang tidak dapat dipenuhi komponen bawaan. Sebelum membuat pengecualian, catat komponen yang telah diperiksa, alasan ketidakcukupan, dampak pada konsistensi visual, dan alasan solusi dibuat sebagai component/partial kecil. Pengecualian tidak mengizinkan layout global baru.
+Komponen di luar Able Pro hanya diperbolehkan bila kebutuhan bisnis, integrasi vendor, aksesibilitas, atau keamanan tidak dapat dipenuhi komponen bawaan setelah konfigurasi yang wajar. Sebelum membuatnya:
 
-## Checklist review
+1. Catat demo, komponen, dan asset yang sudah diperiksa.
+2. Jelaskan alasan komponen bawaan tidak memadai serta cakupan pengecualian.
+3. Pertahankan warna, tipografi, spacing, responsivitas, dan pola interaksi Able Pro.
+4. Buat component/partial sekecil dan sereusable mungkin.
+5. Dokumentasikan alasan dan dampaknya pada perubahan/review. Pengecualian tidak mengizinkan layout global baru.
 
-- [ ] View menggunakan `@extends('layouts.app')`.
-- [ ] Tidak ada sidebar/header/footer duplikat.
-- [ ] Komponen visual menggunakan class, plugin, dan asset Able Pro.
-- [ ] Kontrol khusus mengikuti demo plugin yang sesuai; validasi server tetap diterapkan.
-- [ ] Notifikasi interaktif menggunakan auto-close sebagai default.
-- [ ] Icon navigation/header konsisten dengan demo dan icon form memakai Tabler Icons.
-- [ ] Asset memakai helper `asset()` dan link internal memakai `route()`.
-- [ ] Tidak ada framework UI atau CDN baru tanpa alasan yang disetujui.
-- [ ] Pengecualian theme didokumentasikan bila ada.
-- [ ] View cache dan test terkait berhasil.
+## Interaksi, aksesibilitas, dan keamanan
+
+- Pertahankan validasi server-side, CSRF, serta method spoofing `PUT`/`PATCH`/`DELETE` sesuai operasi form.
+- Tampilkan label, nilai lama yang relevan, state invalid, dan pesan error yang terhubung dengan field.
+- Navigasi/menu bukan kontrol keamanan. Authorization, akses record, dan pembatasan akses yang relevan harus ditegakkan backend.
+- Gunakan markup semantik, label jelas, teks alternatif sesuai, serta kontrol yang dapat digunakan dengan keyboard bila relevan.
+- Jangan mengubah layout global atau perilaku responsif theme tanpa scope dan alasan yang sesuai.
+
+## Form interaktif dan AJAX
+
+- Submit form biasa adalah perilaku default. Gunakan AJAX secara selektif dan opt-in hanya untuk form yang memang memerlukan interaksi; jangan mencegat submit semua form secara global.
+- Terapkan progressive enhancement: bila JavaScript tidak tersedia atau handler gagal diinisialisasi, form tetap dapat dikirim melalui `action` dan `method` normal.
+- Handler reusable harus kecil dan fokus pada lifecycle request serta feedback form. Jangan membangun framework AJAX generik atau mengubah form lain yang tidak memilih AJAX.
+- Untuk form opt-in, gunakan action, method, field, CSRF token, dan method spoofing dari form yang sama. Kirim file sebagai `FormData`; biarkan browser menetapkan `Content-Type` multipart beserta boundary-nya.
+- Tetapkan kontrak respons yang jelas: sukses menggunakan status HTTP 2xx; kegagalan validasi mengembalikan error per field dalam JSON dengan status yang sesuai (umumnya 422 untuk validasi Laravel); kegagalan lain menggunakan status yang sesuai dan pesan aman. Jangan mengekspos exception, stack trace, atau detail internal kepada pengguna.
+- Petakan error hanya ke field yang ada pada form, hubungkan pesan ke field, dan tampilkan pesan umum yang aksesibel untuk error yang tidak dapat dipetakan. Jangan memasukkan pesan atau markup respons ke DOM sebagai HTML tepercaya.
+- Sediakan feedback yang terlihat untuk state loading, sukses, error validasi, error server, dan kegagalan jaringan. Saat submit berlangsung, cegah pengiriman ganda dan tampilkan indikator beserta label “Memproses…”. Pulihkan kontrol dan state yang relevan bila request gagal; saat sukses, lakukan redirect atau tampilkan konfirmasi sesuai alur form.
+- Pastikan perubahan state dapat diketahui pengguna keyboard dan pembaca layar. Hubungkan error ke field, umumkan status request melalui live region yang sesuai, dan jangan mengandalkan warna atau spinner saja.
+- Tampilkan progres upload hanya bila bermanfaat. Gunakan `XMLHttpRequest` bila progres transfer perlu dibaca; submit biasa tetap menjadi fallback. Progres transfer bukan bukti bahwa server selesai memvalidasi atau menyimpan file.
+- Gunakan elemen `<progress>` atau indikator kustom bernama aksesibel. Untuk indikator kustom, gunakan `role="progressbar"` serta `aria-valuemin`, `aria-valuemax`, dan `aria-valuenow` bila nilainya dapat dihitung. Jika total transfer tidak diketahui, tampilkan progres indeterminat dan jangan mengarang persentase. Setelah transfer selesai, tampilkan state pemrosesan sampai respons server diterima.
+- Validasi tipe/ukuran file, CSRF, authorization, akses record, dan penyimpanan tetap wajib dilakukan server-side. Validasi klien serta indikator progres hanya membantu interaksi, bukan kontrol keamanan.
+- Uji fallback submit biasa serta state sukses, error validasi, error server/jaringan, loading, dan progres upload bila digunakan. Uji pula keyboard dan pengumuman status aksesibel.
+
+## Checklist review UI
+
+- [ ] View admin mewarisi `layouts.app` dan menggunakan section yang tersedia.
+- [ ] Tidak ada layout atau shell global duplikat.
+- [ ] Demo/komponen Able Pro, komponen aplikasi, serta asset runtime sudah diperiksa; hanya markup yang diperlukan digunakan.
+- [ ] Tidak ada menu, data, tautan, profil, tracking, atau konten demo yang terbawa ke runtime.
+- [ ] Plugin yang digunakan tersedia dan dimuat di runtime; pengecualian theme didokumentasikan.
+- [ ] Asset lokal memakai `asset()` dan tautan internal memakai named route `route()`.
+- [ ] Tidak ada CDN, framework, atau dependency baru tanpa alasan/persetujuan.
+- [ ] Form mempertahankan validasi, CSRF, method spoofing, dan pesan error yang jelas.
+- [ ] AJAX hanya digunakan pada form opt-in; fallback submit biasa tetap berfungsi.
+- [ ] Kontrak respons AJAX menangani sukses, error validasi per field, serta kegagalan lain tanpa mengekspos detail internal.
+- [ ] Loading/progres upload (bila digunakan) memiliki feedback visual dan aksesibel; validasi serta authorization tetap ditegakkan server-side.
+- [ ] Backend memeriksa authorization dan batas akses data; menu bukan satu-satunya kontrol akses.
+- [ ] Responsivitas dan aksesibilitas dasar diperiksa.
+- [ ] `php artisan view:cache` dan test relevan berhasil.
 
 === .ai/ui-development/template/able-pro/assets/js/plugins/tinymce/CHANGELOG rules ===
 
@@ -8761,6 +8792,44 @@ Copyright (c) 2024, Ephox Corporation DBA Tiny Technologies, Inc.
 
 Licensed under the terms of [GNU General Public License Version 2 or later](http://www.gnu.org/licenses/gpl.html).
 
+=== .ai/ui-development/template/dashboard rules ===
+
+﻿
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="">
+    <title>Dashboard | Dashboard Payment</title>
+    <link rel="icon" href="http://localhost:8000/assets/images/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="http://localhost:8000/assets/fonts/inter/inter.css">
+    <link rel="stylesheet" href="http://localhost:8000/assets/fonts/tabler-icons.min.css">
+    <link rel="stylesheet" href="http://localhost:8000/assets/css/style.css">
+    <link rel="stylesheet" href="http://localhost:8000/assets/css/style-preset.css">
+    <link rel="modulepreload" as="script" href="http://localhost:8000/build/assets/app-BvRk9kiK.js" /><script type="module" src="http://localhost:8000/build/assets/app-BvRk9kiK.js"></script>    </head>
+<body data-pc-preset="preset-1" data-pc-layout="horizontal" data-pc-direction="ltr" data-pc-theme="light">
+    <header class="navbar navbar-expand-lg bg-white border-bottom">
+        <div class="container-fluid px-3 px-lg-4">
+            <a class="navbar-brand d-flex align-items-center gap-2 text-primary fw-semibold" href="http://localhost:8000">
+                <img src="http://localhost:8000/assets/images/logo-dark.svg" alt="" width="110" height="32">
+                <span class="visually-hidden">Dashboard Payment</span>
+            </a>
+            <span class="text-muted small">Payment Gateway Dashboard</span>
+        </div>
+    </header>
+
+    <main class="container py-4 py-lg-5">
+        <div class="row"><div class="col-12"><div class="card welcome-banner bg-blue-800"><div class="card-body"><div class="row"><div class="col-sm-6"><div class="p-4"><h2 class="text-white">Explore Redesigned Able Pro</h2><p class="text-white">The Brand new User Interface with power of Bootstrap Components. Explore the Endless possibilities with Able Pro.</p><a href="https://1.envato.market/zNkqj6" class="btn btn-outline-light btn-buy">Download</a></div></div><div class="col-sm-6 text-center"><div class="img-welcome-banner"><img src="http://localhost:8000/assets/images/widget/welcome-banner.png" alt="img" class="img-fluid"></div></div></div></div></div></div><div class="col-md-6 col-xxl-3"><div class="card"><div class="card-body"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s bg-light-primary"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path opacity="0.4" d="M13 9H7" stroke="#4680FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.0002 10.9702V13.0302C22.0002 13.5802 21.5602 14.0302 21.0002 14.0502H19.0402C17.9602 14.0502 16.9702 13.2602 16.8802 12.1802C16.8202 11.5502 17.0602 10.9602 17.4802 10.5502C17.8502 10.1702 18.3602 9.9502 18.9202 9.9502H21.0002C21.5602 9.9702 22.0002 10.4202 22.0002 10.9702Z" stroke="#4680FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.48 10.55C17.06 10.96 16.82 11.55 16.88 12.18C16.97 13.26 17.96 14.05 19.04 14.05H21V15.5C21 18.5 19 20.5 16 20.5H7C4 20.5 2 18.5 2 15.5V8.5C2 5.78 3.64 3.88 6.19 3.56C6.45 3.52 6.72 3.5 7 3.5H16C16.26 3.5 16.51 3.50999 16.75 3.54999C19.33 3.84999 21 5.76 21 8.5V9.95001H18.92C18.36 9.95001 17.85 10.17 17.48 10.55Z" stroke="#4680FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div><div class="flex-grow-1 ms-3"><h6 class="mb-0">All Earnings</h6></div><div class="flex-shrink-0 ms-3"><div class="dropdown"><a class="avtar avtar-s btn-link-secondary dropdown-toggle arrow-none" href="#" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ti ti-dots-vertical f-18"></i></a><div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" href="#">Today</a> <a class="dropdown-item" href="#">Weekly</a> <a class="dropdown-item" href="#">Monthly</a></div></div></div></div><div class="bg-body p-3 mt-3 rounded"><div class="mt-3 row align-items-center"><div class="col-7"><div id="all-earnings-graph"></div></div><div class="col-5"><h5 class="mb-1">$3,020</h5><p class="text-primary mb-0"><i class="ti ti-arrow-up-right"></i> 30.6%</p></div></div></div></div></div></div><div class="col-md-6 col-xxl-3"><div class="card"><div class="card-body"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s bg-light-warning"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 7V17C21 20 19.5 22 16 22H8C4.5 22 3 20 3 17V7C3 4 4.5 2 8 2H16C19.5 2 21 4 21 7Z" stroke="#E58A00" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.6" d="M14.5 4.5V6.5C14.5 7.6 15.4 8.5 16.5 8.5H18.5" stroke="#E58A00" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.6" d="M8 13H12" stroke="#E58A00" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.6" d="M8 17H16" stroke="#E58A00" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div><div class="flex-grow-1 ms-3"><h6 class="mb-0">Page Views</h6></div><div class="flex-shrink-0 ms-3"><div class="dropdown"><a class="avtar avtar-s btn-link-secondary dropdown-toggle arrow-none" href="#" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ti ti-dots-vertical f-18"></i></a><div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" href="#">Today</a> <a class="dropdown-item" href="#">Weekly</a> <a class="dropdown-item" href="#">Monthly</a></div></div></div></div><div class="bg-body p-3 mt-3 rounded"><div class="mt-3 row align-items-center"><div class="col-7"><div id="page-views-graph"></div></div><div class="col-5"><h5 class="mb-1">290K+</h5><p class="text-warning mb-0"><i class="ti ti-arrow-up-right"></i> 30.6%</p></div></div></div></div></div></div><div class="col-md-6 col-xxl-3"><div class="card"><div class="card-body"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s bg-light-success"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2V5" stroke="#2ca87f" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 2V5" stroke="#2ca87f" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.4" d="M3.5 9.08984H20.5" stroke="#2ca87f" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 8.5V17C21 20 19.5 22 16 22H8C4.5 22 3 20 3 17V8.5C3 5.5 4.5 3.5 8 3.5H16C19.5 3.5 21 5.5 21 8.5Z" stroke="#2ca87f" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.4" d="M15.6947 13.7002H15.7037" stroke="#2ca87f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.4" d="M15.6947 16.7002H15.7037" stroke="#2ca87f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.4" d="M11.9955 13.7002H12.0045" stroke="#2ca87f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.4" d="M11.9955 16.7002H12.0045" stroke="#2ca87f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.4" d="M8.29431 13.7002H8.30329" stroke="#2ca87f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.4" d="M8.29395 16.7002H8.30293" stroke="#2ca87f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div><div class="flex-grow-1 ms-3"><h6 class="mb-0">Total Task</h6></div><div class="flex-shrink-0 ms-3"><div class="dropdown"><a class="avtar avtar-s btn-link-secondary dropdown-toggle arrow-none" href="#" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ti ti-dots-vertical f-18"></i></a><div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" href="#">Today</a> <a class="dropdown-item" href="#">Weekly</a> <a class="dropdown-item" href="#">Monthly</a></div></div></div></div><div class="bg-body p-3 mt-3 rounded"><div class="mt-3 row align-items-center"><div class="col-7"><div id="total-task-graph"></div></div><div class="col-5"><h5 class="mb-1">839</h5><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> New</p></div></div></div></div></div></div><div class="col-md-6 col-xxl-3"><div class="card"><div class="card-body"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s bg-light-danger"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="#DC2626" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path opacity="0.4" d="M8.4707 10.7402L12.0007 14.2602L15.5307 10.7402" stroke="#DC2626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div><div class="flex-grow-1 ms-3"><h6 class="mb-0">Download</h6></div><div class="flex-shrink-0 ms-3"><div class="dropdown"><a class="avtar avtar-s btn-link-secondary dropdown-toggle arrow-none" href="#" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ti ti-dots-vertical f-18"></i></a><div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" href="#">Today</a> <a class="dropdown-item" href="#">Weekly</a> <a class="dropdown-item" href="#">Monthly</a></div></div></div></div><div class="bg-body p-3 mt-3 rounded"><div class="mt-3 row align-items-center"><div class="col-7"><div id="download-graph"></div></div><div class="col-5"><h5 class="mb-1">2,067</h5><p class="text-danger mb-0"><i class="ti ti-arrow-up-right"></i> 30.6%</p></div></div></div></div></div></div><div class="col-lg-9"><div class="card"><div class="card-body"><div class="d-flex align-items-center mb-2"><div class="flex-grow-1"><h5 class="mb-0">Repeat customer rate</h5></div><div class="flex-shrink-0 ms-3"><div class="dropdown"><a class="avtar avtar-s btn-link-secondary dropdown-toggle arrow-none" href="#" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ti ti-dots f-18"></i></a><div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" href="#">Today</a> <a class="dropdown-item" href="#">Weekly</a> <a class="dropdown-item" href="#">Monthly</a></div></div></div></div><h5 class="text-end my-2">5.44% <span class="badge bg-success">+2.6%</span></h5><div id="customer-rate-graph"></div></div></div></div><div class="col-lg-3"><div class="card"><div class="card-header"><h5 class="mb-0">Project - Able Pro</h5></div><div class="card-body"><div class="mb-4"><p class="mb-2">Release v1.2.0<span class="float-end">70%</span></p><div class="progress progress-primary" style="height: 8px"><div class="progress-bar" style="width: 70%"></div></div></div><div class="d-grid gap-2"><a href="#" class="btn btn-link-secondary"><div class="d-flex align-items-center"><div class="flex-shrink-0"><span class="p-1 d-block bg-warning rounded-circle"><span class="visually-hidden">New alerts</span></span></div><div class="flex-grow-1 mx-2"><p class="mb-0 d-grid text-start"><span class="text-truncate w-100">Horizontal Layout</span></p></div><div class="badge bg-light-secondary f-12"><i class="ti ti-paperclip text-sm"></i> 2</div></div></a><a href="#" class="btn btn-link-secondary"><div class="d-flex align-items-center"><div class="flex-shrink-0"><span class="p-1 d-block bg-warning rounded-circle"><span class="visually-hidden">New alerts</span></span></div><div class="flex-grow-1 mx-2"><p class="mb-0 d-grid text-start"><span class="text-truncate w-100">Invoice Generator</span></p></div></div></a><a href="#" class="btn btn-link-secondary"><div class="d-flex align-items-center"><div class="flex-shrink-0"><span class="p-1 d-block bg-warning rounded-circle"><span class="visually-hidden">New alerts</span></span></div><div class="flex-grow-1 mx-2"><p class="mb-0 d-grid text-start"><span class="text-truncate w-100">Package Upgrades</span></p></div></div></a><a href="#" class="btn btn-link-secondary"><div class="d-flex align-items-center"><div class="flex-shrink-0"><span class="p-1 d-block bg-success rounded-circle"><span class="visually-hidden">New alerts</span></span></div><div class="flex-grow-1 mx-2"><p class="mb-0 d-grid text-start"><span class="text-truncate w-100">Figma Auto Layout</span></p></div></div></a></div><div class="d-grid mt-3"><button class="btn btn-primary d-flex align-items-center justify-content-center gap-2"><i class="ti ti-plus"></i> Add task</button></div></div></div></div><div class="col-lg-9"><div class="card"><div class="card-body"><div class="d-flex align-items-center justify-content-between"><h5 class="mb-0">Project overview</h5><div class="dropdown"><a class="avtar avtar-s btn-link-secondary dropdown-toggle arrow-none" href="#" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ti ti-dots f-18"></i></a><div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" href="#">Today</a> <a class="dropdown-item" href="#">Weekly</a> <a class="dropdown-item" href="#">Monthly</a></div></div></div><div class="row align-items-center justify-content-center"><div class="col-md-6 col-xl-4"><div class="mt-3 row align-items-center"><div class="col-6"><p class="text-muted mb-1">Total Tasks</p><h5 class="mb-0">34,686</h5></div><div class="col-6"><div id="total-tasks-graph"></div></div></div></div><div class="col-md-6 col-xl-4"><div class="mt-3 row align-items-center"><div class="col-6"><p class="text-muted mb-1">Pending Tasks</p><h5 class="mb-0">3,786</h5></div><div class="col-6"><div id="pending-tasks-graph"></div></div></div></div><div class="col-md-6 col-xl-4"><div class="mt-3 d-grid"><button class="btn btn-primary d-flex align-items-center justify-content-center gap-2"><i class="ti ti-plus"></i> Add project</button></div></div></div></div></div></div><div class="col-lg-3"><div class="card"><div class="card-body"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s bg-light-primary"><i class="ti ti-at f-20"></i></div></div><div class="flex-grow-1 ms-3"><h6 class="mb-0">Able pro</h6><small class="text-muted">@ableprodevelop</small></div><div class="dropdown"><a class="avtar avtar-s btn-link-secondary dropdown-toggle arrow-none" href="#" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ti ti-dots-vertical f-18"></i></a><div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" href="#">Today</a> <a class="dropdown-item" href="#">Weekly</a> <a class="dropdown-item" href="#">Monthly</a></div></div></div><div class="d-flex align-items-center justify-content-between mt-4"><div class="user-group able-user-group"><img src="http://localhost:8000/assets/images/user/avatar-1.jpg" alt="user-image" class="avtar"> <img src="http://localhost:8000/assets/images/user/avatar-3.jpg" alt="user-image" class="avtar"> <img src="http://localhost:8000/assets/images/user/avatar-4.jpg" alt="user-image" class="avtar"> <img src="http://localhost:8000/assets/images/user/avatar-5.jpg" alt="user-image" class="avtar"> <span class="avtar bg-light-primary text-primary text-sm">+2</span></div><a href="#" class="avtar avtar-s btn btn-primary rounded-circle"><i class="ti ti-plus f-20"></i></a></div></div></div></div><div class="col-md-6"><div class="card"><div class="card-body border-bottom pb-0"><div class="d-flex align-items-center justify-content-between"><h5 class="mb-0">Transactions</h5><div class="dropdown"><a class="avtar avtar-s btn-link-secondary dropdown-toggle arrow-none" href="#" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ti ti-dots-vertical f-18"></i></a><div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" href="#">Today</a> <a class="dropdown-item" href="#">Weekly</a> <a class="dropdown-item" href="#">Monthly</a></div></div></div><ul class="nav nav-tabs analytics-tab" id="myTab" role="tablist"><li class="nav-item" role="presentation"><button class="nav-link active" id="analytics-tab-1" data-bs-toggle="tab" data-bs-target="#analytics-tab-1-pane" type="button" role="tab" aria-controls="analytics-tab-1-pane" aria-selected="true">All Transaction</button></li><li class="nav-item" role="presentation"><button class="nav-link" id="analytics-tab-2" data-bs-toggle="tab" data-bs-target="#analytics-tab-2-pane" type="button" role="tab" aria-controls="analytics-tab-2-pane" aria-selected="false">Success</button></li><li class="nav-item" role="presentation"><button class="nav-link" id="analytics-tab-3" data-bs-toggle="tab" data-bs-target="#analytics-tab-3-pane" type="button" role="tab" aria-controls="analytics-tab-3-pane" aria-selected="false">Pending</button></li></ul></div><div class="tab-content" id="myTabContent"><div class="tab-pane fade show active" id="analytics-tab-1-pane" role="tabpanel" aria-labelledby="analytics-tab-1" tabindex="0"><ul class="list-group list-group-flush"><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border">AI</div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Apple Inc.</h6><p class="text-muted mb-0"><small>#ABLE-PRO-T00232</small></p></div><div class="col-6 text-end"><h6 class="mb-1">$210,000</h6><p class="text-danger mb-0"><i class="ti ti-arrow-down-left"></i> 10.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border" data-bs-toggle="tooltip" data-bs-title="10,000 Tracks"><span>SM</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Spotify Music</h6><p class="text-muted mb-0"><small>#ABLE-PRO-T10232</small></p></div><div class="col-6 text-end"><h6 class="mb-1">- 10,000</h6><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> 30.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border bg-light-primary" data-bs-toggle="tooltip" data-bs-title="143 Posts"><span>MD</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Medium</h6><p class="text-muted mb-0"><small>06:30 pm</small></p></div><div class="col-6 text-end"><h6 class="mb-1">-26</h6><p class="text-warning mb-0"><i class="ti ti-arrows-left-right"></i> 5%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border" data-bs-toggle="tooltip" data-bs-title="143 Posts"><span>U</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Uber</h6><p class="text-muted mb-0"><small>08:40 pm</small></p></div><div class="col-6 text-end"><h6 class="mb-1">+210,000</h6><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> 10.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border bg-light-warning" data-bs-toggle="tooltip" data-bs-title="143 Posts"><span>OC</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Ola Cabs</h6><p class="text-muted mb-0"><small>07:40 pm</small></p></div><div class="col-6 text-end"><h6 class="mb-1">+210,000</h6><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> 10.6%</p></div></div></div></div></li></ul></div><div class="tab-pane fade" id="analytics-tab-2-pane" role="tabpanel" aria-labelledby="analytics-tab-2" tabindex="0"><ul class="list-group list-group-flush"><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border" data-bs-toggle="tooltip" data-bs-title="143 Posts"><span>U</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Uber</h6><p class="text-muted mb-0"><small>08:40 pm</small></p></div><div class="col-6 text-end"><h6 class="mb-1">+210,000</h6><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> 10.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border bg-light-warning" data-bs-toggle="tooltip" data-bs-title="143 Posts"><span>OC</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Ola Cabs</h6><p class="text-muted mb-0"><small>07:40 pm</small></p></div><div class="col-6 text-end"><h6 class="mb-1">+210,000</h6><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> 10.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border">AI</div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Apple Inc.</h6><p class="text-muted mb-0"><small>#ABLE-PRO-T00232</small></p></div><div class="col-6 text-end"><h6 class="mb-1">$210,000</h6><p class="text-danger mb-0"><i class="ti ti-arrow-down-left"></i> 10.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border" data-bs-toggle="tooltip" data-bs-title="10,000 Tracks"><span>SM</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Spotify Music</h6><p class="text-muted mb-0"><small>#ABLE-PRO-T10232</small></p></div><div class="col-6 text-end"><h6 class="mb-1">- 10,000</h6><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> 30.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border bg-light-primary" data-bs-toggle="tooltip" data-bs-title="143 Posts"><span>MD</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Medium</h6><p class="text-muted mb-0"><small>06:30 pm</small></p></div><div class="col-6 text-end"><h6 class="mb-1">-26</h6><p class="text-warning mb-0"><i class="ti ti-arrows-left-right"></i> 5%</p></div></div></div></div></li></ul></div><div class="tab-pane fade" id="analytics-tab-3-pane" role="tabpanel" aria-labelledby="analytics-tab-3" tabindex="0"><ul class="list-group list-group-flush"><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border" data-bs-toggle="tooltip" data-bs-title="10,000 Tracks"><span>SM</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Spotify Music</h6><p class="text-muted mb-0"><small>#ABLE-PRO-T10232</small></p></div><div class="col-6 text-end"><h6 class="mb-1">- 10,000</h6><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> 30.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border bg-light-primary" data-bs-toggle="tooltip" data-bs-title="143 Posts"><span>MD</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Medium</h6><p class="text-muted mb-0"><small>06:30 pm</small></p></div><div class="col-6 text-end"><h6 class="mb-1">-26</h6><p class="text-warning mb-0"><i class="ti ti-arrows-left-right"></i> 5%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border" data-bs-toggle="tooltip" data-bs-title="143 Posts"><span>U</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Uber</h6><p class="text-muted mb-0"><small>08:40 pm</small></p></div><div class="col-6 text-end"><h6 class="mb-1">+210,000</h6><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> 10.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border">AI</div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Apple Inc.</h6><p class="text-muted mb-0"><small>#ABLE-PRO-T00232</small></p></div><div class="col-6 text-end"><h6 class="mb-1">$210,000</h6><p class="text-danger mb-0"><i class="ti ti-arrow-down-left"></i> 10.6%</p></div></div></div></div></li><li class="list-group-item"><div class="d-flex align-items-center"><div class="flex-shrink-0"><div class="avtar avtar-s border bg-light-warning" data-bs-toggle="tooltip" data-bs-title="143 Posts"><span>OC</span></div></div><div class="flex-grow-1 ms-3"><div class="row g-1"><div class="col-6"><h6 class="mb-0">Ola Cabs</h6><p class="text-muted mb-0"><small>07:40 pm</small></p></div><div class="col-6 text-end"><h6 class="mb-1">+210,000</h6><p class="text-success mb-0"><i class="ti ti-arrow-up-right"></i> 10.6%</p></div></div></div></div></li></ul></div></div><div class="card-footer"><div class="row g-2"><div class="col-md-6"><div class="d-grid"><button class="btn btn-outline-secondary d-grid"><span class="text-truncate w-100">View all Transaction History</span></button></div></div><div class="col-md-6"><div class="d-grid"><button class="btn btn-primary d-grid"><span class="text-truncate w-100">Create new Transaction</span></button></div></div></div></div></div></div><div class="col-md-6"><div class="card"><div class="card-body"><div class="d-flex align-items-center justify-content-between"><h5 class="mb-0">Total Income</h5><div class="dropdown"><a class="avtar avtar-s btn-link-secondary dropdown-toggle arrow-none" href="#" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="ti ti-dots-vertical f-18"></i></a><div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" href="#">Today</a> <a class="dropdown-item" href="#">Weekly</a> <a class="dropdown-item" href="#">Monthly</a></div></div></div><div id="total-income-graph"></div><div class="row g-3 mt-3"><div class="col-sm-6"><div class="bg-body p-3 rounded"><div class="d-flex align-items-center mb-2"><div class="flex-shrink-0"><span class="p-1 d-block bg-primary rounded-circle"><span class="visually-hidden">New alerts</span></span></div><div class="flex-grow-1 ms-2"><p class="mb-0">Income</p></div></div><h6 class="mb-0">$23,876 <small class="text-muted"><i class="ti ti-chevrons-up"></i> +$763,43</small></h6></div></div><div class="col-sm-6"><div class="bg-body p-3 rounded"><div class="d-flex align-items-center mb-2"><div class="flex-shrink-0"><span class="p-1 d-block bg-warning rounded-circle"><span class="visually-hidden">New alerts</span></span></div><div class="flex-grow-1 ms-2"><p class="mb-0">Rent</p></div></div><h6 class="mb-0">$23,876 <small class="text-muted"><i class="ti ti-chevrons-up"></i> +$763,43</small></h6></div></div><div class="col-sm-6"><div class="bg-body p-3 rounded"><div class="d-flex align-items-center mb-2"><div class="flex-shrink-0"><span class="p-1 d-block bg-success rounded-circle"><span class="visually-hidden">New alerts</span></span></div><div class="flex-grow-1 ms-2"><p class="mb-0">Download</p></div></div><h6 class="mb-0">$23,876 <small class="text-muted"><i class="ti ti-chevrons-up"></i> +$763,43</small></h6></div></div><div class="col-sm-6"><div class="bg-body p-3 rounded"><div class="d-flex align-items-center mb-2"><div class="flex-shrink-0"><span class="p-1 d-block bg-light-primary rounded-circle"><span class="visually-hidden">New alerts</span></span></div><div class="flex-grow-1 ms-2"><p class="mb-0">Views</p></div></div><h6 class="mb-0">$23,876 <small class="text-muted"><i class="ti ti-chevrons-up"></i> +$763,43</small></h6></div></div></div></div></div></div></div>
+    </main>
+
+    <footer class="container pb-4 text-center text-muted small">
+        Dashboard Payment
+    </footer>
+</body>
+</html>
+
 === foundation rules ===
 
 # Laravel Boost Guidelines
@@ -8858,6 +8927,16 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 # Deployment
 
 - Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
+
+=== tests rules ===
+
+# Test Enforcement
+
+- Add or update tests for behavior and logic changes when a test provides meaningful regression coverage.
+- Pure copy, styling, and layout-only changes do not require new or updated tests.
+- When test coverage applies, run the affected tests and ensure they pass.
+- Test the changed behavior and its important failure modes, but do not add tests beyond them.
+- Read the `testing-best-practices` skill before writing tests.
 
 === laravel/core rules ===
 

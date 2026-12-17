@@ -1,6 +1,6 @@
 <?php
 
-use App\Auth\GatewayUser;
+use App\Models\User;
 
 return [
 
@@ -63,8 +63,8 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'gateway-eloquent',
-            'model' => GatewayUser::class,
+            'driver' => 'eloquent',
+            'model' => env('AUTH_MODEL', User::class),
         ],
 
         // 'users' => [
