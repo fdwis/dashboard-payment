@@ -6,6 +6,8 @@ use App\Models\User;
 
 class RoleMatrix
 {
+    public function __construct(private readonly RootProtection $rootProtection) {}
+
     public const ADMIN_DASHBOARD_VIEW = 'admin.dashboard.view';
 
     public const ADMIN_ORGANIZATIONS_MANAGE = 'admin.organizations.manage';
@@ -202,16 +204,6 @@ class RoleMatrix
 
     public function isRoot(User $user): bool
     {
-        if (! $user->isInternalSuperAdmin()) {
-            return false;
-        }
-
-        $rootIds = config('dashboard.root_user_ids', []);
-
-        if (! is_array($rootIds) || $rootIds === []) {
-            return false;
-        }
-
-        return in_array((int) $user->id, array_map('intval', $rootIds), true);
+        return $this->rootProtection->isRoot($user);
     }
 }

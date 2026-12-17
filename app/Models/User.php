@@ -109,12 +109,8 @@ class User extends Authenticatable
         return false;
     }
 
-    public function hasValidAccountConfiguration(): bool
+    public function hasValidRoleConfiguration(): bool
     {
-        if (! $this->isActive() || $this->email_verified_at === null) {
-            return false;
-        }
-
         if ($this->isInternal()) {
             return $this->hasValidInternalRole();
         }
@@ -124,5 +120,12 @@ class User extends Authenticatable
         }
 
         return false;
+    }
+
+    public function hasValidAccountConfiguration(): bool
+    {
+        return $this->isActive()
+            && $this->email_verified_at !== null
+            && $this->hasValidRoleConfiguration();
     }
 }

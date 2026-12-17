@@ -52,4 +52,25 @@ return [
     'mail' => [
         'queue' => env('DASHBOARD_MAIL_QUEUE', 'dashboard-mail'),
     ],
+
+    'rate_limits' => [
+        'login' => ['attempts' => 5, 'decay_seconds' => 60],
+        'login_ip' => ['attempts' => 20, 'decay_seconds' => 60],
+        'mfa_verify' => ['attempts' => 10, 'decay_seconds' => 60],
+        'mfa_resend' => ['attempts' => 3, 'decay_seconds' => 600],
+        'password_reset_request' => ['attempts' => 3, 'decay_seconds' => 600],
+        'password_reset_submit' => ['attempts' => 5, 'decay_seconds' => 600],
+        'email_verification_resend' => ['attempts' => 3, 'decay_seconds' => 600],
+        'email_change_request' => ['attempts' => 3, 'decay_seconds' => 600],
+        'email_change_verify' => ['attempts' => 10, 'decay_seconds' => 600],
+    ],
+
+    'email_verification' => [
+        'signed_url_ttl_minutes' => 60,
+        'resend_cooldown_seconds' => 60,
+    ],
+
+    'email_change' => [
+        'ttl_minutes' => 60,
+    ],
 ];
