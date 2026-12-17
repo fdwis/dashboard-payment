@@ -1,0 +1,166 @@
+<?php
+
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Http;
+use Tests\Support\AdminTestHelpers;
+use Tests\Support\UsesGatewayDatabase;
+
+uses(UsesGatewayDatabase::class, AdminTestHelpers::class);
+
+test('referral read routes are available to staff but mutations require super admin', function () {
+    Http::fake(function (ClientRequest $request) {
+        if ($request->method() === 'GET') {
+            if (str_contains($request->url(), 'referral-notify-configs')) {
+                return Http::response(['data' => [['id' => 2, 'referal_client_id' => 1, 'jenis_pembayaran_id' => 3, 'display_name' => 'Config A', 'status' => 'active']]], 200);
+            }
+
+            return Http::response(['data' => [['id' => 1, 'client_id' => 'client-1', 'code_referal' => '123456', 'notify_url_status' => 'approved']]], 200);
+        }
+
+        return Http::response(['data' => ['ok' => true]], 200);
+    });
+    $this->actingAsFullAdmin('staff');
+
+    $this->get('/admin/referral-clients')->assertOk()->assertSee('client-1');
+    $this->get('/admin/referral-clients/1')->assertOk()->assertDontSee('Ubah Kode Referal');
+    $this->get('/admin/referral-notify-configs')->assertOk()->assertSee('Config A');
+    $this->get('/admin/referral-notify-configs/2')->assertOk()->assertDontSee('Ubah Config');
+
+    $this->post('/admin/referral-clients', ['client_id' => 'client-1', 'code_referal' => '123456'])->assertForbidden();
+    $this->patch('/admin/referral-clients/1', ['code_referal' => '654321'])->assertForbidden();
+    $this->put('/admin/referral-clients/1/notify-url', ['url' => 'https://example.test/hook'])->assertForbidden();
+    $this->delete('/admin/referral-clients/1/notify-url')->assertForbidden();
+    $this->post('/admin/referral-notify-configs', [])->assertForbidden();
+    $this->patch('/admin/referral-notify-configs/2', ['display_name' => 'Config B'])->assertForbidden();
+    $this->delete('/admin/referral-notify-configs/2')->assertForbidden();
+    $this->post('/admin/referral-notify-configs/2/restore')->assertForbidden();
+    $this->put('/admin/referral-notify-configs/2/notify-url', ['url' => 'https://example.test/hook'])->assertForbidden();
+    $this->delete('/admin/referral-notify-configs/2/notify-url')->assertForbidden();
+});
+
+test('super admin manages referral parent and parent notify url', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+
+        if ($request->method() === 'POST') {
+            return Http::response(['data' => ['id' => 3]], 201);
+        }
+
+        if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/admin/referral-clients/3')) {
+            return Http::response(['data' => ['id' => 3, 'client_id' => 'client-3', 'code_referal' => '111111', 'notify_url' => null, 'notify_url_status' => 'pending']], 200);
+        }
+
+        return Http::response(['data' => ['ok' => true]], 200);
+    });
+    $this->actingAsFullAdmin('super-admin');
+
+    $this->get('/admin/referral-clients/create')->assertOk();
+    $this->post('/admin/referral-clients', ['client_id' => 'client-3', 'code_referal' => '111111'])->assertRedirect('/admin/referral-clients/3');
+
+    $this->get('/admin/referral-clients/3')->assertOk()->assertSee('client-3')->assertSee('Ubah Kode Referal');
+
+    $this->patch('/admin/referral-clients/3', ['code_referal' => '222222'])->assertRedirect('/admin/referral-clients/3');
+    $this->from('/admin/referral-clients/3')->put('/admin/referral-clients/3/notify-url', ['url' => 'https://example.test/hook'])->assertRedirect('/admin/referral-clients/3');
+    $this->from('/admin/referral-clients/3')->delete('/admin/referral-clients/3/notify-url')->assertRedirect('/admin/referral-clients/3');
+
+    $create = collect($recorded)->first(fn (ClientRequest $request) => $request->method() === 'POST');
+    expect(json_decode($create->body(), true))->toBe(['client_id' => 'client-3', 'code_referal' => '111111']);
+    $patch = collect($recorded)->first(fn (ClientRequest $request) => $request->method() === 'PATCH');
+    expect(json_decode($patch->body(), true))->toBe(['code_referal' => '222222']);
+    $urlPut = collect($recorded)->first(fn (ClientRequest $request) => $request->method() === 'PUT');
+    expect($urlPut->url())->toBe('http://gateway.test/api/admin/referral-clients/3/notify-url');
+    expect(json_decode($urlPut->body(), true))->toBe(['url' => 'https://example.test/hook']);
+    expect(collect($recorded)->contains(fn (ClientRequest $request) => $request->method() === 'DELETE' && $request->url() === 'http://gateway.test/api/admin/referral-clients/3/notify-url'))->toBeTrue();
+});
+
+test('referral parent maps 409 lock and 422 url policy errors', function () {
+    Http::fake(function (ClientRequest $request) {
+        if ($request->method() === 'PATCH') {
+            return Http::response(['message' => 'Kode referal terkunci.'], 409);
+        }
+
+        return Http::response(['message' => 'URL tidak valid.', 'errors' => ['url' => ['URL tidak valid.']]], 422);
+    });
+    $this->actingAsFullAdmin('super-admin');
+
+    $this->from('/admin/referral-clients/3')
+        ->patch('/admin/referral-clients/3', ['code_referal' => '222222'])
+        ->assertRedirect('/admin/referral-clients/3')
+        ->assertSessionHas('error', 'Kode referal terkunci.');
+
+    $this->from('/admin/referral-clients/3')
+        ->put('/admin/referral-clients/3/notify-url', ['url' => 'https://example.test/hook'])
+        ->assertRedirect('/admin/referral-clients/3')
+        ->assertSessionHasErrors('url');
+});
+
+test('super admin manages referral notify config archive restore and child url', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+
+        if ($request->method() === 'POST' && str_ends_with($request->url(), '/api/admin/referral-notify-configs')) {
+            return Http::response(['data' => ['id' => 8]], 201);
+        }
+
+        if ($request->method() === 'GET') {
+            return Http::response(['data' => [
+                'id' => 8,
+                'referal_client_id' => 1,
+                'jenis_pembayaran_id' => 3,
+                'display_name' => 'Config A',
+                'status' => 'active',
+                'child_notify_url' => 'https://child.example.test/hook',
+                'parent_notify_url' => 'https://parent.example.test/hook',
+                'effective_url' => 'https://child.example.test/hook',
+                'approval_status' => 'approved',
+            ]], 200);
+        }
+
+        return Http::response(['data' => ['ok' => true]], 200);
+    });
+    $this->actingAsFullAdmin('super-admin');
+
+    $this->get('/admin/referral-notify-configs/create')->assertOk();
+    $this->post('/admin/referral-notify-configs', [
+        'referal_client_id' => 1,
+        'jenis_pembayaran_id' => 3,
+        'display_name' => 'Config A',
+    ])->assertRedirect('/admin/referral-notify-configs/8');
+
+    $this->get('/admin/referral-notify-configs/8')
+        ->assertOk()
+        ->assertSee('https://child.example.test/hook')
+        ->assertSee('https://parent.example.test/hook')
+        ->assertSee('fallback', false);
+
+    $this->patch('/admin/referral-notify-configs/8', ['display_name' => 'Config B'])->assertRedirect('/admin/referral-notify-configs/8');
+    $this->put('/admin/referral-notify-configs/8/notify-url', ['url' => 'https://new.example.test/hook'])->assertRedirect();
+    $this->delete('/admin/referral-notify-configs/8/notify-url')->assertRedirect();
+    $this->delete('/admin/referral-notify-configs/8')->assertRedirect('/admin/referral-notify-configs');
+    $this->post('/admin/referral-notify-configs/8/restore')->assertRedirect('/admin/referral-notify-configs/8');
+
+    $create = collect($recorded)->first(fn (ClientRequest $request) => $request->method() === 'POST' && str_ends_with($request->url(), '/api/admin/referral-notify-configs'));
+    expect(json_decode($create->body(), true))->toBe([
+        'referal_client_id' => 1,
+        'jenis_pembayaran_id' => 3,
+        'display_name' => 'Config A',
+    ]);
+    expect(collect($recorded)->contains(fn (ClientRequest $request) => $request->method() === 'DELETE' && $request->url() === 'http://gateway.test/api/admin/referral-notify-configs/8'))->toBeTrue();
+    expect(collect($recorded)->contains(fn (ClientRequest $request) => $request->method() === 'POST' && $request->url() === 'http://gateway.test/api/admin/referral-notify-configs/8/restore'))->toBeTrue();
+    expect(collect($recorded)->contains(fn (ClientRequest $request) => $request->method() === 'PUT' && $request->url() === 'http://gateway.test/api/admin/referral-notify-configs/8/notify-url'))->toBeTrue();
+});
+
+test('referral notify config validates input', function () {
+    Http::fake();
+    $this->actingAsFullAdmin('super-admin');
+
+    $this->from('/admin/referral-notify-configs/create')->post('/admin/referral-notify-configs', [
+        'referal_client_id' => 'abc',
+        'jenis_pembayaran_id' => '',
+        'display_name' => '',
+    ])->assertSessionHasErrors(['referal_client_id', 'jenis_pembayaran_id', 'display_name']);
+
+    Http::assertNothingSent();
+});

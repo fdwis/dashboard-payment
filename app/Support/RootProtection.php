@@ -46,7 +46,12 @@ class RootProtection
 
     public function isProtectedRootAccount(User $target): bool
     {
-        return in_array((int) $target->id, $this->rootUserIds(), true);
+        return $this->isProtectedRootId((int) $target->id);
+    }
+
+    public function isProtectedRootId(int $userId): bool
+    {
+        return in_array($userId, $this->rootUserIds(), true);
     }
 
     /**

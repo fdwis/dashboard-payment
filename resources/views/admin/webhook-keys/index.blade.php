@@ -1,0 +1,84 @@
+@extends('layouts.app')
+
+@section('title', 'Webhook Signing Keys — '.config('app.name'))
+
+@section('navigation')
+    @include('admin.partials.navigation')
+@endsection
+
+@section('content')
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <h1 class="h4 mb-1">Webhook Signing Keys</h1>
+            <p class="text-muted mb-0">Referral parent #{{ $parentId }}</p>
+        </div>
+        <a href="{{ route('admin.referral-clients.show', $parentId) }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+    </div>
+
+    @if ($revealedSecret)
+        <x-secret-reveal :label="$revealedSecret['label']" :secret="$revealedSecret['secret']" :note="$revealedSecret['note']" />
+    @endif
+
+    <div class="card mb-3">
+        <div class="card-body d-flex align-items-center justify-content-between gap-3">
+            <p class="text-muted mb-0">Terbitkan signing key baru. Secret hanya ditampilkan sekali saat diterbitkan, diaktivasi, atau dirotasi.</p>
+            <form method="POST" action="{{ route('admin.referral-clients.webhook-keys.store', $parentId) }}"
+                  data-confirm="Signing key baru akan diterbitkan dan secret-nya hanya ditampilkan sekali."
+                  data-confirm-title="Terbitkan signing key?"
+                  data-confirm-button="Terbitkan"
+                  data-confirm-variant="primary">
+                @csrf
+                <button type="submit" class="btn btn-primary">Terbitkan Key</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <x-table>
+                <x-slot:head>
+                    <tr><th>Key ID</th><th>Status</th><th>Dibuat</th><th>Diaktivasi</th><th class="text-end">Aksi</th></tr>
+                </x-slot:head>
+                @forelse ($paginator as $item)
+                    @php
+                        $keyId = data_get($item, 'key_id', data_get($item, 'id'));
+                        $status = data_get($item, 'status', 'unknown');
+                        $isRevoked = $status === 'revoked';
+                    @endphp
+                    <tr>
+                        <td>{{ $keyId ?? '—' }}</td>
+                        <td><x-badge :status="$status">{{ $status }}</x-badge></td>
+                        <td>{{ data_get($item, 'created_at', '—') }}</td>
+                        <td>{{ data_get($item, 'activated_at', '—') }}</td>
+                        <td class="text-end">
+                            @if (! $isRevoked)
+                                <form method="POST" action="{{ route('admin.webhook-keys.activate', $keyId) }}" class="d-inline"
+                                      data-confirm="Aktivasi/rotasi akan mengaktifkan key ini dan secret baru hanya ditampilkan sekali."
+                                      data-confirm-title="Aktivasi/rotasi key?"
+                                      data-confirm-button="Aktivasi"
+                                      data-confirm-variant="warning">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Aktivasi / Rotasi</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.webhook-keys.revoke', $keyId) }}" class="d-inline"
+                                      data-confirm="Key yang dicabut tidak dapat digunakan lagi untuk verifikasi webhook."
+                                      data-confirm-title="Cabut signing key?"
+                                      data-confirm-button="Cabut"
+                                      data-confirm-variant="danger">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cabut</button>
+                                </form>
+                            @else
+                                <span class="text-muted small">Tidak ada aksi</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5"><x-empty-state title="Belum ada signing key" description="Terbitkan signing key untuk referral parent ini." /></td></tr>
+                @endforelse
+            </x-table>
+        </div>
+    </div>
+
+    <x-pagination :paginator="$paginator" />
+@endsection

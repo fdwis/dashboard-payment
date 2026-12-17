@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Services\Admin\AuditLogService;
+use App\Support\GatewayPayload;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class AuditLogController extends Controller
+{
+    public function __construct(
+        private readonly AuditLogService $logs,
+        private readonly GatewayPayload $payload,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $filters = [];
+
+        foreach (['search', 'action', 'event', 'actor_user_id', 'organization_id', 'from', 'to'] as $key) {
+            if ($request->filled($key)) {
+                $filters[$key] = $request->query($key);
+            }
+        }
+
+        $responsePayload = $this->logs->paginate($request->user(), $filters);
+        $items = array_map(
+            fn (mixed $item): mixed => $this->payload->redact($item),
+            $this->payload->items($responsePayload),
+        );
+        $paginator = $this->payload->paginateItems($items, $responsePayload, $request);
+
+        return view('admin.audit-logs.index', [
+            'paginator' => $paginator,
+            'filters' => $filters,
+        ]);
+    }
+
+    public function show(Request $request, string $id): View
+    {
+        $responsePayload = $this->logs->find($request->user(), $id);
+        $logData = $this->payload->redact($this->payload->record($responsePayload));
+
+        return view('admin.audit-logs.show', [
+            'logId' => $id,
+            'logData' => $logData,
+        ]);
+    }
+}
