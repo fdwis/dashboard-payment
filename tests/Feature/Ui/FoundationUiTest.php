@@ -1,0 +1,157 @@
+<?php
+
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
+
+test('runtime ui assets exist locally', function () {
+    $assets = [
+        'public/assets/css/style.css',
+        'public/assets/css/style-preset.css',
+        'public/assets/fonts/inter/inter.css',
+        'public/assets/fonts/inter/Inter-roman.var.woff2',
+        'public/assets/fonts/inter/Inter-italic.var.woff2',
+        'public/assets/fonts/tabler-icons.min.css',
+        'public/assets/fonts/tabler/tabler-icons.woff2',
+        'public/assets/js/plugins/popper.min.js',
+        'public/assets/js/plugins/bootstrap.min.js',
+        'public/assets/js/plugins/simplebar.min.js',
+        'public/assets/images/favicon.svg',
+        'public/assets/images/logo-dark.svg',
+    ];
+
+    foreach ($assets as $asset) {
+        expect(file_exists(base_path($asset)))->toBeTrue("Missing asset: {$asset}");
+    }
+});
+
+test('layouts use local assets and contain no demo content, tracking, or inline scripts', function () {
+    $this->withoutVite();
+
+    Route::middleware('web')->get('/_test/auth-layout', fn () => view('layouts.auth'));
+    Route::middleware('web')->get('/_test/app-layout', fn () => view('layouts.app'));
+
+    $auth = $this->get('/_test/auth-layout')->assertOk();
+    $app = $this->get('/_test/app-layout')->assertOk();
+
+    foreach ([$auth, $app] as $response) {
+        $html = $response->getContent();
+
+        expect($html)->toContain('/assets/css/style.css');
+        expect($html)->toContain('/assets/css/style-preset.css');
+        expect($html)->toContain('/assets/fonts/inter/inter.css');
+        expect($html)->toContain('/assets/fonts/tabler-icons.min.css');
+        expect($html)->toContain('/assets/js/plugins/bootstrap.min.js');
+        expect($html)->toContain('lang="id"');
+        expect($html)->toContain('Lewati ke konten utama');
+        expect($html)->toContain('id="main-content"');
+        expect($html)->not->toContain('googletagmanager');
+        expect($html)->not->toContain('clarity.ms');
+        expect($html)->not->toContain('fomo.codedthemes');
+        expect($html)->not->toContain('Buy Now');
+        expect($html)->not->toContain('../assets');
+        expect(preg_match('/<script(?![^>]*\bsrc=)[^>]*>/i', $html))->toBe(0);
+    }
+
+    expect($app->getContent())->toContain('data-confirm-dialog');
+});
+
+test('alert and badge components render accessible variants', function () {
+    $error = Blade::render('<x-alert variant="error" title="Gagal">Pesan error</x-alert>');
+    expect($error)->toContain('alert-danger');
+    expect($error)->toContain('role="alert"');
+    expect($error)->toContain('aria-live="assertive"');
+    expect($error)->toContain('Pesan error');
+
+    $info = Blade::render('<x-alert variant="info" :dismissible="false">Pesan info</x-alert>');
+    expect($info)->toContain('alert-info');
+    expect($info)->toContain('role="status"');
+    expect($info)->toContain('aria-live="polite"');
+    expect($info)->not->toContain('alert-dismissible');
+
+    $badge = Blade::render('<x-badge status="active">Aktif</x-badge>');
+    expect($badge)->toContain('bg-success');
+    expect($badge)->toContain('Aktif');
+
+    $unknownBadge = Blade::render('<x-badge status="unknown-value">Lainnya</x-badge>');
+    expect($unknownBadge)->toContain('bg-secondary');
+});
+
+test('empty state, form error, table, and secret reveal components render safely', function () {
+    $empty = Blade::render('<x-empty-state title="Kosong" description="Belum ada data." />');
+    expect($empty)->toContain('Kosong');
+    expect($empty)->toContain('Belum ada data.');
+
+    $table = Blade::render('<x-table caption="Daftar"><thead><tr><th>Nama</th></tr></thead><tbody><tr><td>Budi</td></tr></tbody></x-table>');
+    expect($table)->toContain('table-responsive');
+    expect($table)->toContain('<caption>Daftar</caption>');
+    expect($table)->toContain('Budi');
+
+    $secret = Blade::render('<x-secret-reveal label="Client Secret" secret="only-shown-once-value" />');
+    expect(substr_count($secret, 'only-shown-once-value'))->toBe(1);
+    expect($secret)->toContain('data-copy-secret');
+    expect($secret)->toContain('Client Secret');
+
+    $errors = new ViewErrorBag;
+    $errors->put('default', new MessageBag(['email' => ['Email wajib diisi.']]));
+    view()->share('errors', $errors);
+
+    $error = Blade::render('<x-form-error name="email" />');
+    expect($error)->toContain('id="email-error"');
+    expect($error)->toContain('role="alert"');
+    expect($error)->toContain('Email wajib diisi.');
+    expect($error)->not->toContain('undefined');
+});
+
+test('pagination component preserves query string and renders accessible navigation', function () {
+    $paginator = new LengthAwarePaginator(
+        collect([['id' => 1], ['id' => 2]]),
+        3,
+        2,
+        1,
+        ['path' => 'http://localhost/items', 'query' => ['filter' => 'active']],
+    );
+
+    $html = Blade::render('<x-pagination :paginator="$paginator" />', ['paginator' => $paginator]);
+
+    expect($html)->toContain('aria-label="Navigasi halaman"');
+    expect($html)->toContain('Menampilkan 1–2 dari 3 data');
+    expect($html)->toContain('filter=active');
+    expect($html)->toContain('page=2');
+    expect($html)->toContain('Berikutnya');
+    expect($html)->toContain('Sebelumnya');
+});
+
+test('confirm modal component has accessible dialog attributes and cancel/accept controls', function () {
+    $html = Blade::render('<x-confirm-modal title="Cabut akses?" confirm-label="Cabut" cancel-label="Batal">Tindakan ini tidak dapat dibatalkan.</x-confirm-modal>');
+
+    expect($html)->toContain('<dialog');
+    expect($html)->toContain('aria-labelledby="confirm-dialog-title"');
+    expect($html)->toContain('aria-describedby="confirm-dialog-message"');
+    expect($html)->toContain('Tindakan ini tidak dapat dibatalkan.');
+    expect($html)->toContain('data-confirm-accept');
+    expect($html)->toContain('data-confirm-cancel');
+});
+
+test('javascript modules provide progressive enhancement without logging secrets', function () {
+    $moduleFiles = [
+        'resources/js/modules/confirm.js',
+        'resources/js/modules/submit-guard.js',
+        'resources/js/modules/copy-secret.js',
+        'resources/js/modules/alerts.js',
+    ];
+
+    foreach ($moduleFiles as $file) {
+        expect(file_exists(base_path($file)))->toBeTrue("Missing JS module: {$file}");
+        $contents = file_get_contents(base_path($file));
+        expect($contents)->not->toContain('console.log');
+        expect($contents)->not->toContain('https://');
+        expect($contents)->not->toContain('http://');
+    }
+
+    expect(file_get_contents(base_path('package.json')))->not->toContain('tailwindcss');
+    expect(file_get_contents(base_path('package.json')))->not->toContain('@tailwindcss/vite');
+    expect(file_get_contents(base_path('vite.config.js')))->not->toContain('tailwindcss');
+});
