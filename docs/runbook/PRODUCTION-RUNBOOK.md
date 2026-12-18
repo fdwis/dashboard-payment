@@ -13,7 +13,27 @@ Mengganti keypair RS256 yang dipakai Dashboard untuk menandatangani
 - Akses ke secret manager/environment server Dashboard.
 - Akses ke konfigurasi public key/allowlist `kid` Payment Gateway.
 - Akses ke restart/reload PHP-FPM/container Dashboard.
-- `openssl` tersedia di host operator.
+- `openssl`/ekstensi OpenSSL PHP tersedia di host operator.
+
+### Membuat keypair dengan command Dashboard
+Gunakan command bawaan proyek agar format JSON assertion konsisten:
+
+```bash
+php artisan dashboard:generate-assertion-key \
+  --kid=dashboard-prod-202601 \
+  --bits=2048 \
+  --private-out=storage/app/keys/dashboard-prod-202601-private.pem \
+  --public-out=storage/app/keys/dashboard-prod-202601-public.pem
+```
+
+- `--kid` default `dashboard-YYYYMMDDHHMMSS`; gunakan `kid` eksplisit untuk rotasi.
+- `--bits` hanya menerima `2048` atau `4096`.
+- `--private-out`/`--public-out` opsional; command menolak menimpa file tanpa `--force`.
+- Command tidak mengubah `.env` otomatis. Salin baris `DASHBOARD_ASSERTION_ACTIVE_KID`,
+  `DASHBOARD_ASSERTION_PRIVATE_KEYS` ke environment Dashboard, dan
+  `DASHBOARD_ASSERTION_PUBLIC_KEYS` ke environment Payment Gateway.
+- Command menampilkan private key di console; jalankan di terminal aman dan jangan simpan outputnya di log/chat.
+- Jangan commit file private key ke repository; batasi izin file private key.
 
 ### Langkah
 1. **Buat keypair baru** di host aman:
