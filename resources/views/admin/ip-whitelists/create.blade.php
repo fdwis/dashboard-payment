@@ -7,17 +7,17 @@
 @endsection
 
 @section('content')
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Tambah Entri IP Whitelist</h1>
             <p class="text-muted mb-0">Masukkan CIDR kanonis, misalnya 10.0.0.0/24.</p>
         </div>
-        <a href="{{ route('admin.ip-whitelists.index') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('admin.ip-whitelists.index') }}" class="btn btn-outline-secondary" data-unsaved-confirm data-unsaved-source="create-form" data-unsaved-message="Perubahan yang belum disimpan akan hilang.">Kembali ke daftar</a>
     </div>
 
     <div class="card">
         <div class="card-body">
-            <form method="POST" action="{{ route('admin.ip-whitelists.store') }}" novalidate>
+            <form id="create-form" method="POST" action="{{ route('admin.ip-whitelists.store') }}" novalidate>
                 @csrf
                 <div class="mb-3">
                     <label for="cidr" class="form-label">CIDR</label>

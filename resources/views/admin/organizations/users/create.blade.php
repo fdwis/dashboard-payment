@@ -7,12 +7,12 @@
 @endsection
 
 @section('content')
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Tambah User Eksternal</h1>
             <p class="text-muted mb-0">Organisasi #{{ $organizationId }}</p>
         </div>
-        <a href="{{ route('admin.organizations.users.index', $organizationId) }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('admin.organizations.users.index', $organizationId) }}" class="btn btn-outline-secondary" data-unsaved-confirm data-unsaved-source="create-form" data-unsaved-message="Perubahan yang belum disimpan akan hilang.">Kembali ke daftar</a>
     </div>
 
     <div class="card">
@@ -21,7 +21,7 @@
                 User tetap harus memverifikasi email sebelum dapat login penuh ke portal.
             </x-alert>
 
-            <form method="POST" action="{{ route('admin.organizations.users.store', $organizationId) }}" novalidate>
+            <form id="create-form" method="POST" action="{{ route('admin.organizations.users.store', $organizationId) }}" novalidate>
                 @csrf
 
                 <div class="mb-3">
