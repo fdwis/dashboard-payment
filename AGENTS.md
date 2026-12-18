@@ -19,6 +19,7 @@ Referensi theme yang dipakai pedoman ini:
 
 - [`template/able-pro/`](template/able-pro/) dan [`template/assets/`](template/assets/) — salinan lengkap demo serta asset referensi Able Pro.
 - [`template/assets/css/`](template/assets/css/), [`template/assets/fonts/`](template/assets/fonts/), [`template/assets/images/`](template/assets/images/), dan [`template/assets/js/`](template/assets/js/) — sumber asset runtime yang dapat disalin ke `public/assets/`; jangan merujuk path template dari halaman runtime.
+- [`template/logo/`](template/logo/) — kumpulan logo referensi proyek (`logo_umj.png`, favicon, dan apple touch icon) yang dapat disalin ke `public/assets/images/logo/` pada setiap proyek; jangan merujuk path template dari halaman runtime.
 - [`template/dashboard.blade.php`](template/dashboard.blade.php) dan [`template/app.blade.php`](template/app.blade.php) — contoh integrasi Blade; `app.blade.php` adalah referensi struktur shell (sidebar/header/footer/settings), bukan untuk disalin utuh.
 
 > Contoh tersalin hanya untuk referensi pengembangan. Jangan menjadikannya halaman runtime atau menyalin menu, tautan, profil, data, maupun konten demo. Asset runtime harus memakai file lokal aplikasi melalui helper `asset()`.
@@ -165,6 +166,21 @@ Modul ini hanya diterapkan bila proyek memiliki workflow pengajuan perubahan/upl
 - Pastikan tombol native `::file-selector-button` dapat diklik langsung dan form unggah memberi feedback in-page `role="alert"` untuk field wajib kosong/gagal validasi. Jangan menampilkan state sukses palsu setelah respons gagal.
 - Verifikasi: klik kirim dengan lampiran kurang (highlight + ringkasan bertahan setelah reload dan tanpa JS), file chooser terbuka, unggah kosong/tidak valid menampilkan error yang dapat ditindaklanjuti, tombol dipulihkan, tanpa overflow/console error.
 
+### 12. Logo, favicon, dan apple touch icon
+
+- Sumber referensi logo berada di `.ai/guidelines/ui-development/template/logo/`. Salin file yang dibutuhkan ke `public/assets/images/logo/` pada setiap proyek; jangan merujuk path `.ai/guidelines/ui-development/template/logo/` dari halaman runtime atau email.
+- Gunakan file template sesuai perannya:
+    - `logo_umj.png` → logo image (`img`) untuk sidebar, halaman auth, dan header email.
+    - `favicon-umj.svg` → favicon SVG (`<link rel="icon" type="image/svg+xml">`).
+    - `favicon-umj.png` → favicon PNG fallback (`sizes="71x72"`).
+    - `favicon-umj.ico` → favicon ICO fallback untuk klien lama.
+    - `apple-touch-icon-umj.png` → apple touch icon (`<link rel="apple-touch-icon" sizes="177x180">`).
+- Muat semua asset logo dan icon melalui `asset('assets/images/logo/...')`; untuk email gunakan URL absolut yang dihasilkan `asset()` agar dapat diakses email client.
+- Jangan mencampur logo demo Able Pro dengan logo proyek. Jika proyek memakai logo sendiri, ganti file template dengan tetap mempertahankan peran dan penamaan yang konsisten (`img`, `favicon`, `apple-touch-icon`).
+- Logo `img` wajib memiliki `alt` yang bermakna; gunakan `alt=""` hanya bila logo benar-benar dekoratif dan teks brand sudah tersedia di sekitarnya. Favicon dan apple touch icon tidak memerlukan `alt`.
+- Pastikan logo memiliki kontras yang cukup pada tema light dan dark. Untuk email, jangan mengandalkan CSS filter atau varian SVG; gunakan PNG transparan yang kontras terhadap card putih.
+- Verifikasi: path asset tersedia di `public/assets/images/logo/`, head layout memuat favicon SVG/PNG/ICO dan apple touch icon, logo tampil tanpa overflow di desktop/mobile, dan tidak ada referensi path template pada HTML runtime.
+
 ## Referensi plugin dan komponen khusus
 
 Adaptasikan markup dan inisialisasi demo ke Blade; pastikan plugin memang tersedia pada asset/layout aplikasi sebelum digunakan.
@@ -184,6 +200,21 @@ Adaptasikan markup dan inisialisasi demo ke Blade; pastikan plugin memang tersed
 | Icon pada form | [`icon-tabler.html`](template/able-pro/elements/icon-tabler.html) | Gunakan Tabler Icons untuk icon di dalam/terkait kontrol form dengan ukuran dan alignment konsisten. |
 
 Daftar ini adalah referensi, bukan instruksi menambahkan plugin/dependency baru. Periksa `package.json`, asset yang ada, dan layout terlebih dahulu.
+
+## Modul kondisional: email transaksional
+
+Hanya diterapkan bila proyek mengirim email transaksional. Pedoman ini mengadaptasi token Able Pro ke batasan email client; jangan menyalin CSS web atau memuat asset web sebagai satu-satunya sumber tampilan.
+
+- Template email memakai layout bersama `resources/views/emails/layout.blade.php` melalui `@extends('emails.layout')`; jangan menduplikasi kerangka email di setiap template.
+- Gunakan markup email-safe: table layout dengan `role="presentation"`, lebar maksimal `600px`, `lang="id"`, meta charset/viewport, `title`, preheader tersembunyi, dan CSS utama inline. Media query kecil di `<head>` boleh dipakai untuk responsive; jangan memuat external stylesheet, CSS variable, flexbox/grid, JavaScript, atau CDN.
+- Token visual Able Pro untuk email: background halaman `#f8f9fa`, card `#ffffff`, border `#e6eaf0`, teks utama `#131920`, teks muted `#5b6b79`, primary/CTA `#4680ff`, radius `8–12px`, dan font stack `Inter, 'Segoe UI', Arial, sans-serif` (font eksternal tidak diandalkan).
+- Logo email memakai `logo_umj.png` dari `public/assets/images/logo/` melalui `asset()` absolut dan memiliki alt teks brand. Jangan memakai SVG sebagai satu-satunya logo email.
+- Setiap email memiliki satu aksi utama yang jelas: tombol CTA biru dan fallback URL teks agar tetap dapat dibuka bila tombol diblokir. Email informasi/keamanan tanpa aksi tidak perlu menampilkan tombol.
+- Kode OTP ditampilkan pada box terpisah dengan font monospace, ukuran besar, dan letter-spacing; jangan mencampur kode dengan tautan aksi.
+- Sertakan masa berlaku, pesan keamanan yang relevan dalam info/warning box, dan footer “email otomatis, mohon tidak membalas”. Jangan menambahkan tautan mati seperti unsubscribe/preferensi atau data sensitif berlebih.
+- Semua data dinamis di-escape dengan `{{ }}`, tautan email harus absolut, dan jangan merender HTML mentah dari input.
+- Sediakan plain-text alternative melalui parameter `text` pada `Content` mailable dengan isi, tautan, masa berlaku, dan pesan keamanan yang setara.
+- Verifikasi: render setiap mailable, periksa escaping, tautan, label CTA, preheader, URL logo, tidak ada script/CDN, ketersediaan plain text, serta tampilan desktop/mobile pada lebar 600px dan 375px.
 
 ## Modul kondisional: pusat notifikasi header
 
@@ -212,6 +243,7 @@ Hanya diterapkan bila proyek memiliki fitur notifikasi dan backend pendukung. Ja
 
 - Asset di `.ai/guidelines/ui-development/template/` hanya untuk referensi; jangan merujuknya dari halaman runtime.
 - Salin hanya asset runtime yang benar-benar dipakai ke `public/assets/` dan catat manifest/alasannya di Decision Register proyek. Jangan menyalin seluruh demo/plugin yang tidak digunakan.
+- Untuk logo proyek, salin set yang direkomendasikan dari `.ai/guidelines/ui-development/template/logo/` ke `public/assets/images/logo/` sesuai bagian 12.
 - Jangan memakai URL relatif untuk asset runtime atau CDN.
 - Jangan menambahkan CSS inline untuk menggantikan styling theme. Styling tambahan dibatasi pada kebutuhan yang tidak dapat dipenuhi theme dan mengikuti pola asset aplikasi.
 - Jangan menambahkan Tailwind, Bootstrap versi lain, AdminLTE, CoreUI, framework UI, library, atau dependency frontend lain tanpa kebutuhan teknis jelas dan persetujuan.
@@ -267,6 +299,8 @@ Setiap proyek mengisi tabel ini dan memperbaruinya bila ada keputusan UI baru. P
 | Mekanisme konfirmasi | ... |
 | Kebijakan select | ... |
 | Aturan penyajian data tabel | ... |
+| Logo, favicon, apple touch icon | ... |
+| Email transaksional | ... |
 | Asset yang disalin ke `public/assets` | ... |
 | Pengecualian komponen | ... |
 
@@ -284,7 +318,9 @@ Setiap proyek mengisi tabel ini dan memperbaruinya bila ada keputusan UI baru. P
 | Konfirmasi | SweetAlert2 + fallback terpusat; atribut `data-confirm-*` kanonik, alias legacy didukung |
 | Select | Native default; Choices opt-in bila plugin tersedia dan daftar panjang/searchable |
 | Data tabel | Kolom mengikuti payload Gateway; relasi/turunan status dipetakan; format tanggal/uang/badge |
-| Asset runtime | Background auth v1, phosphor, customizer, icon custom, SweetAlert2 (subset yang dipakai) |
+| Logo, favicon, apple touch icon | `public/assets/images/logo/` dari `template/logo/`: `logo_umj.png`, `favicon-umj.svg/.png/.ico`, `apple-touch-icon-umj.png` |
+| Email transaksional | Layout `emails.layout` table-based inline CSS, token Able Pro, logo lokal via `asset()`, CTA + fallback URL, plain-text alternative |
+| Asset runtime | Logo UMJ, background auth v1, phosphor, customizer, icon custom, SweetAlert2 (subset yang dipakai) |
 | Pengecualian komponen | Tidak ada tanpa alasan dan persetujuan |
 
 ## Checklist review UI
@@ -295,6 +331,7 @@ Setiap proyek mengisi tabel ini dan memperbaruinya bila ada keputusan UI baru. P
 - [ ] Shell Able Pro memakai sidebar/header/footer/container; navigasi memakai route/permission nyata, active state, `aria-current`; mobile dan keyboard berfungsi.
 - [ ] Tidak ada UI mati/demo-only, menu/data/profil/tautan/tracking demo, CDN, atau dependency baru tanpa alasan/persetujuan.
 - [ ] Asset runtime berasal dari `public/assets` melalui `asset()`; manifest asset tercatat.
+- [ ] Logo, favicon, dan apple touch icon disalin dari `.ai/guidelines/ui-development/template/logo/` ke `public/assets/images/logo/`; head memuat favicon SVG/PNG/ICO dan apple touch icon; tidak ada path template di HTML runtime.
 - [ ] Halaman auth mengikuti pola v-1 yang disepakati; hanya field/metode yang didukung backend; error/rate-limit/CSRF/loading/fallback JS benar.
 - [ ] Form create/edit dengan daftar induk memiliki tombol kembali di kanan atas via `route()`, tidak duplikat di panel aksi, dan konfirmasi unsaved-change bila relevan.
 - [ ] Konfirmasi memakai SweetAlert2/helper terpusat, bukan inline `confirm()`/`window.confirm()`; fallback tanpa JS, keyboard, focus return, reduced motion, conditional load.
@@ -307,6 +344,7 @@ Setiap proyek mengisi tabel ini dan memperbaruinya bila ada keputusan UI baru. P
 
 ### Modul kondisional (centang hanya bila dipakai)
 
+- [ ] Email transaksional memakai layout bersama, table layout inline CSS email-safe, token Able Pro, logo lokal absolut, preheader, CTA + fallback URL, info/warning box, footer, dan plain-text alternative; tidak ada script/CDN/tracking.
 - [ ] Pusat notifikasi header memenuhi aturan scope user, keyboard, empty state, aksi baca POST+CSRF, fallback tanpa JS/polling/SSE, dan tidak overflow.
 - [ ] Form perubahan/upload menandai field berubah, highlight/ringkasan aksesibel + fallback server, ringkasan lampiran berlabel manusiawi, tombol file dapat diklik, dan error tidak menyisakan state sukses palsu.
 
