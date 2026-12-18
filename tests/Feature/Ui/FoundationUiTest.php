@@ -22,9 +22,11 @@ test('runtime ui assets exist locally', function () {
         'public/assets/js/plugins/simplebar.min.js',
         'public/assets/js/plugins/sweetalert2.all.min.js',
         'public/assets/js/icon/custom-font.js',
-        'public/assets/images/favicon.svg',
-        'public/assets/images/logo-dark.svg',
-        'public/assets/images/logo-white.svg',
+        'public/assets/images/logo/logo_umj.png',
+        'public/assets/images/logo/favicon-umj.svg',
+        'public/assets/images/logo/favicon-umj.png',
+        'public/assets/images/logo/favicon-umj.ico',
+        'public/assets/images/logo/apple-touch-icon-umj.png',
         'public/assets/images/authentication/img-auth-bg.jpg',
     ];
 
@@ -62,11 +64,18 @@ test('layouts use local assets and contain no demo content, tracking, or inline 
         expect(preg_match('/<script(?![^>]*\bsrc=)[^>]*>/i', $html))->toBe(0);
         expect($html)->toContain('data-pc-layout="vertical"');
         expect($html)->toContain('id="offcanvas_pc_layout"');
+        expect($html)->toContain('/assets/images/logo/favicon-umj.svg');
+        expect($html)->toContain('/assets/images/logo/favicon-umj.png');
+        expect($html)->toContain('/assets/images/logo/favicon-umj.ico');
+        expect($html)->toContain('/assets/images/logo/apple-touch-icon-umj.png');
+        expect($html)->not->toContain('template/logo');
     }
 
     expect($auth->getContent())->toContain('auth-wrapper v1');
+    expect($auth->getContent())->toContain('/assets/images/logo/logo_umj.png');
     expect($auth->getContent())->not->toContain('class="pc-sidebar"');
     expect($app->getContent())->toContain('pc-sidebar');
+    expect($app->getContent())->toContain('/assets/images/logo/logo_umj.png');
     expect($app->getContent())->toContain('pc-header');
     expect($app->getContent())->toContain('pc-footer');
     expect($app->getContent())->not->toContain('data-confirm-dialog');

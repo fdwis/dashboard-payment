@@ -28,3 +28,19 @@
 .pc-sidebar .pc-navbar .pc-link.active {
     font-weight: 600;
 }
+
+.pc-sidebar .m-header .b-brand-logo {
+    width: 2.5rem;
+    height: 2.5625rem;
+    object-fit: contain;
+}
+
+.pc-sidebar .m-header .b-brand-name {
+    font-size: 0.95rem;
+    line-height: 1.2;
+}
+
+.auth-logo {
+    width: 5rem;
+    height: auto;
+}

@@ -11,8 +11,9 @@
 <nav class="pc-sidebar" aria-label="Navigasi utama">
     <div class="navbar-wrapper">
         <div class="m-header">
-            <a href="{{ url('/') }}" class="b-brand text-primary">
-                <img src="{{ asset('assets/images/logo-dark.svg') }}" class="img-fluid logo-lg" alt="{{ config('app.name') }}" data-logo data-logo-light="{{ asset('assets/images/logo-dark.svg') }}" data-logo-dark="{{ asset('assets/images/logo-white.svg') }}">
+            <a href="{{ url('/') }}" class="b-brand text-primary d-inline-flex align-items-center gap-2">
+                <img src="{{ asset('assets/images/logo/logo_umj.png') }}" width="40" height="41" class="img-fluid b-brand-logo" alt="{{ config('app.name') }}" data-logo data-logo-light="{{ asset('assets/images/logo/logo_umj.png') }}" data-logo-dark="{{ asset('assets/images/logo/logo_umj.png') }}">
+                <span class="b-brand-name fw-semibold">{{ config('app.name') }}</span>
             </a>
         </div>
 

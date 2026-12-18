@@ -23,7 +23,7 @@
                         <div class="card-body">
                             <div class="text-center mb-4">
                                 <a href="{{ url('/') }}" class="d-inline-block">
-                                    <img src="{{ asset('assets/images/logo-dark.svg') }}" alt="{{ config('app.name') }}" class="img-fluid" data-logo data-logo-light="{{ asset('assets/images/logo-dark.svg') }}" data-logo-dark="{{ asset('assets/images/logo-white.svg') }}">
+                                    <img src="{{ asset('assets/images/logo/logo_umj.png') }}" width="80" height="81" alt="{{ config('app.name') }}" class="img-fluid auth-logo" data-logo data-logo-light="{{ asset('assets/images/logo/logo_umj.png') }}" data-logo-dark="{{ asset('assets/images/logo/logo_umj.png') }}">
                                 </a>
                             </div>
 
