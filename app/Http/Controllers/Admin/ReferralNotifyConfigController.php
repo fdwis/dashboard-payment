@@ -22,7 +22,7 @@ class ReferralNotifyConfigController extends Controller
     {
         $filters = [];
 
-        foreach (['search', 'status', 'referal_client_id'] as $key) {
+        foreach (['referal_client_id', 'jenis_pembayaran_id', 'is_active', 'per_page', 'page'] as $key) {
             if ($request->filled($key)) {
                 $filters[$key] = $request->query($key);
             }
@@ -64,15 +64,15 @@ class ReferralNotifyConfigController extends Controller
         $responsePayload = $this->configs->find($request->user(), $config);
         $configData = $this->payload->record($responsePayload);
         $effectiveUrl = $this->payload->pick($configData, ['effective_url', 'url_efektif', 'notify_url', 'url']);
-        $parentUrl = $this->payload->pick($configData, ['parent_notify_url', 'parent_url', 'induk_notify_url']);
-        $childUrl = $this->payload->pick($configData, ['child_notify_url', 'url_anak', 'url']);
-        $approvalStatus = $this->payload->pick($configData, ['approval_status', 'notify_url_status', 'url_status', 'status']);
+        $childUrl = $this->payload->pick($configData, ['url_notify', 'child_notify_url', 'url_anak', 'notify_url', 'url']);
+        $approvalStatus = $this->payload->pick($configData, ['url_approval_status', 'approval_status', 'notify_url_status', 'url_status']);
+        $effectiveUrlSource = $this->payload->pick($configData, ['effective_url_source']);
 
         return view('admin.referral-notify-configs.show', [
             'configId' => $config,
             'configData' => $configData,
             'effectiveUrl' => $effectiveUrl,
-            'parentUrl' => $parentUrl,
+            'effectiveUrlSource' => $effectiveUrlSource,
             'childUrl' => $childUrl,
             'approvalStatus' => $approvalStatus,
         ]);

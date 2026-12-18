@@ -1,0 +1,99 @@
+<?php
+
+use App\Support\UiValue;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Http;
+use Tests\Support\AdminTestHelpers;
+use Tests\Support\UsesGatewayDatabase;
+
+uses(UsesGatewayDatabase::class, AdminTestHelpers::class);
+
+test('ui value formats currency dates and derived statuses consistently', function () {
+    expect(UiValue::currency('150000'))->toBe('Rp 150.000');
+    expect(UiValue::currency('150000.5'))->toBe('Rp 150.000,50');
+    expect(UiValue::datetime('2026-12-18 10:00:00'))->toBe('18-12-2026 10:00');
+    expect(UiValue::text(null))->toBe('Tidak tersedia');
+    expect(UiValue::text(''))->toBe('Tidak tersedia');
+    expect(UiValue::statusLabel('not_configured'))->toBe('Belum diatur');
+    expect(UiValue::oauthStatus(['revoked' => true]))->toBe('revoked');
+    expect(UiValue::oauthStatus(['revoked' => false]))->toBe('active');
+    expect(UiValue::referralConfigStatus(['is_active' => false]))->toBe('archived');
+    expect(UiValue::grantTypes(['grant_types' => ['client_credentials', 'authorization_code']]))->toBe('client_credentials, authorization_code');
+    expect(UiValue::relationLabel(['nama' => 'Virtual Account'], 3))->toBe('Virtual Account');
+});
+
+test('available relation fields render without placeholder dashes', function () {
+    Http::fake(function (ClientRequest $request) {
+        $url = $request->url();
+
+        if (str_ends_with($url, '/api/admin/organizations/5')) {
+            return Http::response(['data' => [
+                'id' => 5,
+                'name' => 'Organisasi A',
+                'code_referal' => '123456',
+                'status' => 'active',
+                'oauth_client_id' => 'client-uuid-5',
+                'referal_client_id' => 9,
+            ]], 200);
+        }
+
+        if (str_contains($url, '/api/admin/oauth-clients')) {
+            return Http::response(['data' => [[
+                'id' => 'client-uuid-5',
+                'name' => 'Client A',
+                'grant_types' => ['client_credentials'],
+                'revoked' => false,
+            ]], 'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1]], 200);
+        }
+
+        if (preg_match('#/api/admin/referral-clients/\d+$#', $url) === 1) {
+            return Http::response(['data' => [
+                'id' => 9,
+                'client_id' => 'client-uuid-5',
+                'code_referal' => '123456',
+                'url_approval_status' => 'approved',
+                'url_notify' => 'https://hook.example.test/parent',
+                'notify_configs_count' => 2,
+            ]], 200);
+        }
+
+        if (str_contains($url, '/api/admin/notify-logs')) {
+            return Http::response(['data' => [[
+                'id' => 1,
+                'transaction_id' => 'REF-1',
+                'event_id' => 'evt-1',
+                'status' => 'failed',
+                'attempts' => 2,
+                'last_attempt_at' => '2026-12-18 10:00:00',
+            ]], 'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1]], 200);
+        }
+
+        return Http::response(['data' => []], 200);
+    });
+
+    $this->actingAsFullAdmin('super-admin');
+
+    $this->get('/admin/organizations/5')
+        ->assertOk()
+        ->assertSee('client-uuid-5')
+        ->assertSee('123456')
+        ->assertDontSee('Tidak tersedia');
+
+    $this->get('/admin/oauth-clients')
+        ->assertOk()
+        ->assertSee('client-uuid-5')
+        ->assertSee('Aktif')
+        ->assertSee('client_credentials');
+
+    $this->get('/admin/referral-clients/9')
+        ->assertOk()
+        ->assertSee('https://hook.example.test/parent')
+        ->assertSee('Disetujui')
+        ->assertDontSee('Belum diatur');
+
+    $this->get('/admin/notify-logs')
+        ->assertOk()
+        ->assertSee('REF-1')
+        ->assertSee('evt-1')
+        ->assertSee('Gagal');
+});

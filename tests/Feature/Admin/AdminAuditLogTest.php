@@ -43,13 +43,13 @@ test('internal staff can view audit logs with redacted metadata', function () {
     });
     $this->actingAsFullAdmin('staff');
 
-    $index = $this->get('/admin/audit-logs?action=organization.updated&actor_user_id=3')
+    $index = $this->get('/admin/audit-logs?event=organization.updated&actor_user_id=3')
         ->assertOk()
         ->assertSee('organization.updated')
         ->assertSee('req-7')
         ->assertDontSee('hidden-secret');
 
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/audit-logs?action=organization.updated&actor_user_id=3');
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/audit-logs?actor_user_id=3&event=organization.updated');
 
     $detail = $this->get('/admin/audit-logs/7')->assertOk();
     $detail->assertSee('organization.updated');

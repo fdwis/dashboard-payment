@@ -11,10 +11,10 @@ test('referral read routes are available to staff but mutations require super ad
     Http::fake(function (ClientRequest $request) {
         if ($request->method() === 'GET') {
             if (str_contains($request->url(), 'referral-notify-configs')) {
-                return Http::response(['data' => [['id' => 2, 'referal_client_id' => 1, 'jenis_pembayaran_id' => 3, 'display_name' => 'Config A', 'status' => 'active']]], 200);
+                return Http::response(['data' => [['id' => 2, 'referal_client_id' => 1, 'jenis_pembayaran_id' => 3, 'display_name' => 'Config A', 'is_active' => true]]], 200);
             }
 
-            return Http::response(['data' => [['id' => 1, 'client_id' => 'client-1', 'code_referal' => '123456', 'notify_url_status' => 'approved']]], 200);
+            return Http::response(['data' => [['id' => 1, 'client_id' => 'client-1', 'code_referal' => '123456', 'url_approval_status' => 'approved']]], 200);
         }
 
         return Http::response(['data' => ['ok' => true]], 200);
@@ -48,7 +48,7 @@ test('super admin manages referral parent and parent notify url', function () {
         }
 
         if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/admin/referral-clients/3')) {
-            return Http::response(['data' => ['id' => 3, 'client_id' => 'client-3', 'code_referal' => '111111', 'notify_url' => null, 'notify_url_status' => 'pending']], 200);
+            return Http::response(['data' => ['id' => 3, 'client_id' => 'client-3', 'code_referal' => '111111', 'url_notify' => null, 'url_approval_status' => 'not_configured']], 200);
         }
 
         return Http::response(['data' => ['ok' => true]], 200);
@@ -109,12 +109,13 @@ test('super admin manages referral notify config archive restore and child url',
                 'id' => 8,
                 'referal_client_id' => 1,
                 'jenis_pembayaran_id' => 3,
+                'jenis_pembayaran' => ['id' => 3, 'nama' => 'Virtual Account'],
                 'display_name' => 'Config A',
-                'status' => 'active',
-                'child_notify_url' => 'https://child.example.test/hook',
-                'parent_notify_url' => 'https://parent.example.test/hook',
+                'is_active' => true,
+                'url_notify' => 'https://child.example.test/hook',
                 'effective_url' => 'https://child.example.test/hook',
-                'approval_status' => 'approved',
+                'effective_url_source' => 'child',
+                'url_approval_status' => 'approved',
             ]], 200);
         }
 
@@ -132,8 +133,9 @@ test('super admin manages referral notify config archive restore and child url',
     $this->get('/admin/referral-notify-configs/8')
         ->assertOk()
         ->assertSee('https://child.example.test/hook')
-        ->assertSee('https://parent.example.test/hook')
-        ->assertSee('fallback', false);
+        ->assertSee('Virtual Account')
+        ->assertSee('Aktif')
+        ->assertSee('URL Anak');
 
     $this->patch('/admin/referral-notify-configs/8', ['display_name' => 'Config B'])->assertRedirect('/admin/referral-notify-configs/8');
     $this->put('/admin/referral-notify-configs/8/notify-url', ['url' => 'https://new.example.test/hook'])->assertRedirect();

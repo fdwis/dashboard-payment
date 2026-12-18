@@ -10,7 +10,7 @@
     @php
         $matrix = app(\App\Support\RoleMatrix::class);
         $user = auth()->user();
-        $organizationName = data_get($organizationData, 'name', '-');
+        $organizationName = data_get($organizationData, 'name', 'Belum tersedia');
         $organizationStatus = data_get($organizationData, 'status', 'unknown');
         $organizationCode = data_get($organizationData, 'code_referal', data_get($organizationData, 'referral_code'));
     @endphp

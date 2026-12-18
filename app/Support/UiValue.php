@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Carbon;
+use Throwable;
+
+class UiValue
+{
+    /**
+     * @var array<string, string>
+     */
+    private const STATUS_LABELS = [
+        'active' => 'Aktif',
+        'inactive' => 'Nonaktif',
+        'revoked' => 'Dicabut',
+        'pending' => 'Menunggu',
+        'retiring' => 'Pensiun',
+        'archived' => 'Diarsipkan',
+        'draft' => 'Draf',
+        'approved' => 'Disetujui',
+        'unapproved' => 'Belum disetujui',
+        'not_configured' => 'Belum diatur',
+        'failed' => 'Gagal',
+        'sent' => 'Terkirim',
+        'success' => 'Berhasil',
+        'paid' => 'Lunas',
+        'unpaid' => 'Belum dibayar',
+        'expired' => 'Kedaluwarsa',
+        'cancelled' => 'Dibatalkan',
+        'reversed' => 'Dibalik',
+        'unknown' => 'Tidak diketahui',
+    ];
+
+    public static function format(mixed $value, string $type = 'text', string $fallback = 'Tidak tersedia'): string
+    {
+        return match ($type) {
+            'currency' => self::currency($value, $fallback),
+            'datetime' => self::datetime($value, $fallback),
+            'boolean' => self::boolean($value),
+            default => self::text($value, $fallback),
+        };
+    }
+
+    public static function text(mixed $value, string $fallback = 'Tidak tersedia'): string
+    {
+        if ($value === null) {
+            return $fallback;
+        }
+
+        if (is_bool($value)) {
+            return $value ? 'Ya' : 'Tidak';
+        }
+
+        if (is_scalar($value)) {
+            $text = trim((string) $value);
+
+            return $text === '' ? $fallback : $text;
+        }
+
+        return $fallback;
+    }
+
+    public static function currency(mixed $value, string $fallback = 'Tidak tersedia'): string
+    {
+        if (! is_numeric($value)) {
+            return self::text($value, $fallback);
+        }
+
+        $amount = (float) $value;
+        $decimals = abs($amount - round($amount)) > 0.0001 ? 2 : 0;
+
+        return 'Rp '.number_format($amount, $decimals, ',', '.');
+    }
+
+    public static function datetime(mixed $value, string $fallback = 'Belum tersedia'): string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return $fallback;
+        }
+
+        try {
+            return Carbon::parse($value)
+                ->timezone((string) config('app.timezone'))
+                ->format('d-m-Y H:i');
+        } catch (Throwable) {
+            return $value;
+        }
+    }
+
+    public static function boolean(mixed $value): string
+    {
+        return filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) === true ? 'Ya' : 'Tidak';
+    }
+
+    public static function statusLabel(mixed $status): string
+    {
+        if (! is_string($status) || trim($status) === '') {
+            return self::STATUS_LABELS['unknown'];
+        }
+
+        $normalized = strtolower(trim($status));
+
+        return self::STATUS_LABELS[$normalized]
+            ?? ucfirst(str_replace(['_', '-'], ' ', $normalized));
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    public static function oauthStatus(array $item): string
+    {
+        if (array_key_exists('revoked', $item)) {
+            return filter_var($item['revoked'], FILTER_VALIDATE_BOOL) ? 'revoked' : 'active';
+        }
+
+        if (isset($item['status']) && is_string($item['status']) && $item['status'] !== '') {
+            return $item['status'];
+        }
+
+        return 'unknown';
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    public static function referralConfigStatus(array $item): string
+    {
+        if (array_key_exists('is_active', $item)) {
+            return filter_var($item['is_active'], FILTER_VALIDATE_BOOL) ? 'active' : 'archived';
+        }
+
+        if (isset($item['status']) && is_string($item['status']) && $item['status'] !== '') {
+            return $item['status'];
+        }
+
+        return 'unknown';
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    public static function grantTypes(array $item): string
+    {
+        $grantTypes = $item['grant_types'] ?? $item['grant_type'] ?? null;
+
+        if (is_array($grantTypes)) {
+            $grantTypes = array_values(array_filter($grantTypes, static fn (mixed $value): bool => is_string($value) && trim($value) !== ''));
+
+            return $grantTypes === [] ? 'Tidak tersedia' : implode(', ', $grantTypes);
+        }
+
+        if (is_string($grantTypes) && trim($grantTypes) !== '') {
+            return $grantTypes;
+        }
+
+        return 'Tidak tersedia';
+    }
+
+    public static function relationLabel(mixed $relation, mixed $fallback): string
+    {
+        if (is_array($relation)) {
+            foreach (['nama', 'name', 'label', 'display_name', 'code_referal'] as $key) {
+                if (isset($relation[$key]) && is_scalar($relation[$key]) && trim((string) $relation[$key]) !== '') {
+                    return (string) $relation[$key];
+                }
+            }
+        }
+
+        if (is_string($relation) && trim($relation) !== '') {
+            return $relation;
+        }
+
+        return self::text($fallback, 'Tidak tersedia');
+    }
+}

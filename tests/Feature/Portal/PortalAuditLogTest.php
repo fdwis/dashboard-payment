@@ -50,7 +50,7 @@ test('all external roles can read audit logs with filters and redacted metadata'
     foreach (['owner', 'admin', 'member'] as $role) {
         $this->actingAsPortalUser($role, 10);
 
-        $index = $this->get('/portal/audit-logs?search=org&action=organization.updated&event=user.updated&from=2026-01-01&to=2026-01-31&organization_id=999')
+        $index = $this->get('/portal/audit-logs?subject_type=organization&subject_id=7&event=organization.updated&date_from=2026-01-01&date_to=2026-01-31&organization_id=999')
             ->assertOk();
         $index->assertSee('organization.updated');
         $index->assertSee('req-7');
@@ -69,7 +69,7 @@ test('all external roles can read audit logs with filters and redacted metadata'
     }
 
     expect($recorded)->toHaveCount(6);
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/audit-logs?search=org&action=organization.updated&event=user.updated&from=2026-01-01&to=2026-01-31');
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/audit-logs?subject_type=organization&subject_id=7&event=organization.updated&date_from=2026-01-01&date_to=2026-01-31');
     expect($recorded[1]->url())->toBe('http://gateway.test/api/portal/audit-logs/7');
     expect(collect($recorded)->every(fn (ClientRequest $request): bool => $request->method() === 'GET'
         && ! str_contains($request->url(), 'organization_id')))->toBeTrue();

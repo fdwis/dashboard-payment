@@ -54,7 +54,7 @@ test('member can read ip whitelist with enforcement notice but cannot mutate', f
     $this->delete('/portal/ip-whitelists/1')->assertForbidden();
 
     expect(collect($recorded)->every(fn (ClientRequest $request): bool => $request->method() === 'GET'))->toBeTrue();
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/ip-whitelists?search=Office&status=active');
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/ip-whitelists?status=active');
 });
 
 test('owner and admin manage canonical ip whitelist entries', function () {

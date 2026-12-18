@@ -13,20 +13,26 @@
         $canManage = $matrix->allows($user, \App\Support\RoleMatrix::PORTAL_REFERRAL_NOTIFY_CONFIG_MANAGE);
         $canManageUrls = $matrix->allows($user, \App\Support\RoleMatrix::PORTAL_NOTIFY_URL_MANAGE);
         $canManageKeys = $matrix->allows($user, \App\Support\RoleMatrix::PORTAL_WEBHOOK_KEYS_MANAGE);
-        $status = data_get($configData, 'status', 'unknown');
+        $status = \App\Support\UiValue::referralConfigStatus($configData);
         $isArchived = in_array($status, ['archived', 'inactive'], true);
+        $paymentLabel = \App\Support\UiValue::relationLabel(data_get($configData, 'jenis_pembayaran'), data_get($configData, 'jenis_pembayaran_id'));
+        $sourceLabel = match ($effectiveUrlSource) {
+            'child' => 'URL Anak',
+            'parent' => 'URL Induk (Fallback)',
+            default => 'Belum tersedia',
+        };
     @endphp
 
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail Referral Notify Config</h1>
             <p class="text-muted mb-0">ID: {{ $configId }}</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
             @if ($canManageKeys && $parentId !== null && $parentId !== '')
-                <a href="{{ route('portal.referral-clients.webhook-keys.index', $parentId) }}" class="btn btn-outline-primary btn-sm">Kelola Signing Key</a>
+                <a href="{{ route('portal.referral-clients.webhook-keys.index', $parentId) }}" class="btn btn-outline-primary">Kelola Signing Key</a>
             @endif
-            <a href="{{ route('portal.referral-notify-configs.index') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+            <a href="{{ route('portal.referral-notify-configs.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
         </div>
     </div>
 
@@ -34,21 +40,21 @@
         <div class="card-body">
             <dl class="row mb-0">
                 <dt class="col-sm-3">Referral Client</dt>
-                <dd class="col-sm-9">{{ $parentId ?? '-' }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="$parentId" /></dd>
                 <dt class="col-sm-3">Jenis Pembayaran</dt>
-                <dd class="col-sm-9">{{ data_get($configData, 'jenis_pembayaran_id', '-') }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="$paymentLabel" /></dd>
                 <dt class="col-sm-3">Nama Tampilan</dt>
-                <dd class="col-sm-9">{{ data_get($configData, 'display_name', '-') }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="data_get($configData, 'display_name')" /></dd>
                 <dt class="col-sm-3">Status</dt>
-                <dd class="col-sm-9"><x-badge :status="$status">{{ $status }}</x-badge></dd>
+                <dd class="col-sm-9"><x-ui-value :value="$status" type="badge" /></dd>
                 <dt class="col-sm-3">URL Anak</dt>
-                <dd class="col-sm-9">{{ $childUrl ?: '-' }}</dd>
-                <dt class="col-sm-3">URL Induk (Fallback)</dt>
-                <dd class="col-sm-9">{{ $parentUrl ?: '-' }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="$childUrl" fallback="Belum diatur" /></dd>
                 <dt class="col-sm-3">URL Efektif</dt>
-                <dd class="col-sm-9">{{ $effectiveUrl ?: '-' }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="$effectiveUrl" fallback="Belum tersedia" /></dd>
+                <dt class="col-sm-3">Sumber URL Efektif</dt>
+                <dd class="col-sm-9"><x-ui-value :value="$sourceLabel" /></dd>
                 <dt class="col-sm-3">Status Approval URL</dt>
-                <dd class="col-sm-9">{{ $approvalStatus ?: '-' }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="$approvalStatus" type="badge" /></dd>
             </dl>
             <p class="small text-muted mt-3 mb-0">Jika URL anak kosong atau tidak aktif, URL efektif menggunakan URL induk sebagai fallback.</p>
         </div>
@@ -68,7 +74,8 @@
                     <div class="mb-3">
                         <label for="display_name" class="form-label">Nama Tampilan</label>
                         <input id="display_name" name="display_name" type="text" value="{{ old('display_name', data_get($configData, 'display_name')) }}" required maxlength="255"
-                               class="form-control @error('display_name') is-invalid @enderror">
+                               class="form-control @error('display_name') is-invalid @enderror"
+                               @error('display_name') aria-describedby="display_name-error" @enderror>
                         <x-form-error name="display_name" />
                     </div>
                     <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan...">Simpan</button>
@@ -115,7 +122,8 @@
                     <div class="mb-3">
                         <label for="url" class="form-label">URL Anak</label>
                         <input id="url" name="url" type="url" value="{{ old('url', $childUrl) }}" required maxlength="2048"
-                               class="form-control @error('url') is-invalid @enderror">
+                               class="form-control @error('url') is-invalid @enderror"
+                               @error('url') aria-describedby="url-error" @enderror>
                         <p class="form-text">URL harus lolos kebijakan URL Gateway; kegagalan validasi akan dikembalikan sebagai error field.</p>
                         <x-form-error name="url" />
                     </div>
@@ -145,13 +153,14 @@
                         @method('PUT')
                         <div class="mb-3">
                             <label for="parent_url" class="form-label">URL Induk</label>
-                            <input id="parent_url" name="url" type="url" value="{{ old('url', $parentUrl) }}" required maxlength="2048"
-                                   class="form-control @error('url') is-invalid @enderror">
+                            <input id="parent_url" name="url" type="url" value="{{ old('url') }}" required maxlength="2048"
+                                   class="form-control @error('url') is-invalid @enderror"
+                                   @error('url') aria-describedby="url-error" @enderror>
                             <x-form-error name="url" />
                         </div>
                         <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan...">Simpan URL Induk</button>
                     </form>
-                    @if ($parentUrl)
+                    @if (($effectiveUrlSource ?? null) === 'parent')
                         <form method="POST" action="{{ route('portal.referral-clients.notify-url.destroy', $parentId) }}" class="mt-3"
                               data-confirm="Mencabut URL induk dapat membuat config tanpa URL fallback."
                               data-confirm-title="Cabut URL induk?"
@@ -166,5 +175,6 @@
             </div>
         @endif
     @endif
+
     <x-confirm-assets />
 @endsection

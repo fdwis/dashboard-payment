@@ -16,11 +16,20 @@ test('internal users can read all transaction data resources with filters and re
         return Http::response([
             'data' => [[
                 'id' => 10,
-                'kode_tagihan' => 'REF-10',
-                'nama' => 'Budi',
-                'reference' => 'REF-10',
+                'bill_code' => 'REF-10',
+                'customer_name' => 'Budi',
+                'va_no' => '8800123456',
+                'payment_method' => 'VA',
+                'channel' => 'BCA',
+                'type' => 'payment',
+                'bank_reference' => 'BANK-REF-10',
+                'direction' => 'out',
+                'operation' => 'create',
+                'endpoint' => 'https://gateway.test/api/tagihan/create',
                 'status' => 'paid',
                 'amount' => '150000',
+                'total_amount' => '150000',
+                'paid_at' => '2026-12-18 10:00:00',
                 'secret' => 'should-not-display',
                 'created_at' => '2026-12-18 10:00:00',
             ]],
@@ -29,23 +38,28 @@ test('internal users can read all transaction data resources with filters and re
     });
     $this->actingAsFullAdmin('staff');
 
-    $this->get('/admin/tagihans?search=REF&status=paid&from=2026-01-01&to=2026-01-31')
+    $this->get('/admin/tagihans?bill_code=REF&cust_id=CUST-1&status=paid')
         ->assertOk()
         ->assertSee('Data Tagihan')
         ->assertSee('REF-10')
-        ->assertDontSee('should-not-display');
+        ->assertSee('Budi')
+        ->assertSee('Rp 150.000')
+        ->assertSee('Lunas')
+        ->assertDontSee('should-not-display')
+        ->assertDontSee('Tidak tersedia');
 
-    $this->get('/admin/pembayarans')->assertOk()->assertSee('Data Pembayaran');
-    $this->get('/admin/transactions')->assertOk()->assertSee('Data Transaksi');
-    $this->get('/admin/logs')->assertOk()->assertSee('Log Bank');
+    $this->get('/admin/pembayarans')->assertOk()->assertSee('Data Pembayaran')->assertSee('Rp 150.000');
+    $this->get('/admin/transactions')->assertOk()->assertSee('Data Transaksi')->assertSee('BANK-REF-10');
+    $this->get('/admin/logs')->assertOk()->assertSee('Log Bank')->assertSee('create');
 
     expect($recorded[0]->url())->toContain('/api/admin/tagihans?');
-    expect($recorded[0]->url())->toContain('search=REF');
+    expect($recorded[0]->url())->toContain('bill_code=REF');
+    expect($recorded[0]->url())->toContain('cust_id=CUST-1');
     expect($recorded[0]->url())->toContain('status=paid');
-    expect($recorded[0]->url())->toContain('from=2026-01-01');
-    expect($recorded[0]->url())->toContain('to=2026-01-31');
+    expect($recorded[0]->url())->not->toContain('search=');
+    expect($recorded[0]->url())->not->toContain('from=');
     expect(collect($recorded)->map(fn (ClientRequest $request) => $request->url())->all())->toBe([
-        'http://gateway.test/api/admin/tagihans?search=REF&status=paid&from=2026-01-01&to=2026-01-31',
+        'http://gateway.test/api/admin/tagihans?bill_code=REF&cust_id=CUST-1&status=paid',
         'http://gateway.test/api/admin/pembayarans',
         'http://gateway.test/api/admin/transactions',
         'http://gateway.test/api/admin/logs',

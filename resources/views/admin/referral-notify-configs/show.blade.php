@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Referral Notify Config — '.config('app.name'))
+@section('title', 'Detail Referral Notify Config - '.config('app.name'))
 
 @section('navigation')
     @include('admin.partials.navigation')
@@ -9,28 +9,34 @@
 @section('content')
     @php
         $canManage = app(\App\Support\RoleMatrix::class)->allows(auth()->user(), \App\Support\RoleMatrix::ADMIN_REFERRAL_NOTIFY_CONFIG_MANAGE);
-        $status = data_get($configData, 'status', 'unknown');
+        $status = \App\Support\UiValue::referralConfigStatus($configData);
         $isArchived = in_array($status, ['archived', 'inactive'], true);
+        $paymentLabel = \App\Support\UiValue::relationLabel(data_get($configData, 'jenis_pembayaran'), data_get($configData, 'jenis_pembayaran_id'));
+        $sourceLabel = match ($effectiveUrlSource) {
+            'child' => 'URL Anak',
+            'parent' => 'URL Induk (Fallback)',
+            default => 'Belum tersedia',
+        };
     @endphp
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail Referral Notify Config</h1>
             <p class="text-muted mb-0">ID: {{ $configId }}</p>
         </div>
-        <a href="{{ route('admin.referral-notify-configs.index') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('admin.referral-notify-configs.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>
 
     <div class="card mb-3">
         <div class="card-body">
             <dl class="row mb-0">
-                <dt class="col-sm-3">Referral Client</dt><dd class="col-sm-9">{{ data_get($configData, 'referal_client_id', '—') }}</dd>
-                <dt class="col-sm-3">Jenis Pembayaran</dt><dd class="col-sm-9">{{ data_get($configData, 'jenis_pembayaran_id', '—') }}</dd>
-                <dt class="col-sm-3">Nama Tampilan</dt><dd class="col-sm-9">{{ data_get($configData, 'display_name', '—') }}</dd>
-                <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><x-badge :status="$status">{{ $status }}</x-badge></dd>
-                <dt class="col-sm-3">URL Anak</dt><dd class="col-sm-9">{{ $childUrl ?: '—' }}</dd>
-                <dt class="col-sm-3">URL Induk (Fallback)</dt><dd class="col-sm-9">{{ $parentUrl ?: '—' }}</dd>
-                <dt class="col-sm-3">URL Efektif</dt><dd class="col-sm-9">{{ $effectiveUrl ?: '—' }}</dd>
-                <dt class="col-sm-3">Status Approval URL</dt><dd class="col-sm-9">{{ $approvalStatus ?: '—' }}</dd>
+                <dt class="col-sm-3">Referral Client</dt><dd class="col-sm-9"><x-ui-value :value="data_get($configData, 'referal_client_id')" /></dd>
+                <dt class="col-sm-3">Jenis Pembayaran</dt><dd class="col-sm-9"><x-ui-value :value="$paymentLabel" /></dd>
+                <dt class="col-sm-3">Nama Tampilan</dt><dd class="col-sm-9"><x-ui-value :value="data_get($configData, 'display_name')" /></dd>
+                <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><x-ui-value :value="$status" type="badge" /></dd>
+                <dt class="col-sm-3">URL Anak</dt><dd class="col-sm-9"><x-ui-value :value="$childUrl" fallback="Belum diatur" /></dd>
+                <dt class="col-sm-3">URL Efektif</dt><dd class="col-sm-9"><x-ui-value :value="$effectiveUrl" fallback="Belum tersedia" /></dd>
+                <dt class="col-sm-3">Sumber URL Efektif</dt><dd class="col-sm-9"><x-ui-value :value="$sourceLabel" /></dd>
+                <dt class="col-sm-3">Status Approval URL</dt><dd class="col-sm-9"><x-ui-value :value="$approvalStatus" type="badge" /></dd>
             </dl>
             <p class="small text-muted mt-3 mb-0">Jika URL anak kosong atau tidak aktif, URL efektif menggunakan URL induk sebagai fallback.</p>
         </div>
@@ -50,10 +56,11 @@
                     <div class="mb-3">
                         <label for="display_name" class="form-label">Nama Tampilan</label>
                         <input id="display_name" name="display_name" type="text" value="{{ old('display_name', data_get($configData, 'display_name')) }}" required maxlength="255"
-                               class="form-control @error('display_name') is-invalid @enderror">
+                               class="form-control @error('display_name') is-invalid @enderror"
+                               @error('display_name') aria-describedby="display_name-error" @enderror>
                         <x-form-error name="display_name" />
                     </div>
-                    <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan…">Simpan</button>
+                    <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan...">Simpan</button>
                 </form>
             </div>
         </div>
@@ -67,11 +74,12 @@
                     <div class="mb-3">
                         <label for="url" class="form-label">URL Anak</label>
                         <input id="url" name="url" type="url" value="{{ old('url', $childUrl) }}" required maxlength="2048"
-                               class="form-control @error('url') is-invalid @enderror">
+                               class="form-control @error('url') is-invalid @enderror"
+                               @error('url') aria-describedby="url-error" @enderror>
                         <p class="form-text">URL harus lolos kebijakan URL Gateway; kegagalan validasi akan dikembalikan sebagai error field.</p>
                         <x-form-error name="url" />
                     </div>
-                    <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan…">Simpan URL Anak</button>
+                    <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan...">Simpan URL Anak</button>
                 </form>
                 @if ($childUrl)
                     <form method="POST" action="{{ route('admin.referral-notify-configs.notify-url.destroy', $configId) }}" class="mt-3"
@@ -115,5 +123,6 @@
             </div>
         </div>
     @endif
+
     <x-confirm-assets />
 @endsection

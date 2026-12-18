@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Notify Log — '.config('app.name'))
+@section('title', 'Detail Notify Log - '.config('app.name'))
 
 @section('navigation')
     @include('admin.partials.navigation')
@@ -8,28 +8,34 @@
 
 @section('content')
     @php $canRetry = app(\App\Support\RoleMatrix::class)->allows(auth()->user(), \App\Support\RoleMatrix::ADMIN_NOTIFY_LOGS_RETRY); @endphp
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail Notify Log</h1>
             <p class="text-muted mb-0">ID: {{ $logId }}</p>
         </div>
-        <a href="{{ route('admin.notify-logs.index') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('admin.notify-logs.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>
 
     <div class="card mb-3">
         <div class="card-body">
-            <dl class="row mb-0">
-                @foreach ($logData as $key => $value)
-                    <dt class="col-sm-3">{{ $key }}</dt>
-                    <dd class="col-sm-9">
-                        @if (is_scalar($value) || $value === null)
-                            {{ $value === null || $value === '' ? '—' : $value }}
-                        @else
-                            <pre class="mb-0 small">{{ json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
-                        @endif
-                    </dd>
-                @endforeach
-            </dl>
+            <x-detail-list
+                :data="$logData"
+                :labels="[
+                    'id' => 'ID',
+                    'transaction_id' => 'Kode Tagihan',
+                    'event_id' => 'Event ID',
+                    'status' => 'Status',
+                    'attempts' => 'Percobaan',
+                    'endpoint' => 'Endpoint',
+                    'last_attempt_at' => 'Percobaan Terakhir',
+                    'last_error' => 'Error Terakhir',
+                    'created_at' => 'Dibuat',
+                    'updated_at' => 'Diperbarui',
+                    'payload' => 'Payload',
+                    'response_body' => 'Respons',
+                ]"
+                :types="['status' => 'badge', 'last_attempt_at' => 'datetime', 'created_at' => 'datetime', 'updated_at' => 'datetime']"
+            />
         </div>
     </div>
 
@@ -53,5 +59,6 @@
             </div>
         </div>
     @endif
+
     <x-confirm-assets />
 @endsection

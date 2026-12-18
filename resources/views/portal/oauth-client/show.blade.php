@@ -9,16 +9,16 @@
 @section('content')
     @php
         $canManage = app(\App\Support\RoleMatrix::class)->allows(auth()->user(), \App\Support\RoleMatrix::PORTAL_OAUTH_CLIENT_MANAGE);
-        $status = data_get($clientData, 'status', 'unknown');
+        $status = \App\Support\UiValue::oauthStatus($clientData);
         $isRevoked = in_array($status, ['revoked', 'inactive'], true);
     @endphp
 
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">OAuth Client</h1>
             <p class="text-muted mb-0">Metadata OAuth client milik organisasi Anda.</p>
         </div>
-        <a href="{{ route('portal.dashboard') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('portal.dashboard') }}" class="btn btn-outline-secondary">Kembali ke Ringkasan</a>
     </div>
 
     @if ($revealedSecret)
@@ -29,20 +29,24 @@
         <div class="card-body">
             <dl class="row mb-0">
                 <dt class="col-sm-3">Client ID</dt>
-                <dd class="col-sm-9">{{ data_get($clientData, 'client_id', '-') }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="data_get($clientData, 'id', data_get($clientData, 'client_id'))" /></dd>
                 <dt class="col-sm-3">Nama</dt>
-                <dd class="col-sm-9">{{ data_get($clientData, 'name', '-') }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="data_get($clientData, 'name')" /></dd>
                 <dt class="col-sm-3">Status</dt>
-                <dd class="col-sm-9"><x-badge :status="$status">{{ $status }}</x-badge></dd>
+                <dd class="col-sm-9"><x-ui-value :value="$status" type="badge" /></dd>
                 <dt class="col-sm-3">Grant Type</dt>
-                <dd class="col-sm-9">{{ data_get($clientData, 'grant_type', 'client_credentials') }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="\App\Support\UiValue::grantTypes($clientData)" /></dd>
+                <dt class="col-sm-3">Dibuat</dt>
+                <dd class="col-sm-9"><x-ui-value :value="data_get($clientData, 'created_at')" type="datetime" /></dd>
+                <dt class="col-sm-3">Diperbarui</dt>
+                <dd class="col-sm-9"><x-ui-value :value="data_get($clientData, 'updated_at')" type="datetime" /></dd>
             </dl>
         </div>
     </div>
 
     @if ($isRevoked)
         <x-alert variant="warning" :dismissible="false">
-            OAuth client berstatus {{ $status }} sehingga tidak dapat diubah atau diregenerasi.
+            OAuth client berstatus {{ \App\Support\UiValue::statusLabel($status) }} sehingga tidak dapat diubah atau diregenerasi.
         </x-alert>
     @elseif ($canManage)
         <div class="card mb-3">
@@ -54,7 +58,8 @@
                     <div class="mb-3">
                         <label for="name" class="form-label">Nama Client</label>
                         <input id="name" name="name" type="text" value="{{ old('name', data_get($clientData, 'name')) }}" required maxlength="255"
-                               class="form-control @error('name') is-invalid @enderror">
+                               class="form-control @error('name') is-invalid @enderror"
+                               @error('name') aria-describedby="name-error" @enderror>
                         <x-form-error name="name" />
                     </div>
                     <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan...">Simpan</button>
@@ -79,5 +84,6 @@
     @else
         <x-readonly-notice>Anda hanya dapat melihat metadata OAuth client. Perubahan hanya dapat dilakukan oleh Owner.</x-readonly-notice>
     @endif
+
     <x-confirm-assets />
 @endsection

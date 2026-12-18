@@ -7,30 +7,35 @@
 @endsection
 
 @section('content')
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail Audit Log</h1>
             <p class="text-muted mb-0">ID: {{ $logId }}</p>
         </div>
-        <a href="{{ route('portal.audit-logs.index') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('portal.audit-logs.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>
 
     <x-readonly-notice>Audit log hanya dapat dibaca dan tidak memiliki aksi perubahan.</x-readonly-notice>
 
     <div class="card">
         <div class="card-body">
-            <dl class="row mb-0">
-                @foreach ($logData as $key => $value)
-                    <dt class="col-sm-3">{{ $key }}</dt>
-                    <dd class="col-sm-9">
-                        @if (is_scalar($value) || $value === null)
-                            {{ $value === null || $value === '' ? '-' : $value }}
-                        @else
-                            <pre class="mb-0 small">{{ json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
-                        @endif
-                    </dd>
-                @endforeach
-            </dl>
+            <x-detail-list
+                :data="$logData"
+                :labels="[
+                    'id' => 'ID',
+                    'created_at' => 'Waktu',
+                    'event' => 'Event',
+                    'actor_user_id' => 'Actor User ID',
+                    'organization_id' => 'Organisasi',
+                    'subject_type' => 'Subject Type',
+                    'subject_id' => 'Subject ID',
+                    'request_id' => 'Request ID',
+                    'reason' => 'Alasan',
+                    'changes' => 'Perubahan',
+                    'metadata' => 'Metadata',
+                ]"
+                :types="['created_at' => 'datetime']"
+            />
         </div>
     </div>
 @endsection

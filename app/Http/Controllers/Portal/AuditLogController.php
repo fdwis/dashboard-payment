@@ -19,7 +19,7 @@ class AuditLogController extends Controller
     {
         $filters = [];
 
-        foreach (['search', 'action', 'event', 'from', 'to', 'per_page', 'page'] as $key) {
+        foreach (['subject_type', 'subject_id', 'actor_user_id', 'event', 'date_from', 'date_to', 'per_page', 'page'] as $key) {
             if ($request->filled($key)) {
                 $filters[$key] = $request->query($key);
             }

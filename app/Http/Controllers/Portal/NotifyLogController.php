@@ -20,7 +20,7 @@ class NotifyLogController extends Controller
     {
         $filters = [];
 
-        foreach (['search', 'status', 'endpoint', 'from', 'to', 'per_page', 'page'] as $key) {
+        foreach (['status', 'transaction_id', 'event_id', 'endpoint', 'per_page', 'page'] as $key) {
             if ($request->filled($key)) {
                 $filters[$key] = $request->query($key);
             }

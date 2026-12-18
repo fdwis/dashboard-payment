@@ -7,34 +7,27 @@
 @endsection
 
 @section('content')
-    <div class="mb-3">
-        <h1 class="h4 mb-1">{{ $title }}</h1>
-        <p class="text-muted mb-0">Data read-only tenant-scoped. Field sensitif diredaksi sebelum ditampilkan.</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h4 mb-1">{{ $title }}</h1>
+            <p class="text-muted mb-0">Data read-only tenant-scoped. Field sensitif diredaksi sebelum ditampilkan.</p>
+        </div>
     </div>
 
     <x-readonly-notice>Data pada halaman ini hanya dapat dibaca dan tidak memiliki aksi perubahan.</x-readonly-notice>
 
     <div class="card mb-3">
         <div class="card-body">
-            <form method="GET" action="{{ route('portal.'.$resource.'.index') }}" class="row g-2 align-items-end">
-                <div class="col-md-4">
-                    <label for="search" class="form-label">Cari</label>
-                    <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-3">
-                    <label for="status" class="form-label">Status</label>
-                    <input id="status" name="status" type="text" value="{{ $filters['status'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-2">
-                    <label for="from" class="form-label">Dari Tanggal</label>
-                    <input id="from" name="from" type="date" value="{{ $filters['from'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-2">
-                    <label for="to" class="form-label">Sampai Tanggal</label>
-                    <input id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-1">
-                    <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+            <form method="GET" action="{{ route('portal.'.$resource.'.index') }}" class="row g-3 align-items-end">
+                @foreach ($filterFields as $name => $label)
+                    <div class="col-md-3">
+                        <label for="filter-{{ $name }}" class="form-label">{{ $label }}</label>
+                        <input id="filter-{{ $name }}" name="{{ $name }}" type="text" value="{{ $filters[$name] ?? '' }}" class="form-control">
+                    </div>
+                @endforeach
+                <div class="col-md-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                    <a href="{{ route('portal.'.$resource.'.index') }}" class="btn btn-outline-secondary">Reset</a>
                 </div>
             </form>
         </div>
@@ -45,21 +38,17 @@
             <x-table>
                 <x-slot:head>
                     <tr>
-                        @foreach ($columns as $label)
-                            <th scope="col">{{ $label }}</th>
+                        @foreach ($columns as $column)
+                            <th scope="col">{{ $column['label'] }}</th>
                         @endforeach
                     </tr>
                 </x-slot:head>
                 @forelse ($paginator as $item)
                     <tr>
-                        @foreach (array_keys($columns) as $key)
+                        @foreach ($columns as $key => $column)
                             @php $value = data_get($item, $key); @endphp
                             <td>
-                                @if (is_scalar($value) || $value === null)
-                                    {{ $value === null || $value === '' ? '-' : $value }}
-                                @else
-                                    {{ json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}
-                                @endif
+                                <x-ui-value :value="$value" :type="$column['type']" />
                             </td>
                         @endforeach
                     </tr>

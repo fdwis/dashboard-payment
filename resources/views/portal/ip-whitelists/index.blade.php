@@ -11,13 +11,13 @@
         $canManage = app(\App\Support\RoleMatrix::class)->allows(auth()->user(), \App\Support\RoleMatrix::PORTAL_IP_WHITELIST_MANAGE);
     @endphp
 
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">IP Whitelist</h1>
             <p class="text-muted mb-0">Daftar entri CIDR dan label organisasi.</p>
         </div>
         @if ($canManage)
-            <a href="{{ route('portal.ip-whitelists.create') }}" class="btn btn-primary btn-sm">Tambah Entri</a>
+            <a href="{{ route('portal.ip-whitelists.create') }}" class="btn btn-primary">Tambah Entri</a>
         @endif
     </div>
 
@@ -32,11 +32,7 @@
 
     <div class="card mb-3">
         <div class="card-body">
-            <form method="GET" action="{{ route('portal.ip-whitelists.index') }}" class="row g-2 align-items-end">
-                <div class="col-md-5">
-                    <label for="search" class="form-label">Cari</label>
-                    <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" class="form-control" placeholder="CIDR atau label">
-                </div>
+            <form method="GET" action="{{ route('portal.ip-whitelists.index') }}" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label for="status" class="form-label">Status</label>
                     <select id="status" name="status" class="form-select">
@@ -45,7 +41,10 @@
                         <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
                     </select>
                 </div>
-                <div class="col-md-2"><button type="submit" class="btn btn-outline-primary w-100">Filter</button></div>
+                <div class="col-md-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                    <a href="{{ route('portal.ip-whitelists.index') }}" class="btn btn-outline-secondary">Reset</a>
+                </div>
             </form>
         </div>
     </div>
@@ -58,10 +57,10 @@
                 </x-slot:head>
                 @forelse ($paginator as $item)
                     <tr>
-                        <td>{{ data_get($item, 'id', '-') }}</td>
-                        <td>{{ data_get($item, 'cidr', '-') }}</td>
-                        <td>{{ data_get($item, 'label', '-') }}</td>
-                        <td><x-badge :status="data_get($item, 'status', 'unknown')">{{ data_get($item, 'status', '-') }}</x-badge></td>
+                        <td><x-ui-value :value="data_get($item, 'id')" /></td>
+                        <td><x-ui-value :value="data_get($item, 'cidr')" /></td>
+                        <td><x-ui-value :value="data_get($item, 'label')" fallback="Belum diisi" /></td>
+                        <td><x-ui-value :value="data_get($item, 'status')" type="badge" /></td>
                         <td class="text-end">
                             <a href="{{ route('portal.ip-whitelists.show', data_get($item, 'id')) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
                         </td>

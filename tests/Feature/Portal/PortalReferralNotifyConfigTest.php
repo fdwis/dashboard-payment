@@ -17,12 +17,13 @@ test('member can read referral notify configs but cannot mutate', function () {
                 'id' => 8,
                 'referal_client_id' => 1,
                 'jenis_pembayaran_id' => 3,
+                'jenis_pembayaran' => ['id' => 3, 'nama' => 'Virtual Account'],
                 'display_name' => 'Config A',
-                'status' => 'active',
-                'child_notify_url' => 'https://child.example.test/hook',
-                'parent_notify_url' => 'https://parent.example.test/hook',
+                'is_active' => true,
+                'url_notify' => 'https://child.example.test/hook',
                 'effective_url' => 'https://child.example.test/hook',
-                'approval_status' => 'approved',
+                'effective_url_source' => 'child',
+                'url_approval_status' => 'approved',
             ]], 200);
         }
 
@@ -31,22 +32,23 @@ test('member can read referral notify configs but cannot mutate', function () {
                 'id' => 8,
                 'referal_client_id' => 1,
                 'jenis_pembayaran_id' => 3,
+                'jenis_pembayaran' => ['id' => 3, 'nama' => 'Virtual Account'],
                 'display_name' => 'Config A',
-                'status' => 'active',
+                'is_active' => true,
             ]],
             'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1],
         ], 200);
     });
     $this->actingAsPortalUser('member', 10);
 
-    $index = $this->get('/portal/referral-notify-configs?search=Config&status=active')->assertOk();
+    $index = $this->get('/portal/referral-notify-configs?jenis_pembayaran_id=3&is_active=1')->assertOk();
     $index->assertSee('Config A');
+    $index->assertSee('Virtual Account');
     $index->assertDontSee(route('portal.referral-notify-configs.create'));
 
     $detail = $this->get('/portal/referral-notify-configs/8')->assertOk();
     $detail->assertSee('https://child.example.test/hook');
-    $detail->assertSee('https://parent.example.test/hook');
-    $detail->assertSee('URL Induk (Fallback)');
+    $detail->assertSee('URL Efektif');
     $detail->assertDontSee(route('portal.referral-notify-configs.update', 8));
     $detail->assertDontSee(route('portal.referral-notify-configs.destroy', 8));
     $detail->assertDontSee(route('portal.referral-notify-configs.restore', 8));
@@ -68,7 +70,7 @@ test('member can read referral notify configs but cannot mutate', function () {
     $this->delete('/portal/referral-clients/1/notify-url')->assertForbidden();
 
     expect(collect($recorded)->every(fn (ClientRequest $request): bool => $request->method() === 'GET'))->toBeTrue();
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/referral-notify-configs?search=Config&status=active');
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/referral-notify-configs?jenis_pembayaran_id=3&is_active=1');
 });
 
 test('owner and admin manage referral notify configs urls and parent url', function () {
@@ -81,12 +83,13 @@ test('owner and admin manage referral notify configs urls and parent url', funct
                 'id' => 8,
                 'referal_client_id' => 1,
                 'jenis_pembayaran_id' => 3,
+                'jenis_pembayaran' => ['id' => 3, 'nama' => 'Virtual Account'],
                 'display_name' => '<b>Config A</b>',
-                'status' => 'active',
-                'child_notify_url' => 'https://child.example.test/hook',
-                'parent_notify_url' => 'https://parent.example.test/hook',
+                'is_active' => true,
+                'url_notify' => 'https://child.example.test/hook',
                 'effective_url' => 'https://child.example.test/hook',
-                'approval_status' => 'approved',
+                'effective_url_source' => 'parent',
+                'url_approval_status' => 'approved',
             ]], 200);
         }
 
@@ -112,7 +115,6 @@ test('owner and admin manage referral notify configs urls and parent url', funct
     $detail->assertSee('&lt;b&gt;Config A&lt;/b&gt;', false);
     $detail->assertDontSee('<b>Config A</b>', false);
     $detail->assertSee('https://child.example.test/hook');
-    $detail->assertSee('https://parent.example.test/hook');
     $detail->assertSee('URL Induk (Fallback)');
     $detail->assertSee('fallback', false);
     $detail->assertSee(route('portal.referral-notify-configs.update', 8));

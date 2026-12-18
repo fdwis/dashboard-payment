@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail OAuth Client — '.config('app.name'))
+@section('title', 'Detail OAuth Client - '.config('app.name'))
 
 @section('navigation')
     @include('admin.partials.navigation')
@@ -8,15 +8,16 @@
 
 @section('content')
     @php
-        $status = data_get($clientData, 'status', 'unknown');
+        $status = \App\Support\UiValue::oauthStatus($clientData);
         $isRevoked = in_array($status, ['revoked', 'inactive'], true);
+        $clientIdentifier = data_get($clientData, 'id', data_get($clientData, 'client_id', $clientId));
     @endphp
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail OAuth Client</h1>
             <p class="text-muted mb-0">ID: {{ $clientId }}</p>
         </div>
-        <a href="{{ route('admin.oauth-clients.index') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('admin.oauth-clients.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>
 
     @if ($revealedSecret)
@@ -26,10 +27,12 @@
     <div class="card mb-3">
         <div class="card-body">
             <dl class="row mb-0">
-                <dt class="col-sm-3">Client ID</dt><dd class="col-sm-9">{{ data_get($clientData, 'client_id', $clientId) }}</dd>
-                <dt class="col-sm-3">Nama</dt><dd class="col-sm-9">{{ data_get($clientData, 'name', '—') }}</dd>
-                <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><x-badge :status="$status">{{ $status }}</x-badge></dd>
-                <dt class="col-sm-3">Grant Type</dt><dd class="col-sm-9">{{ data_get($clientData, 'grant_type', 'client_credentials') }}</dd>
+                <dt class="col-sm-3">Client ID</dt><dd class="col-sm-9"><x-ui-value :value="$clientIdentifier" /></dd>
+                <dt class="col-sm-3">Nama</dt><dd class="col-sm-9"><x-ui-value :value="data_get($clientData, 'name')" /></dd>
+                <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><x-ui-value :value="$status" type="badge" /></dd>
+                <dt class="col-sm-3">Grant Type</dt><dd class="col-sm-9"><x-ui-value :value="\App\Support\UiValue::grantTypes($clientData)" /></dd>
+                <dt class="col-sm-3">Dibuat</dt><dd class="col-sm-9"><x-ui-value :value="data_get($clientData, 'created_at')" type="datetime" /></dd>
+                <dt class="col-sm-3">Diperbarui</dt><dd class="col-sm-9"><x-ui-value :value="data_get($clientData, 'updated_at')" type="datetime" /></dd>
             </dl>
         </div>
     </div>
@@ -44,10 +47,11 @@
                     <div class="mb-3">
                         <label for="name" class="form-label">Nama Client</label>
                         <input id="name" name="name" type="text" value="{{ old('name', data_get($clientData, 'name')) }}" required maxlength="255"
-                               class="form-control @error('name') is-invalid @enderror">
+                               class="form-control @error('name') is-invalid @enderror"
+                               @error('name') aria-describedby="name-error" @enderror>
                         <x-form-error name="name" />
                     </div>
-                    <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan…">Simpan</button>
+                    <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan...">Simpan</button>
                 </form>
             </div>
         </div>
@@ -77,8 +81,9 @@
         </div>
     @else
         <x-alert variant="warning" :dismissible="false">
-            OAuth client berstatus {{ $status }} sehingga tidak dapat diedit, diregenerasi, atau di-revoke ulang.
+            OAuth client berstatus {{ \App\Support\UiValue::statusLabel($status) }} sehingga tidak dapat diedit, diregenerasi, atau di-revoke ulang.
         </x-alert>
     @endif
+
     <x-confirm-assets />
 @endsection

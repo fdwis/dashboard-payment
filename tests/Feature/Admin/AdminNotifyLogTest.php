@@ -24,6 +24,8 @@ test('notify log list and detail redact sensitive payload', function () {
         return Http::response([
             'data' => [[
                 'id' => 1,
+                'transaction_id' => 'REF-1',
+                'event_id' => 'evt-1',
                 'status' => 'failed',
                 'endpoint' => 'https://hook.example.test',
                 'attempts' => 2,
@@ -35,7 +37,8 @@ test('notify log list and detail redact sensitive payload', function () {
     $this->actingAsFullAdmin('staff');
 
     $index = $this->get('/admin/notify-logs?status=failed&endpoint=hook')->assertOk();
-    $index->assertSee('https://hook.example.test');
+    $index->assertSee('REF-1');
+    $index->assertSee('evt-1');
     $index->assertDontSee('very-secret-value');
     $index->assertDontSee('hidden-secret');
     $index->assertDontSee('token-secret');

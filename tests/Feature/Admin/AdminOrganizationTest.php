@@ -36,7 +36,7 @@ test('organization list sends filters and renders paginated data', function () {
     $response = $this->get('/admin/organizations?search=Org&status=active')->assertOk();
     $response->assertSee('Org A');
     $response->assertSee('123456');
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/organizations?search=Org&status=active');
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/organizations');
     expect($recorded[0]->method())->toBe('GET');
 });
 

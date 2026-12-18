@@ -31,6 +31,8 @@ test('all roles can read notify logs with filters and redacted payload', functio
         return Http::response([
             'data' => [[
                 'id' => 1,
+                'transaction_id' => 'REF-1',
+                'event_id' => 'evt-1',
                 'status' => 'failed',
                 'endpoint' => 'https://hook.example.test',
                 'attempts' => 2,
@@ -43,8 +45,9 @@ test('all roles can read notify logs with filters and redacted payload', functio
     foreach (['owner', 'admin', 'member'] as $role) {
         $this->actingAsPortalUser($role, 10);
 
-        $index = $this->get('/portal/notify-logs?search=1&status=failed&endpoint=hook&from=2026-01-01&to=2026-01-31')->assertOk();
-        $index->assertSee('https://hook.example.test');
+        $index = $this->get('/portal/notify-logs?status=failed&transaction_id=REF-1&event_id=evt-1&endpoint=hook')->assertOk();
+        $index->assertSee('REF-1');
+        $index->assertSee('evt-1');
         $index->assertDontSee('very-secret-value');
         $index->assertDontSee('hidden-secret');
 
@@ -68,7 +71,7 @@ test('all roles can read notify logs with filters and redacted payload', functio
     }
 
     expect($recorded)->toHaveCount(6);
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/notify-logs?search=1&status=failed&endpoint=hook&from=2026-01-01&to=2026-01-31');
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/notify-logs?status=failed&transaction_id=REF-1&event_id=evt-1&endpoint=hook');
     expect(collect($recorded)->every(fn (ClientRequest $request): bool => $request->method() === 'GET'
         && str_starts_with($request->url(), 'http://gateway.test/api/portal/notify-logs')))->toBeTrue();
 });

@@ -24,7 +24,7 @@ class OAuthClientController extends Controller
     {
         $filters = [];
 
-        foreach (['search', 'status'] as $key) {
+        foreach (['revoked', 'per_page', 'page'] as $key) {
             if ($request->filled($key)) {
                 $filters[$key] = $request->query($key);
             }

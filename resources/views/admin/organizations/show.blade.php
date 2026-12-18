@@ -13,14 +13,14 @@
         $isInactive = in_array($status, ['inactive', 'revoked'], true);
     @endphp
 
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail Organisasi</h1>
             <p class="text-muted mb-0">ID: {{ $organizationId }}</p>
         </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('admin.organizations.users.index', $organizationId) }}" class="btn btn-outline-primary btn-sm">User Eksternal</a>
-            <a href="{{ route('admin.organizations.index') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.organizations.users.index', $organizationId) }}" class="btn btn-outline-primary">User Eksternal</a>
+            <a href="{{ route('admin.organizations.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
         </div>
     </div>
 
@@ -33,20 +33,20 @@
             <h2 class="h5 mb-3">Ringkasan</h2>
             <dl class="row mb-0">
                 <dt class="col-sm-3">Nama</dt>
-                <dd class="col-sm-9">{{ data_get($organizationData, 'name', '—') }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="data_get($organizationData, 'name')" /></dd>
                 <dt class="col-sm-3">Kode Referal</dt>
                 <dd class="col-sm-9">
-                    {{ data_get($organizationData, 'code_referal', '—') }}
+                    <x-ui-value :value="data_get($organizationData, 'code_referal')" />
                     @if ($isLocked)
                         <x-badge status="warning" class="ms-1">Terkunci</x-badge>
                     @endif
                 </dd>
                 <dt class="col-sm-3">Status</dt>
-                <dd class="col-sm-9"><x-badge :status="$status">{{ $status }}</x-badge></dd>
+                <dd class="col-sm-9"><x-ui-value :value="$status" type="badge" /></dd>
                 <dt class="col-sm-3">OAuth Client</dt>
-                <dd class="col-sm-9">{{ data_get($organizationData, 'oauth_client.client_id', data_get($organizationData, 'client_id', '—')) }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="data_get($organizationData, 'oauth_client_id', data_get($organizationData, 'oauth_client.client_id', data_get($organizationData, 'client_id')))" /></dd>
                 <dt class="col-sm-3">Referral Parent</dt>
-                <dd class="col-sm-9">{{ data_get($organizationData, 'referral_client_id', data_get($organizationData, 'referal_client_id', '—')) }}</dd>
+                <dd class="col-sm-9"><x-ui-value :value="data_get($organizationData, 'referral_client_id', data_get($organizationData, 'referal_client_id'))" /></dd>
             </dl>
         </div>
     </div>

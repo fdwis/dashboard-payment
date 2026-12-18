@@ -77,10 +77,11 @@ test('sensitive portal forms render confirmation metadata and members do not see
                 'referal_client_id' => 1,
                 'jenis_pembayaran_id' => 3,
                 'display_name' => 'Config A',
-                'status' => 'active',
-                'child_notify_url' => 'https://child.example.test/hook',
-                'parent_notify_url' => 'https://parent.example.test/hook',
+                'is_active' => true,
+                'url_notify' => 'https://child.example.test/hook',
                 'effective_url' => 'https://child.example.test/hook',
+                'effective_url_source' => 'parent',
+                'url_approval_status' => 'approved',
             ]], 200);
         }
 

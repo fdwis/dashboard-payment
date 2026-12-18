@@ -22,14 +22,12 @@ class OrganizationController extends Controller
 
     public function index(Request $request): View
     {
-        $filters = $this->filters($request, ['search', 'status']);
-        $responsePayload = $this->organizations->paginate($request->user(), $filters);
+        $responsePayload = $this->organizations->paginate($request->user());
         $paginator = $this->payload->paginator($responsePayload, $request);
         $revealedSecret = $this->secrets->consume();
 
         return view('admin.organizations.index', [
             'paginator' => $paginator,
-            'filters' => $filters,
             'revealedSecret' => $revealedSecret,
         ]);
     }
@@ -96,22 +94,5 @@ class OrganizationController extends Controller
         return redirect()
             ->route('admin.organizations.index')
             ->with('status', 'Organisasi dan OAuth client berhasil dinonaktifkan.');
-    }
-
-    /**
-     * @param  list<string>  $allowed
-     * @return array<string, mixed>
-     */
-    private function filters(Request $request, array $allowed): array
-    {
-        $filters = [];
-
-        foreach ($allowed as $key) {
-            if ($request->filled($key)) {
-                $filters[$key] = $request->query($key);
-            }
-        }
-
-        return $filters;
     }
 }

@@ -16,14 +16,20 @@ test('portal transaction data resources forward filters and redact sensitive fie
         return Http::response([
             'data' => [[
                 'id' => 10,
-                'kode_tagihan' => 'REF-10',
-                'nama' => '<b>Budi</b>',
-                'reference' => 'REF-10',
-                'bank' => 'BCA',
+                'bill_code' => 'REF-10',
+                'customer_name' => '<b>Budi</b>',
+                'va_no' => '8800123456',
+                'payment_method' => 'VA',
+                'channel' => 'BCA',
+                'type' => 'payment',
+                'bank_reference' => 'BANK-10',
+                'direction' => 'out',
+                'operation' => 'create',
                 'endpoint' => 'https://bank.example.test',
                 'status' => 'paid',
                 'amount' => '150000',
                 'total_amount' => '150000',
+                'paid_at' => '2026-12-18 10:00:00',
                 'secret' => 'should-not-display',
                 'token' => 'token-secret',
                 'created_at' => '2026-12-18 10:00:00',
@@ -33,21 +39,23 @@ test('portal transaction data resources forward filters and redact sensitive fie
     });
     $this->actingAsPortalUser('owner', 10);
 
-    $tagihans = $this->get('/portal/tagihans?search=REF&status=paid&from=2026-01-01&to=2026-01-31&per_page=10&sort=id&direction=desc&organization_id=999')
+    $tagihans = $this->get('/portal/tagihans?bill_code=REF&status=paid&cust_id=CUST-1&per_page=10&sort=id&direction=desc&organization_id=999')
         ->assertOk();
     $tagihans->assertSee('Data Tagihan');
     $tagihans->assertSee('REF-10');
+    $tagihans->assertSee('Rp 150.000');
     $tagihans->assertSee('&lt;b&gt;Budi&lt;/b&gt;', false);
     $tagihans->assertDontSee('<b>Budi</b>', false);
     $tagihans->assertDontSee('should-not-display');
     $tagihans->assertDontSee('token-secret');
+    $tagihans->assertDontSee('Tidak tersedia');
 
     $this->get('/portal/pembayarans')->assertOk()->assertSee('Data Pembayaran');
     $this->get('/portal/transactions')->assertOk()->assertSee('Data Transaksi');
     $this->get('/portal/logs')->assertOk()->assertSee('Log Bank');
 
     expect(collect($recorded)->map(fn (ClientRequest $request): string => $request->url())->all())->toBe([
-        'http://gateway.test/api/portal/tagihans?search=REF&status=paid&from=2026-01-01&to=2026-01-31&per_page=10&sort=id&direction=desc',
+        'http://gateway.test/api/portal/tagihans?bill_code=REF&cust_id=CUST-1&status=paid&per_page=10',
         'http://gateway.test/api/portal/pembayarans',
         'http://gateway.test/api/portal/transactions',
         'http://gateway.test/api/portal/logs',

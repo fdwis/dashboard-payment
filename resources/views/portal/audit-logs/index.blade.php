@@ -7,38 +7,41 @@
 @endsection
 
 @section('content')
-    <div class="mb-3">
-        <h1 class="h4 mb-1">Audit Logs</h1>
-        <p class="text-muted mb-0">Audit log tenant read-only. Metadata rahasia tidak ditampilkan.</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h4 mb-1">Audit Logs</h1>
+            <p class="text-muted mb-0">Audit log tenant read-only. Metadata rahasia tidak ditampilkan.</p>
+        </div>
     </div>
 
     <x-readonly-notice>Audit log hanya dapat dibaca dan tidak memiliki aksi perubahan.</x-readonly-notice>
 
     <div class="card mb-3">
         <div class="card-body">
-            <form method="GET" action="{{ route('portal.audit-logs.index') }}" class="row g-2 align-items-end">
-                <div class="col-md-3">
-                    <label for="search" class="form-label">Cari</label>
-                    <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" class="form-control">
+            <form method="GET" action="{{ route('portal.audit-logs.index') }}" class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label for="subject_type" class="form-label">Subject Type</label>
+                    <input id="subject_type" name="subject_type" type="text" value="{{ $filters['subject_type'] ?? '' }}" class="form-control">
                 </div>
-                <div class="col-md-3">
-                    <label for="action" class="form-label">Action / Event</label>
-                    <input id="action" name="action" type="text" value="{{ $filters['action'] ?? '' }}" class="form-control">
+                <div class="col-md-2">
+                    <label for="subject_id" class="form-label">Subject ID</label>
+                    <input id="subject_id" name="subject_id" type="text" value="{{ $filters['subject_id'] ?? '' }}" class="form-control">
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label for="event" class="form-label">Event</label>
                     <input id="event" name="event" type="text" value="{{ $filters['event'] ?? '' }}" class="form-control">
                 </div>
-                <div class="col-md-1">
-                    <label for="from" class="form-label">Dari</label>
-                    <input id="from" name="from" type="date" value="{{ $filters['from'] ?? '' }}" class="form-control">
+                <div class="col-md-2">
+                    <label for="date_from" class="form-label">Dari</label>
+                    <input id="date_from" name="date_from" type="date" value="{{ $filters['date_from'] ?? '' }}" class="form-control">
                 </div>
-                <div class="col-md-1">
-                    <label for="to" class="form-label">Sampai</label>
-                    <input id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}" class="form-control">
+                <div class="col-md-2">
+                    <label for="date_to" class="form-label">Sampai</label>
+                    <input id="date_to" name="date_to" type="date" value="{{ $filters['date_to'] ?? '' }}" class="form-control">
                 </div>
-                <div class="col-md-1">
-                    <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+                <div class="col-md-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                    <a href="{{ route('portal.audit-logs.index') }}" class="btn btn-outline-secondary">Reset</a>
                 </div>
             </form>
         </div>
@@ -48,16 +51,16 @@
         <div class="card-body p-0">
             <x-table>
                 <x-slot:head>
-                    <tr><th>ID</th><th>Waktu</th><th>Event / Action</th><th>Actor</th><th>Organisasi</th><th>Request ID</th><th class="text-end">Aksi</th></tr>
+                    <tr><th>ID</th><th>Waktu</th><th>Event</th><th>Actor</th><th>Organisasi</th><th>Request ID</th><th class="text-end">Aksi</th></tr>
                 </x-slot:head>
                 @forelse ($paginator as $item)
                     <tr>
-                        <td>{{ data_get($item, 'id', '-') }}</td>
-                        <td>{{ data_get($item, 'created_at', data_get($item, 'timestamp', '-')) }}</td>
-                        <td>{{ data_get($item, 'event', data_get($item, 'action', '-')) }}</td>
-                        <td>{{ data_get($item, 'actor_user_id', data_get($item, 'user_id', '-')) }}</td>
-                        <td>{{ data_get($item, 'organization_id', '-') }}</td>
-                        <td>{{ data_get($item, 'request_id', '-') }}</td>
+                        <td><x-ui-value :value="data_get($item, 'id')" /></td>
+                        <td><x-ui-value :value="data_get($item, 'created_at', data_get($item, 'timestamp'))" type="datetime" /></td>
+                        <td><x-ui-value :value="data_get($item, 'event', data_get($item, 'action'))" /></td>
+                        <td><x-ui-value :value="data_get($item, 'actor_user_id', data_get($item, 'user_id'))" /></td>
+                        <td><x-ui-value :value="data_get($item, 'organization_id')" /></td>
+                        <td><x-ui-value :value="data_get($item, 'request_id')" /></td>
                         <td class="text-end">
                             <a href="{{ route('portal.audit-logs.show', data_get($item, 'id')) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
                         </td>

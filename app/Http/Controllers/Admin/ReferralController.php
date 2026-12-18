@@ -20,20 +20,11 @@ class ReferralController extends Controller
 
     public function index(Request $request): View
     {
-        $filters = [];
-
-        foreach (['search', 'client_id', 'status'] as $key) {
-            if ($request->filled($key)) {
-                $filters[$key] = $request->query($key);
-            }
-        }
-
-        $responsePayload = $this->referrals->paginate($request->user(), $filters);
+        $responsePayload = $this->referrals->paginate($request->user());
         $paginator = $this->payload->paginator($responsePayload, $request);
 
         return view('admin.referral-clients.index', [
             'paginator' => $paginator,
-            'filters' => $filters,
         ]);
     }
 
