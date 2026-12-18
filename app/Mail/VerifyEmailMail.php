@@ -32,6 +32,7 @@ class VerifyEmailMail extends Mailable implements ShouldQueue
     {
         return new Content(
             view: 'emails.verify-email',
+            text: 'emails.verify-email-text',
         );
     }
 }

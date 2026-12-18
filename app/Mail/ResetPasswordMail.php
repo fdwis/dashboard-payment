@@ -32,6 +32,7 @@ class ResetPasswordMail extends Mailable implements ShouldQueue
     {
         return new Content(
             view: 'emails.reset-password',
+            text: 'emails.reset-password-text',
         );
     }
 }

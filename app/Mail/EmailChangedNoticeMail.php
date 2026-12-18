@@ -32,6 +32,7 @@ class EmailChangedNoticeMail extends Mailable implements ShouldQueue
     {
         return new Content(
             view: 'emails.email-changed-notice',
+            text: 'emails.email-changed-notice-text',
         );
     }
 }

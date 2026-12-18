@@ -32,6 +32,7 @@ class MfaCodeMail extends Mailable implements ShouldQueue
     {
         return new Content(
             view: 'emails.mfa-code',
+            text: 'emails.mfa-code-text',
         );
     }
 }
