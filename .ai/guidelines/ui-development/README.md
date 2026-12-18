@@ -2,21 +2,36 @@
 
 ## Tujuan dan cakupan
 
-Able Pro Bootstrap 5 adalah design system utama untuk halaman dan komponen UI berbasis Laravel Blade. Pedoman ini berlaku untuk UI baru maupun perubahan UI yang sudah ada dan harus dibaca bersama `.agents/1-PRD.md`, `.agents/2-TECH-SPEC.md`, task terkait, serta `AGENTS.md`.
+Able Pro Bootstrap 5 adalah design system utama untuk halaman dan komponen UI berbasis Laravel Blade. Pedoman ini berlaku untuk UI baru maupun perubahan UI yang sudah ada dan dibaca bersama `.agents/1-PRD.md`, `.agents/2-TECH-SPEC.md`, task terkait, serta `AGENTS.md`.
+
+Pedoman ini disusun agar dapat digunakan lintas proyek:
+
+- **Aturan inti (wajib):** layout global, asset lokal, komponen Able Pro, aksesibilitas, keamanan, dan larangan UI mati/demo-only.
+- **Modul kondisional (opt-in):** fitur hanya diterapkan bila proyek benar-benar memilikinya, misalnya pusat notifikasi, workflow perubahan/upload, SweetAlert2, atau Choices.js.
+- **Contoh proyek:** bagian yang menyebut Dashboard Payment adalah catatan referensi/decision register, bukan kewajiban untuk proyek lain.
+
+Urutan prioritas bila terjadi konflik: keamanan/korektness data → aksesibilitas → penyelesaian tugas pengguna → maintainability → konsistensi visual → estetika.
 
 Referensi theme yang dipakai pedoman ini:
 
 - [`template/able-pro/`](template/able-pro/) dan [`template/assets/`](template/assets/) — salinan lengkap demo serta asset referensi Able Pro.
-- [`template/assets/css/`](template/assets/css/), [`template/assets/fonts/`](template/assets/fonts/), [`template/assets/images/`](template/assets/images/), dan [`template/assets/js/`](template/assets/js/) — asset runtime Able Pro yang akan diintegrasikan pada path [`../../../public/assets/`](../../../public/assets/); gunakan path ini melalui helper `asset()` pada view.
-- [`template/dashboard.blade.php`](template/dashboard.blade.php) dan [`template/app.blade.php`](template/app.blade.php) — contoh integrasi Blade dari sumber Able Pro, bukan layout yang boleh digunakan untuk mengganti shell.
+- [`template/assets/css/`](template/assets/css/), [`template/assets/fonts/`](template/assets/fonts/), [`template/assets/images/`](template/assets/images/), dan [`template/assets/js/`](template/assets/js/) — sumber asset runtime yang dapat disalin ke `public/assets/`; jangan merujuk path template dari halaman runtime.
+- [`template/dashboard.blade.php`](template/dashboard.blade.php) dan [`template/app.blade.php`](template/app.blade.php) — contoh integrasi Blade; `app.blade.php` adalah referensi struktur shell (sidebar/header/footer/settings), bukan untuk disalin utuh.
 
-> Contoh tersalin hanya untuk referensi pengembangan. Jangan menggunakannya sebagai halaman runtime atau menyalin menu, tautan, profil, data, maupun konten demo ke. Asset runtime harus tetap memakai file lokal aplikasi melalui helper `asset()`.
+> Contoh tersalin hanya untuk referensi pengembangan. Jangan menjadikannya halaman runtime atau menyalin menu, tautan, profil, data, maupun konten demo. Asset runtime harus memakai file lokal aplikasi melalui helper `asset()`.
 
 ## Prinsip wajib
 
+### 0. Tidak ada UI mati atau demo-only
+
+- Hanya render kontrol, menu, tombol, filter, dan tautan yang memiliki route, data, dan dukungan backend nyata.
+- Jangan menambahkan fitur yang tidak digunakan proyek hanya karena ada di demo Able Pro, misalnya social login, registrasi, remember me, pusat notifikasi, pencarian global, multi-bahasa, atau widget demo.
+- Jangan menampilkan tautan yang akan langsung ditolak, redirect, atau error.
+- Fitur yang tidak dipakai dicatat di Decision Register proyek agar keputusan tidak berulang.
+
 ### 1. Gunakan layout global
 
-Semua halaman admin Blade harus mewarisi `resources/views/layouts/app.blade.php` melalui `@extends('layouts.app')` dan mengisi section layout yang tersedia, terutama `content`:
+Semua halaman terautentikasi (admin, portal, atau area lain) harus mewarisi `resources/views/layouts/app.blade.php` melalui `@extends('layouts.app')` dan mengisi section yang tersedia, terutama `content`:
 
 ```blade
 @extends('layouts.app')
@@ -28,19 +43,37 @@ Semua halaman admin Blade harus mewarisi `resources/views/layouts/app.blade.php`
 @endsection
 ```
 
-Pertahankan shell Able Pro yang telah digunakan aplikasi, termasuk navigasi, header, footer, dan pemuatan asset.
+Pertahankan shell Able Pro yang telah digunakan aplikasi, termasuk sidebar, header, footer, navigasi berbasis capability, dan pemuatan asset. Halaman autentikasi menggunakan `layouts.auth`, bukan `layouts.app`.
 
-### 2. Jangan membuat layout admin duplikat
+### 2. Jangan membuat layout duplikat
 
 Jangan membuat layout alternatif atau menduplikasi shell global seperti sidebar, header/navbar, footer, theme customizer, atau kerangka styling. Variasi kecil dibuat sebagai section, component, atau partial yang tetap digunakan dari layout utama. Jangan mengganti layout global tanpa persetujuan eksplisit.
 
 ### 3. Cari dan gunakan komponen Able Pro
 
-Sebelum membuat markup atau styling baru, periksa demo yang tersedia di `template/able-pro/`, asset referensi `template/assets/`, asset runtime aplikasi, komponen Blade yang sudah ada, dan halaman sejenis dalam `resources/views/`. Prioritaskan card/widget, button/badge, form dan validation state, table/pagination, modal/dropdown/offcanvas/alert, breadcrumb/page header, tab/accordion/list/timeline, icon, serta grid Bootstrap dan utility Able Pro.
+Sebelum membuat markup atau styling baru, periksa demo di `template/able-pro/`, asset referensi `template/assets/`, asset runtime aplikasi, komponen Blade yang sudah ada, dan halaman sejenis di `resources/views/`. Prioritaskan card/widget, button/badge, form dan validation state, table/pagination, modal/dropdown/offcanvas/alert, breadcrumb/page header, tab/accordion/list/timeline, icon, serta grid Bootstrap dan utility Able Pro.
 
-### 4. Navigasi kembali pada halaman form/create
+### 4. App shell dan navigasi
 
-- Halaman form create/edit yang memiliki halaman daftar induk menampilkan tombol kembali di header kanan atas, sejajar dengan judul halaman, menggunakan pola container Able Pro/Bootstrap 5:
+- Shell aplikasi memakai struktur Able Pro: body dengan atribut `data-pc-*`, `.pc-sidebar`, `.pc-header`, `.pc-container > .pc-content`, `.pc-footer`, dan panel settings global.
+- Navigasi utama berada di sidebar; header hanya memuat aksi nyata yang dimiliki aplikasi (profil, keamanan akun, logout, settings). Jangan menampilkan search/language/notifikasi palsu.
+- Menu mengikuti permission/capability dari backend, memakai named route, active state, dan `aria-current`; menu bukan kontrol keamanan.
+- Sediakan skip-link, area `<main id="main-content">`, tombol sidebar mobile yang dapat diakses keyboard, dan perilaku responsive tanpa overflow.
+- Logout menggunakan form `POST` + `@csrf`.
+
+### 5. Layout autentikasi (auth v-1)
+
+- Halaman auth memakai `resources/views/layouts/auth.blade.php` dengan pola `.auth-main > .auth-wrapper.v1 > .auth-form > .card`.
+- Referensi demo v-1: `login-v1.html`, `forgot-password-v1.html`, `code-verification-v1.html`, `reset-password-v1.html`.
+- Hanya tampilkan metode dan field yang didukung backend. Jangan menyalin social login, registrasi, atau remember me bila route/backend tidak ada.
+- Pertahankan label, `autocomplete`, pesan error validasi, pesan rate limit, CSRF, method spoofing, dan tombol loading.
+- Reset password tetap menyertakan email bila backend membutuhkannya, meskipun demo hanya menampilkan password.
+- Verifikasi kode/OTP boleh memakai tampilan kotak-kotak kode, tetapi field `code` yang dikirim harus tetap kompatibel dengan backend. Sediakan fallback tanpa JavaScript, dukungan paste, backspace, navigasi panah, dan `autocomplete="one-time-code"`.
+- Jangan memuat pre-loader yang membuat form tidak dapat digunakan bila JavaScript gagal.
+
+### 6. Navigasi kembali pada halaman form create/edit
+
+- Halaman form create/edit yang memiliki halaman daftar induk menampilkan tombol kembali di header kanan atas, sejajar dengan judul, memakai container `flex-wrap`/`gap` Able Pro/Bootstrap 5:
 
     ```blade
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -55,129 +88,130 @@ Sebelum membuat markup atau styling baru, periksa demo yang tersedia di `templat
     </div>
     ```
 
-- Tombol kembali mengarah ke route daftar induk melalui helper `route()`, bukan `back()` atau JavaScript history. Untuk form riwayat pegawai, gunakan `route('pegawai.riwayat.index', [$pegawai, $type])`.
-- Label menggunakan teks yang jelas, misalnya **“Kembali ke daftar”**. Jangan memakai label “Batal” untuk navigasi karena dapat tertukar dengan aksi berisiko seperti **“Batalkan koreksi”**.
-- Tombol kembali di header adalah navigasi halaman, bukan aksi workflow. Jangan menduplikasi tombol yang sama di panel aksi workflow di bagian bawah halaman. Panel `#riwayat-actions` tetap khusus untuk aksi workflow dan status terkait.
-- Jika form memiliki perubahan field yang belum disimpan, tombol kembali wajib membawa atribut konfirmasi yang sama dengan form:
-  `data-unsaved-source="riwayat-form" data-unsaved-confirm data-unsaved-message="..."`.
-  Tanpa JavaScript, link tetap berfungsi sebagai navigasi biasa dan halaman tetap menampilkan instruksi statis bahwa perubahan field harus disimpan terlebih dahulu.
-- Tombol harus berupa elemen `<a>`, memiliki teks yang dapat dibaca screen reader, dapat diakses keyboard, tetap terlihat rapi pada mobile dengan `flex-wrap`/`gap`, dan tidak memerlukan CSS inline atau dependency baru.
+- Tombol kembali mengarah ke route daftar induk melalui helper `route()`, bukan `back()` atau JavaScript history.
+- Label menggunakan teks jelas, misalnya **“Kembali ke daftar”**. Jangan memakai “Batal” untuk navigasi karena dapat tertukar dengan aksi berisiko.
+- Tombol kembali adalah navigasi halaman, bukan aksi workflow; jangan menduplikasinya di panel aksi bawah.
+- Jika form memiliki perubahan field belum disimpan, tombol kembali membawa atribut yang sama dengan form: `data-unsaved-source`, `data-unsaved-confirm`, `data-unsaved-message` (opsional: `data-unsaved-title`, `data-unsaved-confirm-label`, `data-unsaved-cancel-label`). Tanpa JavaScript, link tetap berfungsi dan halaman menampilkan instruksi statis bahwa perubahan harus disimpan.
+- Tombol berupa `<a>`, memiliki teks yang dapat dibaca screen reader, dapat diakses keyboard, dan rapi di mobile.
 
-### 5. Konfirmasi tindakan dengan SweetAlert2
+### 7. Konfirmasi tindakan dengan SweetAlert2
 
-- Gunakan SweetAlert2 yang sudah tersedia di `public/assets/js/plugins/sweetalert2.all.min.js`; jangan menambah dependency baru, CDN, atau menyalin script demo secara utuh.
-- Konfirmasi interaktif dipakai untuk tindakan destruktif, irreversibel, pembatalan berisiko, atau meninggalkan form dengan perubahan belum disimpan.
+- SweetAlert2 adalah enhancement untuk tindakan destruktif, irreversibel, pembatalan berisiko, atau meninggalkan form dengan perubahan belum disimpan.
 - Jangan memakai SweetAlert untuk notifikasi sukses, error validasi field, atau informasi rutin; gunakan komponen alert/toast aplikasi.
-- Jangan menulis `onsubmit="return confirm(...)"` atau `window.confirm(...)` pada kode baru. Gunakan kontrak atribut `data-confirm-*` dan helper `Swal2.confirm()`.
-- Kontrak atribut pada form/link:
+- Jangan menulis `onsubmit="return confirm(...)"` atau `window.confirm(...)` inline di kode bisnis/view. Gunakan kontrak atribut `data-confirm-*` dan helper terpusat.
+- Sediakan asset lokal `public/assets/js/plugins/sweetalert2.all.min.js` (salin dari template bila proyek belum memilikinya). Muat hanya halaman yang memakai konfirmasi via `@pushOnce`; jangan memuat di semua halaman tanpa kebutuhan dan jangan memakai CDN.
+- Kontrak atribut form/link:
     - `data-confirm-title` — judul dialog.
     - `data-confirm-message` — pesan utama.
-    - `data-confirm-confirm-label` — label tombol konfirmasi, misalnya “Hapus draft” atau “Batalkan koreksi”.
+    - `data-confirm-confirm-label` — label tombol konfirmasi.
     - `data-confirm-cancel-label` — default “Batal”.
-    - `data-confirm-variant` — `danger`, `warning`, atau `primary`; menentukan ikon dan class tombol (`btn-danger` / `btn-primary`).
-    - Atribut `data-unsaved-source`, `data-unsaved-confirm`, dan `data-unsaved-message` tetap dipakai untuk form dengan perubahan belum disimpan; atribut `data-unsaved-title`, `data-unsaved-confirm-label`, dan `data-unsaved-cancel-label` dapat dipakai untuk menyesuaikan dialog perubahan belum disimpan.
-- Tampilan dialog mengikuti Able Pro/Bootstrap 5: `buttonsStyling: false`, tombol memakai `btn`, `reverseButtons: true`, ikon `warning` untuk tindakan destruktif, dan `focusCancel: true` pada konfirmasi berisiko.
-- Konten pengguna dirender sebagai teks, bukan `html`, kecuali konten statis yang sudah tepercaya. Jangan memasukkan pesan dari request pengguna sebagai HTML.
-- Dialog konfirmasi tidak boleh auto-close. Perubahan state dan pengiriman form hanya terjadi setelah pengguna menekan tombol konfirmasi; tombol batal, Escape, dan penutupan dialog dianggap membatalkan.
-- Kembalikan fokus ke elemen pemicu setelah dialog ditutup. Pastikan label tombol dapat dibaca screen reader dan dialog dapat dioperasikan dengan keyboard.
-- Hormati `prefers-reduced-motion`: matikan animasi popup/transisi saat preferensi tersebut aktif.
-- Progressive enhancement: tanpa JavaScript, form/link tetap berjalan normal tanpa konfirmasi; validasi, CSRF, method spoofing, otorisasi, dan pemeriksaan server tetap menjadi kontrol utama. Sediakan fallback `window.confirm` bila SweetAlert2 gagal dimuat.
-- SweetAlert2 hanya dimuat pada halaman yang memakai konfirmasi, melalui komponen/partial script reusable yang memakai `@pushOnce`, bukan ditambahkan ke semua halaman tanpa kebutuhan.
-- Setelah konfirmasi, gunakan mekanisme submit/loading form yang sudah ada. Loading tidak boleh aktif selama dialog masih terbuka dan pengiriman ganda harus dicegah.
-- Konfirmasi UI bukan kontrol keamanan; jangan mengandalkan dialog untuk menggantikan pemeriksaan authorization atau validasi backend.
+    - `data-confirm-variant` — `danger`, `warning`, atau `primary`.
+    - `data-unsaved-*` untuk perubahan belum disimpan.
+- Nama kanonik adalah `data-confirm-confirm-label`; alias lama `data-confirm-button` boleh didukung helper selama migrasi view.
+- Dialog memakai gaya Able Pro/Bootstrap 5 (`buttonsStyling: false`, tombol `btn`, `reverseButtons: true`, ikon warning untuk destruktif, `focusCancel: true` pada risiko tinggi), tidak auto-close, memulihkan fokus ke pemicu, mendukung keyboard, dan menghormati `prefers-reduced-motion`.
+- Pesan pengguna dirender sebagai teks, bukan HTML. Jangan masukkan respons request sebagai HTML tepercaya.
+- Progressive enhancement: tanpa JavaScript form/link tetap berjalan normal tanpa konfirmasi. Bila SweetAlert2 gagal dimuat, helper terpusat boleh memakai `window.confirm` sebagai fallback terakhir; jangan menyebarkan fallback itu ke view.
+- Loading form baru aktif setelah pengguna menekan tombol konfirmasi; cegah pengiriman ganda. Konfirmasi UI bukan kontrol keamanan.
 
-### 6. Tombol pengaturan tampilan (Theme Mode dan Theme Contrast)
+### 8. Tombol pengaturan tampilan (Theme Mode dan Theme Contrast)
 
-Panel pengaturan tampilan global (`#offcanvas_pc_layout` di `resources/views/layouts/app.blade.php`) harus mengikuti demo Able Pro pada [`layout-horizontal.html`](template/able-pro/demo/layout-horizontal.html) bagian `#offcanvas_pc_layout`, dengan penyesuaian persistence dan aksesibilitas berikut:
+- Panel pengaturan berada di layout global (`#offcanvas_pc_layout`) dan hanya memuat blok yang disepakati proyek. Jangan menambahkan blok demo lain (`Custom Theme`, `Theme layout`, `Sidebar Caption`, `Layout Width`, dll.) tanpa kebutuhan dan persetujuan.
+- **Theme Mode** memiliki 3 pilihan: Light, Dark, dan Auto (`col-4`), dengan subjudul yang jelas. **Theme Contrast** memiliki 2 pilihan (`col-6`). Markup mengikuti referensi panel Able Pro; jangan wajibkan inline `onclick` demo.
+- Gunakan modul JavaScript terpusat dengan atribut `data-*`/`data-value`; handler wajib membaca tombol pemicu (`event.currentTarget` atau `closest(...)`), bukan `event.target`, agar klik pada `<svg>`, `<use>`, atau `<i>` tidak salah menyimpan tema.
+- **Persistensi:** `localStorage.theme` menyimpan `light`, `dark`, atau `default` (Auto); `localStorage.theme_contrast` menyimpan `true`/`false`. Saat halaman dimuat, `light`/`dark` diterapkan langsung; `default` mengikuti `prefers-color-scheme` dan bereaksi selama mode Auto aktif.
+- **Aksesibilitas:** setiap grup memakai `role="group"` dan `aria-label`; setiap tombol memiliki `aria-label` dan `aria-pressed` yang sinkron dengan class `active`. Jangan mengandalkan warna/border saja.
+- **Tooltip:** `title` + `aria-label` adalah baseline. Jangan menambah `data-bs-toggle="tooltip"` tanpa inisialisasi Bootstrap Tooltip yang scoped dan terverifikasi.
+- **Icon:** gunakan icon theme yang tersedia di runtime; bila memakai font/icon custom, salin asset lokal yang diperlukan ke `public/assets`.
+- **Verifikasi:** klik Light/Dark/Auto termasuk klik pada icon, reload persistence, emulasi `prefers-color-scheme`, Contrast on/off + reload, sinkronisasi `aria-pressed`/`active`, keyboard, dan tidak overflow di desktop/mobile.
 
-- **Theme Mode** memiliki **3 pilihan** dalam `.row.theme-color.theme-layout` dengan kolom `col-4`, dibungkus `.pc-dark`, dan subjudul **“Choose light or dark mode or Auto”**:
-    - **Light** — `data-value="true"`, `onclick="layout_change('light')"`, icon `<svg class="pc-icon text-warning">` dengan `#custom-sun-1`, `title="Light"`, `aria-label="Light mode"`.
-    - **Dark** — `data-value="false"`, `onclick="layout_change('dark')"`, icon `#custom-moon`, `title="Dark"`, `aria-label="Dark mode"`.
-    - **Auto** — `data-value="default"`, `onclick="layout_change_default()"`, icon `<span class="pc-lay-icon d-flex align-items-center justify-content-center"><i class="ph-duotone ph-cpu"></i></span>`, `title` yang menjelaskan preferensi skema warna sistem operasi, `aria-label="Auto mode"`.
-- **Theme Contrast** tetap memiliki **2 pilihan** dalam `.row.theme-contrast` dengan kolom `col-6`: `data-value="true"` (`#custom-mask`, aktif saat `data-pc-theme_contrast="true"`) dan `data-value="false"` (`#custom-mask-1-outline`, aktif default saat `"false"`). Pertahankan `setThemeContrast()` yang sudah mem-persist `localStorage.theme_contrast` dan menyinkronkan state; jangan menggantinya dengan `layout_theme_contrast_change()` demo mentah yang tidak menyimpan preferensi.
-- **Grup dan state aksesibel:** setiap grup tombol memakai `role="group"` dengan `aria-label` yang jelas (`Theme Mode`, `Theme Contrast`), setiap tombol memiliki `aria-label` dan `aria-pressed` yang disinkronkan dengan class `active`. Jangan mengandalkan warna/border saja untuk menandai pilihan aktif.
-- **Persistensi Theme Mode:** `localStorage.theme` menyimpan `light` (Light), `dark` (Dark), atau `default` (Auto). Saat halaman dimuat, `light`/`dark` diterapkan langsung, sedangkan `default` mengikuti `prefers-color-scheme` dan bereaksi terhadap perubahan preferensi sistem **hanya selama mode Auto aktif**. Handler klik wajib membaca `data-value` dari tombol (`event.currentTarget` atau `closest('.theme-layout .btn')`), bukan `event.target`, agar klik pada `<svg>`, `<use>`, atau `<i>` di dalam tombol tidak salah menyimpan tema.
-- **Tooltip:** atribut `title` + `aria-label` adalah baseline yang wajib. Jangan menambahkan `data-bs-toggle="tooltip"` tanpa inisialisasi Bootstrap Tooltip yang benar; aplikasi saat ini tidak menginisialisasi tooltip global. Bila tooltip Bootstrap diinginkan, inisialisasi secara scoped untuk tombol panel settings dan pastikan tetap berfungsi dengan keyboard serta tidak menambah dependency/CDN baru.
-- **Cakupan panel:** jangan menambahkan blok demo lain (`Custom Theme`, `Theme layout`, `Sidebar Caption`, `Layout Width`, dll.) ke panel aplikasi tanpa kebutuhan dan persetujuan eksplisit.
-- **Verifikasi:** uji klik Light/Dark/Auto melalui UI nyata (termasuk klik pada icon), reload untuk memastikan pilihan bertahan, emulasi `prefers-color-scheme` untuk mode Auto, klik Contrast on/off beserta reload, sinkronisasi `aria-pressed`/class `active`, navigasi keyboard, dan ketiadaan overflow pada desktop maupun mobile.
+### 9. Penggunaan select: native vs Choices.js (hybrid)
 
-### 7. Penggunaan select: native vs Choices.js (hybrid)
-
-- **Default native:** gunakan `<select class="form-select">` untuk opsi sedikit/sederhana, daftar statis pendek, dan semua select cascade/dinamis yang belum terintegrasi dengan Choices. Native select mempertahankan picker OS mobile, aksesibilitas bawaan, tanpa layout shift, dan tetap berfungsi tanpa JavaScript.
-- **Choices.js hanya opt-in enhancement:** jangan memasang Choices pada semua select. Terapkan hanya untuk daftar panjang atau kebutuhan pencarian/interaksi khusus.
+- **Default native:** gunakan `<select class="form-select">` untuk opsi sedikit/sederhana, daftar statis pendek, dan semua select cascade/dinamis yang belum terintegrasi dengan Choices.
+- **Choices.js hanya opt-in enhancement** untuk daftar panjang atau kebutuhan pencarian/interaksi khusus.
 - **Threshold kebijakan:**
     - `<= 10` opsi: native select.
-    - `11–30` opsi: native select secara default; boleh Choices hanya jika field dikonfigurasi `searchable` dengan alasan UX yang jelas.
-    - `> 30` opsi: gunakan Choices, kecuali select cascade/dinamis yang belum terintegrasi.
-- **Pengecualian cascade:** select wilayah `provinsi → kota → kecamatan` tetap native sampai script cascade diintegrasikan secara eksplisit dengan instance Choices (`setChoices`/sinkronisasi opsi). Jangan memasang `data-searchable-select` pada select yang opsinya diubah langsung oleh script cascade tanpa integrasi tersebut.
-- **Markup wajib:** label `for`, `aria-invalid`, `aria-describedby`, dan `required` tetap berada pada `<select>` asli; tambahkan `data-searchable-select` hanya pada field yang memenuhi kebijakan. Gunakan helper kebijakan terpusat (mis. `SearchableSelectPolicy`) agar threshold/flag searchable konsisten antar form.
-- **Loading script:** muat `assets/js/plugins/choices.min.js` dan `assets/js/forms/searchable-selects.js` lokal melalui `asset()` hanya dengan `@pushOnce` bila halaman memiliki minimal satu select searchable. Jangan menambahkannya ke layout global atau halaman tanpa select searchable.
-- **Kontrak aksesibilitas Choices:**
-    - Combobox wrapper memiliki `aria-labelledby` dari label field.
-    - Search input yang menerima fokus memiliki nama aksesibel berbasis label field (mis. “Cari Unit kerja”), bukan hanya nilai terpilih.
-    - `aria-describedby` dipetakan selalu, termasuk help text saat valid, bukan hanya saat invalid.
-    - `required` dipetakan ke `aria-required="true"`; `disabled` dipetakan ke `aria-disabled="true"`.
-    - State invalid memiliki styling visual yang sama dengan `.form-select.is-invalid`; fokus keyboard terlihat.
-    - Navigasi keyboard Tab/Arrow/Enter/Escape dan clear button bekerja.
-- **Kontrak visual:** tinggi/min-height, padding, border-radius, margin, fokus, invalid, disabled, dan dropdown Choices diselaraskan dengan `.form-select` Able Pro pada desktop/mobile serta tema terang/gelap.
-- **Progressive enhancement:** tanpa JavaScript, select asli tetap tampil dan dapat dikirim. Validasi server, CSRF, method spoofing, otorisasi, dan scope unit tetap kontrol utama.
-- **Verifikasi:** uji pencarian opsi panjang, keyboard, clear button, `aria-labelledby`/`aria-describedby`/`aria-required`, state invalid server, help text, mobile viewport tanpa overflow, fallback tanpa JS, dan pastikan halaman tanpa select searchable tidak memuat script Choices.
+    - `11–30` opsi: native secara default; boleh Choices hanya jika field dikonfigurasi `searchable` dengan alasan UX jelas.
+    - `> 30` opsi: gunakan Choices bila plugin tersedia/disetujui dan daftar statis membutuhkan pencarian; jika tidak, native tetap sah dengan pengecualian terdokumentasi.
+- **Pengecualian cascade:** select wilayah/cascade/dinamis tetap native sampai script cascade diintegrasikan eksplisit dengan instance Choices (`setChoices`/sinkronisasi opsi).
+- **Markup wajib:** label `for`, `aria-invalid`, `aria-describedby`, dan `required` tetap berada pada `<select>` asli; tambahkan `data-searchable-select` hanya pada field yang memenuhi kebijakan. Helper kebijakan terpusat bersifat opsional—jangan memaksakan class baru bila proyek tidak membutuhkannya.
+- **Loading script:** muat `assets/js/plugins/choices.min.js` dan enhanced script lokal melalui `asset()` hanya dengan `@pushOnce` bila halaman memiliki minimal satu select searchable.
+- **Kontrak aksesibilitas Choices:** wrapper memiliki `aria-labelledby` dari label field; search input memiliki nama aksesibel berbasis label; `aria-describedby` dipetakan termasuk help text; `required` → `aria-required`, `disabled` → `aria-disabled`; state invalid dan fokus terlihat; navigasi keyboard serta clear button bekerja.
+- **Progressive enhancement:** tanpa JavaScript select asli tetap tampil dan dapat dikirim. Validasi server, CSRF, method spoofing, otorisasi, dan scope unit tetap kontrol utama.
 
-### 8. Pusat notifikasi header
+### 10. Penyajian data tabel, relasi, dan filter
 
-- Tempatkan pusat notifikasi pada header mengikuti demo Able Pro (`dropdown-notification`, `dropdown-menu-end pc-h-dropdown`, `pc-h-badge`, ikon `#custom-notification`), bukan sebagai item menu di sidebar.
-- Trigger notifikasi wajib memiliki `aria-label` yang menyebut jumlah belum dibaca, `aria-haspopup`, `aria-controls`, dan `aria-expanded`; badge dekoratif memakai `aria-hidden="true"`, sedangkan perubahan jumlah diumumkan lewat live region. Dropdown harus dapat dioperasikan dengan keyboard dan tidak overflow di mobile.
-- Header menampilkan maksimal 5–10 notifikasi terbaru, judul, pesan teks aman, waktu, penanda belum dibaca, aksi buka, tombol/form **Tandai semua dibaca** (POST + CSRF), empty state, dan tautan **Lihat semua notifikasi** ke halaman penuh `/notifikasi`. Jangan menduplikasi item Notifikasi di sidebar.
-- Tampilkan pusat notifikasi hanya untuk pengguna terautentikasi dengan konteks aktif; jangan merender tautan yang akan langsung ditolak/redirect.
-- Gunakan JSON feed + SSE sebagai progressive enhancement: stream hanya mengirim sinyal minimal, data diambil dari feed JSON; sediakan fallback polling dan pastikan tanpa JavaScript dropdown/form/halaman penuh tetap berfungsi. Jangan merender data notifikasi sebagai HTML mentah.
-- Validasi server-side, scope `$user->notifications()`, POST + CSRF untuk aksi baca, dan otorisasi target tetap wajib; SSE/feed memakai autentikasi dan konteks yang sama dengan halaman notifikasi.
-- Verifikasi: bell/badge/empty state/scroll mobile, keyboard/Escape, buka notifikasi, tandai semua dibaca, pembaruan lintas tab via SSE, fallback polling/tanpa JS, dan tidak ada kebocoran notifikasi antar-pengguna.
+- Sebelum slicing tabel, periksa kontrak payload aktual dari controller/service/API. Jangan mengasumsikan nama field dari desain atau database saja.
+- Setiap kolom harus dipetakan ke key payload yang benar. Bila data berelasi (misalnya nama tagihan, kode referal, status turunan), resolve relasi/nested object terlebih dahulu.
+- Jangan menampilkan `-` untuk data yang sebenarnya tersedia melalui relasi atau transformasi. Bedakan dengan jelas:
+    - **Belum diatur** untuk field opsional yang memang belum diisi;
+    - **Tidak tersedia** untuk field yang memang tidak dikirim backend;
+    - **Kosong** untuk daftar tanpa data;
+    - **Gagal memuat** untuk error jaringan/server.
+- Jangan menampilkan kolom status yang tidak ada di payload; turunkan status hanya dari field yang jelas (`revoked`, `is_active`, dll.) dan dokumentasikan aturannya.
+- Format tanggal, uang, angka, boolean, dan status secara konsisten; gunakan label manusiawi di halaman detail, bukan dump key mentah.
+- Filter UI wajib memakai parameter yang diterima backend. Jangan menampilkan filter yang diabaikan. Jika backend belum mendukung filter, jangan tampilkan kontrol palsu; buat task backend terpisah.
+- Pertahankan redaksi field sensitif dan jangan menambah akses data di frontend.
 
-### 9. Field perubahan dan unggah file
+### 11. Field perubahan dan unggah file (opsional)
 
-- Pada form pengajuan perubahan, field yang berbeda dari data kanonis ditandai badge teks “Diubah” dan atribut data yang dapat dibaca script; jangan hanya mengandalkan warna atau highlight kosmetik.
-- Saat aksi **Kirim untuk validasi** ditekan, berikan highlight langsung pada field yang diubah beserta ringkasan di live region; setelah respons gagal/redirect, render ulang state highlight dan ringkasan dari server agar tetap berfungsi tanpa JavaScript. Hormati `prefers-reduced-motion` saat scroll/transisi.
-- Pesan prasyarat harus menyebut seluruh lampiran wajib yang kurang dengan label manusiawi (mis. KTP, Kartu Keluarga), bukan kode slot internal; sertakan tautan/anchor ke bagian dokumen dan keterangan tekstual pada field terkait.
-- Pastikan tombol native `::file-selector-button` dapat diklik langsung (tidak terkena `pointer-events: none`), dan form unggah memberi feedback in-page `role="alert"` untuk field wajib yang kosong atau gagal validasi. Jangan biarkan teks progres sukses (“File terkirim…” / “Menunggu validasi…”) tampil setelah respons gagal.
-- Verifikasi: klik Kirim untuk validasi dengan lampiran kurang (highlight + ringkasan bertahan setelah reload dan tanpa JS), file chooser terbuka dari area tombol file, unggah kosong/tidak valid menampilkan error yang dapat ditindaklanjuti, tombol dipulihkan, dan tidak ada overflow/console error desktop/mobile.
+Modul ini hanya diterapkan bila proyek memiliki workflow pengajuan perubahan/upload.
+
+- Field yang berbeda dari data kanonis ditandai badge teks “Diubah” dan atribut data; jangan hanya mengandalkan warna.
+- Saat aksi validasi dikirim, berikan highlight field berubah dan ringkasan di live region; sediakan fallback render ulang dari server tanpa JavaScript. Hormati `prefers-reduced-motion`.
+- Pesan prasyarat menyebut seluruh lampiran wajib yang kurang dengan label manusiawi, bukan kode slot internal; sertakan tautan/anchor ke bagian dokumen.
+- Pastikan tombol native `::file-selector-button` dapat diklik langsung dan form unggah memberi feedback in-page `role="alert"` untuk field wajib kosong/gagal validasi. Jangan menampilkan state sukses palsu setelah respons gagal.
+- Verifikasi: klik kirim dengan lampiran kurang (highlight + ringkasan bertahan setelah reload dan tanpa JS), file chooser terbuka, unggah kosong/tidak valid menampilkan error yang dapat ditindaklanjuti, tombol dipulihkan, tanpa overflow/console error.
 
 ## Referensi plugin dan komponen khusus
 
 Adaptasikan markup dan inisialisasi demo ke Blade; pastikan plugin memang tersedia pada asset/layout aplikasi sebelum digunakan.
 
-| Kebutuhan                   | Demo referensi tersalin                                                   | Panduan                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Input tanggal               | [`form2_datepicker.html`](template/able-pro/forms/form2_datepicker.html)  | Utamakan datepicker Able Pro; input browser biasa dapat dipakai bila sesuai kebutuhan dan konsistensi aplikasi. Validasi server tetap wajib.                                                                                                                                                                                                                                                                     |
-| Input waktu                 | [`form2_timepicker.html`](template/able-pro/forms/form2_timepicker.html)  | Gunakan pola timepicker demo hanya bila kebutuhan memerlukannya dan plugin tersedia.                                                                                                                                                                                                                                                                                                                             |
-| Select yang dapat dicari    | [`form2_choices.html`](template/able-pro/forms/form2_choices.html)        | **Gunakan pendekatan hybrid:** native `<select class="form-select">` adalah default untuk opsi sedikit, statis, atau kontrol cascade. Choices.js hanya untuk daftar panjang (> 30 opsi) atau kebutuhan pencarian/interaksi khusus yang dikonfigurasi eksplisit; jangan memasang Choices pada semua select. Ikuti kontrak aksesibilitas dan styling di bagian “Penggunaan select: native vs Choices.js (hybrid)”. |
-| Input mask                  | [`form2_inputmask.html`](template/able-pro/forms/form2_inputmask.html)    | Gunakan untuk format input terstruktur; mask browser tidak menggantikan validasi server.                                                                                                                                                                                                                                                                                                                         |
-| Validasi form               | [`form-validation.html`](template/able-pro/forms/form-validation.html)    | Ikuti pola feedback theme, hubungkan pesan dengan field, dan pertahankan validasi Laravel.                                                                                                                                                                                                                                                                                                                       |
-| Chart                       | [`chart-apex.html`](template/able-pro/chart/chart-apex.html)              | Gunakan ApexCharts hanya bila data backend dan plugin tersedia; tangani kondisi tanpa data/gagal memuat.                                                                                                                                                                                                                                                                                                         |
-| Upload file                 | [`file-upload.html`](template/able-pro/forms/file-upload.html)            | Adaptasikan interaksi yang diperlukan; tipe, ukuran, otorisasi, dan penyimpanan tetap divalidasi di server.                                                                                                                                                                                                                                                                                                      |
-| Rich text                   | [`form2_tinymce.html`](template/able-pro/forms/form2_tinymce.html)        | Gunakan hanya untuk kebutuhan formatting; jangan memakai editor rich text untuk teks biasa.                                                                                                                                                                                                                                                                                                                      |
-| Alert/notifikasi interaktif | [`ac_notification.html`](template/able-pro/elements/ac_notification.html) | **Auto-close adalah default** dengan waktu baca yang wajar; gunakan notifikasi persisten hanya bila konteks mengharuskan.                                                                                                                                                                                                                                                                                        |
-| Icon pada navigasi/header   | [`template/app.blade.php`](template/app.blade.php)                        | Ikuti keluarga, ukuran, dan gaya icon shell Able Pro yang sudah dipakai; jangan mencampur set tanpa alasan desain.                                                                                                                                                                                                                                                                                               |
-| Icon pada form              | [`icon-tabler.html`](template/able-pro/elements/icon-tabler.html)         | Gunakan Tabler Icons untuk icon di dalam/terkait kontrol form dengan ukuran dan alignment konsisten.                                                                                                                                                                                                                                                                                                             |
+| Kebutuhan | Demo referensi tersalin | Panduan |
+| --- | --- | --- |
+| Input tanggal | [`form2_datepicker.html`](template/able-pro/forms/form2_datepicker.html) | Utamakan datepicker Able Pro; input browser biasa dapat dipakai bila sesuai kebutuhan dan konsistensi aplikasi. Validasi server tetap wajib. |
+| Input waktu | [`form2_timepicker.html`](template/able-pro/forms/form2_timepicker.html) | Gunakan pola timepicker demo hanya bila kebutuhan memerlukannya dan plugin tersedia. |
+| Select searchable | [`form2_choices.html`](template/able-pro/forms/form2_choices.html) | Gunakan pendekatan hybrid sesuai bagian 9. |
+| Input mask | [`form2_inputmask.html`](template/able-pro/forms/form2_inputmask.html) | Gunakan untuk format input terstruktur; mask browser tidak menggantikan validasi server. |
+| Validasi form | [`form-validation.html`](template/able-pro/forms/form-validation.html) | Ikuti pola feedback theme, hubungkan pesan dengan field, dan pertahankan validasi Laravel. |
+| Chart | [`chart-apex.html`](template/able-pro/chart/chart-apex.html) | Gunakan ApexCharts hanya bila data backend dan plugin tersedia; tangani kondisi tanpa data/gagal memuat. |
+| Upload file | [`file-upload.html`](template/able-pro/forms/file-upload.html) | Adaptasikan interaksi yang diperlukan; tipe, ukuran, otorisasi, dan penyimpanan tetap divalidasi di server. |
+| Rich text | [`form2_tinymce.html`](template/able-pro/forms/form2_tinymce.html) | Gunakan hanya untuk kebutuhan formatting; jangan memakai editor rich text untuk teks biasa. |
+| Alert/notifikasi interaktif | [`ac_notification.html`](template/able-pro/elements/ac_notification.html) | Auto-close adalah default dengan waktu baca wajar; gunakan notifikasi persisten hanya bila konteks mengharuskan. |
+| Icon navigasi/header | [`template/app.blade.php`](template/app.blade.php) | Ikuti keluarga, ukuran, dan gaya icon shell Able Pro yang sudah dipakai; jangan mencampur set tanpa alasan. |
+| Icon pada form | [`icon-tabler.html`](template/able-pro/elements/icon-tabler.html) | Gunakan Tabler Icons untuk icon di dalam/terkait kontrol form dengan ukuran dan alignment konsisten. |
 
-Daftar di atas adalah referensi, bukan instruksi menambahkan plugin/dependency baru. Periksa `package.json`, asset yang ada, dan layout terlebih dahulu.
+Daftar ini adalah referensi, bukan instruksi menambahkan plugin/dependency baru. Periksa `package.json`, asset yang ada, dan layout terlebih dahulu.
+
+## Modul kondisional: pusat notifikasi header
+
+Hanya diterapkan bila proyek memiliki fitur notifikasi dan backend pendukung. Jangan merender bell, badge, dropdown, atau tautan `/notifikasi` pada proyek tanpa fitur tersebut.
+
+- Tempatkan pusat notifikasi di header mengikuti demo Able Pro (`dropdown-notification`, `dropdown-menu-end pc-h-dropdown`, `pc-h-badge`, ikon `#custom-notification`), bukan item sidebar.
+- Trigger memiliki `aria-label` yang menyebut jumlah belum dibaca, `aria-haspopup`, `aria-controls`, `aria-expanded`; badge dekoratif `aria-hidden="true"`, perubahan jumlah diumumkan lewat live region; dropdown keyboard-accessible dan tidak overflow di mobile.
+- Tampilkan maksimal 5–10 notifikasi terbaru: judul, pesan teks aman, waktu, penanda belum dibaca, aksi buka, form **Tandai semua dibaca** (POST + CSRF), empty state, dan tautan ke halaman penuh notifikasi (gunakan named route proyek).
+- Tampilkan hanya untuk pengguna terautentikasi dengan konteks aktif; jangan merender tautan yang akan ditolak/redirect.
+- JSON feed + SSE/polling adalah progressive enhancement opsional sesuai skala proyek; stream hanya sinyal minimal dan data diambil dari feed JSON. Jangan merender data notifikasi sebagai HTML mentah.
+- Validasi server-side, scope `$user->notifications()`, POST + CSRF, dan otorisasi target wajib; SSE/feed memakai autentikasi dan konteks yang sama.
+- Verifikasi: bell/badge/empty state/scroll mobile, keyboard/Escape, buka notifikasi, tandai semua dibaca, fallback polling/tanpa JS, dan tidak ada kebocoran notifikasi antar-pengguna.
 
 ## Prosedur slicing halaman
 
 1. Tentukan route bernama, view, data backend, interaksi, authorization, dan scope unit.
-2. Cari demo Able Pro terdekat di salinan lengkap `template/able-pro/`; gunakan direktori sumber theme bila perlu memeriksa versi terbaru.
-3. Periksa layout, component, asset, dan halaman sejenis dalam repo.
+2. Audit kontrak payload/API dan relasi data sebelum menentukan kolom/filter.
+3. Cari demo Able Pro terdekat di `template/able-pro/`; periksa layout, component, asset, dan halaman sejenis dalam repo.
 4. Ambil hanya struktur komponen yang diperlukan; jangan menyalin halaman demo secara utuh.
-5. Gunakan `route('nama-route')` untuk tautan internal dan `asset('assets/...')` untuk asset lokal.
-6. Gunakan data controller/model; jangan meninggalkan data demo/statis pada halaman yang terhubung ke fitur.
-7. Pertahankan perilaku responsive Able Pro, bahasa/locale aplikasi, dan aksesibilitas dasar.
-8. Jalankan `php artisan view:cache` dan test terkait sebelum menyatakan perubahan UI selesai.
+5. Pastikan asset yang dipakai sudah disalin ke `public/assets` dan dimuat melalui `asset()`.
+6. Gunakan `route('nama-route')` untuk tautan internal dan data controller/model untuk konten runtime.
+7. Pertahankan perilaku responsive Able Pro, bahasa/locale aplikasi, progressive enhancement, dan aksesibilitas dasar.
+8. Jalankan `php artisan view:cache`, build asset, dan test terkait sebelum menyatakan perubahan UI selesai.
 
 ## Asset dan dependency
 
-- Asset di `.ai/guidelines/ui-development/template/` hanya untuk referensi; jangan merujuknya dari halaman runtime. Gunakan asset runtime pada `public/assets` melalui `asset()`.
+- Asset di `.ai/guidelines/ui-development/template/` hanya untuk referensi; jangan merujuknya dari halaman runtime.
+- Salin hanya asset runtime yang benar-benar dipakai ke `public/assets/` dan catat manifest/alasannya di Decision Register proyek. Jangan menyalin seluruh demo/plugin yang tidak digunakan.
 - Jangan memakai URL relatif untuk asset runtime atau CDN.
-- Jangan menambahkan CSS inline untuk menggantikan styling theme. Styling tambahan dibatasi pada kebutuhan yang tidak dapat dipenuhi secara wajar oleh theme dan harus mengikuti pola asset aplikasi.
-- Jangan menambahkan Tailwind, Bootstrap versi lain, AdminLTE, CoreUI, framework UI, library, atau dependency frontend lain tanpa kebutuhan teknis yang jelas dan persetujuan yang sesuai.
+- Jangan menambahkan CSS inline untuk menggantikan styling theme. Styling tambahan dibatasi pada kebutuhan yang tidak dapat dipenuhi theme dan mengikuti pola asset aplikasi.
+- Jangan menambahkan Tailwind, Bootstrap versi lain, AdminLTE, CoreUI, framework UI, library, atau dependency frontend lain tanpa kebutuhan teknis jelas dan persetujuan.
 - Hormati lisensi serta batas penggunaan asset Able Pro.
 
 ## Pengecualian komponen
@@ -205,33 +239,70 @@ Komponen di luar Able Pro hanya diperbolehkan bila kebutuhan bisnis, integrasi, 
 - Terapkan progressive enhancement: bila JavaScript tidak tersedia atau handler gagal diinisialisasi, form tetap dapat dikirim melalui `action` dan `method` normal.
 - Handler reusable harus kecil dan fokus pada lifecycle request serta feedback form. Jangan membangun framework AJAX generik atau mengubah form lain yang tidak memilih AJAX.
 - Untuk form opt-in, gunakan action, method, field, CSRF token, dan method spoofing dari form yang sama. Kirim file sebagai `FormData`; biarkan browser menetapkan `Content-Type` multipart beserta boundary-nya.
-- Tetapkan kontrak respons yang dapat dipahami handler: respons sukses menggunakan status HTTP 2xx; kegagalan validasi mengembalikan error per field dalam respons JSON dengan status yang sesuai (umumnya 422 pada validasi Laravel); kegagalan lain menggunakan status HTTP yang sesuai dan pesan aman. Jangan mengekspos exception, stack trace, atau detail internal kepada pengguna.
-- Petakan error hanya ke field yang memang ada pada form, hubungkan pesan ke field, dan tampilkan pesan umum yang aksesibel untuk error yang tidak dapat dipetakan. Jangan memasukkan pesan atau markup respons ke DOM sebagai HTML tepercaya.
-- Sediakan feedback yang terlihat untuk state loading, sukses, error validasi, error server, dan kegagalan jaringan. Saat submit berlangsung, cegah pengiriman ganda dan tampilkan spinner bersama label “Memproses…”. Pulihkan kontrol dan state yang relevan bila request gagal; saat sukses, lakukan redirect atau tampilkan konfirmasi sesuai alur form.
-- Pastikan perubahan state dapat diketahui pengguna keyboard dan pembaca layar. Hubungkan error ke field, umumkan status request melalui live region yang sesuai, dan jangan mengandalkan warna atau spinner saja untuk menyampaikan status.
-- Tampilkan progres upload hanya bila bermanfaat bagi pengguna. Gunakan `XMLHttpRequest` ketika progres transfer upload perlu dibaca; submit biasa tetap menjadi fallback. Progres transfer bukan bukti bahwa server sudah selesai memvalidasi atau menyimpan file.
-- Gunakan elemen `<progress>` atau indikator kustom yang memiliki nama aksesibel. Untuk indikator kustom, gunakan `role="progressbar"` serta `aria-valuemin`, `aria-valuemax`, dan `aria-valuenow` ketika nilai dapat dihitung. Jika total transfer tidak diketahui, tampilkan progres indeterminat dan jangan mengarang persentase. Setelah transfer selesai, tetap tampilkan state pemrosesan sampai respons server diterima.
-- Validasi tipe/ukuran file, CSRF, authorization, akses record, scope unit, dan penyimpanan tetap wajib dilakukan server-side. Validasi klien serta indikator progres hanya membantu interaksi, bukan kontrol keamanan.
-- Uji fallback submit biasa dan, untuk interaksi AJAX, state sukses, error validasi, error server/jaringan, loading, serta progres upload bila digunakan. Uji pula keyboard dan pengumuman status aksesibel.
+- Tetapkan kontrak respons yang dapat dipahami handler: sukses 2xx; kegagalan validasi error per field dalam JSON (umumnya 422 untuk validasi Laravel); kegagalan lain status HTTP sesuai dan pesan aman. Jangan mengekspos exception, stack trace, atau detail internal.
+- Petakan error hanya ke field yang ada pada form, hubungkan pesan ke field, dan tampilkan pesan umum yang aksesibel untuk error yang tidak dapat dipetakan. Jangan memasukkan pesan atau markup respons ke DOM sebagai HTML tepercaya.
+- Sediakan feedback untuk loading, sukses, error validasi, error server, dan kegagalan jaringan. Saat submit berlangsung, cegah pengiriman ganda dan tampilkan spinner bersama label “Memproses…”. Pulihkan kontrol dan state relevan bila request gagal; saat sukses, redirect atau tampilkan konfirmasi sesuai alur.
+- Pastikan perubahan state diketahui keyboard/screen reader; hubungkan error ke field, umumkan status lewat live region, jangan mengandalkan warna/spinner saja.
+- Tampilkan progres upload hanya bila bermanfaat. Gunakan `XMLHttpRequest` bila progres transfer perlu dibaca; submit biasa tetap fallback. Progres transfer bukan bukti server selesai memvalidasi/menyimpan file.
+- Gunakan `<progress>` atau indikator kustom bernama aksesibel (`role="progressbar"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow` bila dapat dihitung; indeterminat bila total tidak diketahui). Setelah transfer selesai, tampilkan state pemrosesan sampai respons server diterima.
+- Validasi tipe/ukuran file, CSRF, authorization, akses record, scope unit, dan penyimpanan wajib server-side.
+- Uji fallback submit biasa dan, untuk interaksi AJAX, state sukses, error validasi, error server/jaringan, loading, serta progres upload bila digunakan. Uji keyboard dan pengumuman status aksesibel.
+
+## Decision Register / Profil UI Proyek
+
+Setiap proyek mengisi tabel ini dan memperbaruinya bila ada keputusan UI baru. Proyek lain dapat menjadikannya referensi tanpa mewarisi fitur yang tidak dipakai.
+
+| Keputusan | Nilai proyek |
+| --- | --- |
+| Shell aplikasi | ... |
+| Shell auth dan versi demo | ... |
+| Halaman/modus auth yang dipakai | ... |
+| Metode auth yang aktif/nonaktif | ... |
+| Fitur header yang aktif/nonaktif | ... |
+| Modul opsional yang dipakai | ... |
+| Theme settings | ... |
+| Mekanisme konfirmasi | ... |
+| Kebijakan select | ... |
+| Aturan penyajian data tabel | ... |
+| Asset yang disalin ke `public/assets` | ... |
+| Pengecualian komponen | ... |
+
+### Contoh: Dashboard Payment
+
+| Keputusan | Nilai Dashboard Payment |
+| --- | --- |
+| Shell aplikasi | Able Pro vertical: sidebar + header + footer |
+| Shell auth dan versi demo | `layouts.auth`, pola `auth-wrapper v1` |
+| Halaman auth | Login, forgot password, reset password, code verification (MFA), verify email |
+| Metode auth | Email + password + OTP email; tanpa social login, registrasi, remember me |
+| Fitur header | Profil nyata, keamanan akun, logout POST, settings; tanpa search/language/notifikasi |
+| Pusat notifikasi | Tidak digunakan |
+| Theme settings | Light/Dark/Auto + Contrast; persist `localStorage` |
+| Konfirmasi | SweetAlert2 + fallback terpusat; atribut `data-confirm-*` kanonik, alias legacy didukung |
+| Select | Native default; Choices opt-in bila plugin tersedia dan daftar panjang/searchable |
+| Data tabel | Kolom mengikuti payload Gateway; relasi/turunan status dipetakan; format tanggal/uang/badge |
+| Asset runtime | Background auth v1, phosphor, customizer, icon custom, SweetAlert2 (subset yang dipakai) |
+| Pengecualian komponen | Tidak ada tanpa alasan dan persetujuan |
 
 ## Checklist review UI
 
-- [ ] Halaman admin mewarisi `layouts.app` dan section yang tersedia.
-- [ ] Tidak ada shell, sidebar, header/navbar, atau footer duplikat.
-- [ ] Halaman form create/edit menempatkan tombol kembali di header kanan atas sesuai pola halaman daftar, mengarah ke route induk yang benar, memiliki konfirmasi perubahan belum disimpan bila relevan, dan tidak duplikat di panel aksi workflow.
-- [ ] Konfirmasi tindakan memakai SweetAlert2 melalui helper/atribut `data-confirm-*`, tidak memakai `window.confirm` inline, mendukung fallback tanpa JS, keyboard, focus return, reduced motion, dan tidak memuat plugin di halaman yang tidak memerlukan.
-- [ ] Panel Settings menampilkan Theme Mode 3 pilihan Light/Dark/Auto (`col-4`, `.pc-dark`, icon CPU) dan Theme Contrast 2 pilihan (`col-6`) sesuai demo; persistence `localStorage` (`theme`: `light`/`dark`/`default`, `theme_contrast`: `true`/`false`), reload, mode Auto terhadap `prefers-color-scheme`, `role="group"`, `aria-label`, `aria-pressed`, dan state `active` tersinkron; tidak ada atribut tooltip mati tanpa inisialisasi.
-- [ ] Select memakai kebijakan hybrid: native untuk opsi sedikit/statis/cascade; Choices hanya untuk daftar panjang (> 30 opsi) atau kebutuhan searchable yang jelas; script dimuat kondisional via `@pushOnce`; label/`aria-describedby`/`aria-required`/state invalid/fokus dan fallback tanpa JS terverifikasi.
-- [ ] Pusat notifikasi berada di header (bukan sidebar) dengan bell, badge unread aksesibel, dropdown ringkas, aksi POST + CSRF, tautan halaman penuh, fallback tanpa JS/polling, SSE user-scoped, dan tidak overflow di mobile.
-- [ ] Form perubahan biodata menandai field berubah dengan badge teks, highlight aksesibel saat Kirim untuk validasi (server-side fallback, live region, reduced motion), ringkasan lampiran kurang berlabel manusiawi, tombol file dapat diklik langsung, dan error upload tidak menyisakan state sukses palsu.
-- [ ] Demo/komponen Able Pro dan component repo telah diperiksa; hanya markup yang diperlukan digunakan.
-- [ ] Gaya/plugin mengikuti Able Pro; pengecualian didokumentasikan.
-- [ ] Asset lokal memakai `asset()` dan link internal memakai named route `route()`.
-- [ ] Tidak ada konten demo, CDN, framework, atau dependency baru tanpa alasan/persetujuan.
-- [ ] Form mempertahankan validasi, CSRF, method spoofing, dan pesan error yang jelas.
-- [ ] AJAX hanya digunakan pada form opt-in; fallback submit biasa tetap berfungsi.
-- [ ] Kontrak respons AJAX menangani sukses, error validasi per field, dan kegagalan lain tanpa mengekspos detail internal.
-- [ ] Loading dan progres upload (bila digunakan) memiliki feedback visual dan aksesibel; validasi serta authorization tetap ditegakkan server-side.
+### Core (semua proyek)
+
+- [ ] Halaman terautentikasi mewarisi `layouts.app`; halaman auth memakai `layouts.auth`; tidak ada shell/sidebar/header/footer duplikat.
+- [ ] Shell Able Pro memakai sidebar/header/footer/container; navigasi memakai route/permission nyata, active state, `aria-current`; mobile dan keyboard berfungsi.
+- [ ] Tidak ada UI mati/demo-only, menu/data/profil/tautan/tracking demo, CDN, atau dependency baru tanpa alasan/persetujuan.
+- [ ] Asset runtime berasal dari `public/assets` melalui `asset()`; manifest asset tercatat.
+- [ ] Halaman auth mengikuti pola v-1 yang disepakati; hanya field/metode yang didukung backend; error/rate-limit/CSRF/loading/fallback JS benar.
+- [ ] Form create/edit dengan daftar induk memiliki tombol kembali di kanan atas via `route()`, tidak duplikat di panel aksi, dan konfirmasi unsaved-change bila relevan.
+- [ ] Konfirmasi memakai SweetAlert2/helper terpusat, bukan inline `confirm()`/`window.confirm()`; fallback tanpa JS, keyboard, focus return, reduced motion, conditional load.
+- [ ] Panel Settings memuat Theme Mode 3 pilihan (Light/Dark/Auto) dan Contrast 2 pilihan sesuai kesepakatan; persistence `localStorage`, Auto mengikuti `prefers-color-scheme`, `role="group"`/`aria-label`/`aria-pressed` sinkron; tidak ada tooltip mati.
+- [ ] Select memakai kebijakan hybrid: native default; Choices hanya opt-in sesuai threshold/kebutuhan; script kondisional `@pushOnce`; label/`aria-describedby`/`aria-required`/invalid/fokus/fallback tanpa JS terverifikasi.
+- [ ] Tabel/detail memetakan field ke payload aktual; relasi di-resolve; tidak ada `-` palsu; fallback dibedakan; filter memakai parameter backend; redaksi sensitif tetap.
+- [ ] Form mempertahankan validasi, CSRF, method spoofing, pesan error yang jelas; AJAX hanya opt-in; loading/progres aksesibel.
 - [ ] Menu bukan satu-satunya kontrol akses; backend memeriksa permission dan scope.
-- [ ] Responsivitas dan aksesibilitas dasar diperiksa.
-- [ ] `php artisan view:cache` dan test relevan lulus.
+- [ ] Responsivitas, aksesibilitas dasar, `php artisan view:cache`, build asset, dan test relevan lulus.
+
+### Modul kondisional (centang hanya bila dipakai)
+
+- [ ] Pusat notifikasi header memenuhi aturan scope user, keyboard, empty state, aksi baca POST+CSRF, fallback tanpa JS/polling/SSE, dan tidak overflow.
+- [ ] Form perubahan/upload menandai field berubah, highlight/ringkasan aksesibel + fallback server, ringkasan lampiran berlabel manusiawi, tombol file dapat diklik, dan error tidak menyisakan state sukses palsu.
