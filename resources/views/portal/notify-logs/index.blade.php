@@ -20,7 +20,7 @@
             <form method="POST" action="{{ route('portal.notify-logs.retry-failed') }}"
                   data-confirm="Retry batch akan mencoba ulang seluruh notify yang gagal sesuai aturan Payment Gateway."
                   data-confirm-title="Retry semua notify gagal?"
-                  data-confirm-button="Retry Batch"
+                  data-confirm-confirm-label="Retry Batch"
                   data-confirm-variant="warning">
                 @csrf
                 <button type="submit" class="btn btn-outline-warning btn-sm">Retry Notify Gagal</button>
@@ -82,4 +82,5 @@
     </div>
 
     <x-pagination :paginator="$paginator" />
+    <x-confirm-assets />
 @endsection

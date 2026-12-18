@@ -59,7 +59,7 @@
                 <form method="POST" action="{{ route('admin.oauth-clients.regenerate-secret', $clientId) }}" class="d-inline"
                       data-confirm="Secret lama akan langsung tidak berlaku dan secret baru hanya ditampilkan sekali."
                       data-confirm-title="Regenerasi secret?"
-                      data-confirm-button="Regenerasi"
+                      data-confirm-confirm-label="Regenerasi"
                       data-confirm-variant="warning">
                     @csrf
                     <button type="submit" class="btn btn-outline-warning">Regenerasi Secret</button>
@@ -67,7 +67,7 @@
                 <form method="POST" action="{{ route('admin.oauth-clients.destroy', $clientId) }}" class="d-inline"
                       data-confirm="Client yang dicabut tidak dapat diedit atau diregenerasi."
                       data-confirm-title="Revoke OAuth client?"
-                      data-confirm-button="Revoke"
+                      data-confirm-confirm-label="Revoke"
                       data-confirm-variant="danger">
                     @csrf
                     @method('DELETE')
@@ -80,4 +80,5 @@
             OAuth client berstatus {{ $status }} sehingga tidak dapat diedit, diregenerasi, atau di-revoke ulang.
         </x-alert>
     @endif
+    <x-confirm-assets />
 @endsection

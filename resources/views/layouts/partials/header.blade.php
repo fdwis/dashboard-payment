@@ -1,29 +1,75 @@
-<header class="navbar navbar-expand bg-white border-bottom px-0">
-    <div class="container-fluid px-3 px-lg-4">
-        <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url('/') }}">
-            <img src="{{ asset('assets/images/logo-dark.svg') }}" alt="Dashboard Payment" height="32">
-        </a>
+@php
+    $currentUser = auth()->user();
+    $userInitials = $currentUser
+        ? \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($currentUser->name ?: $currentUser->email, 0, 1))
+        : '';
+    $userRole = $currentUser
+        ? ($currentUser->isExternal() ? $currentUser->organization_role : $currentUser->role)
+        : null;
+@endphp
 
-        @auth
-            <div class="d-flex align-items-center gap-3 ms-auto">
-                <div class="text-end d-none d-md-block">
-                    <div class="small fw-semibold">{{ auth()->user()->name }}</div>
-                    <div class="text-muted small">
-                        @if (auth()->user()->isExternal())
-                            {{ auth()->user()->organization_role }} &middot; Organisasi #{{ auth()->user()->organization_id }}
-                        @else
-                            {{ auth()->user()->role }}
-                        @endif
-                    </div>
-                </div>
+<header class="pc-header">
+    <div class="header-wrapper">
+        <div class="me-auto pc-mob-drp">
+            <ul class="list-unstyled">
+                <li class="pc-h-item pc-sidebar-collapse">
+                    <a href="#" class="pc-head-link ms-0" id="sidebar-hide" aria-label="Lipat atau tampilkan sidebar" aria-expanded="true">
+                        <i class="ti ti-menu-2" aria-hidden="true"></i>
+                    </a>
+                </li>
+                <li class="pc-h-item pc-sidebar-popup">
+                    <a href="#" class="pc-head-link ms-0" id="mobile-collapse" aria-label="Buka menu navigasi" aria-expanded="false">
+                        <i class="ti ti-menu-2" aria-hidden="true"></i>
+                    </a>
+                </li>
+            </ul>
+        </div>
 
-                @if (Route::has('logout'))
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="btn btn-outline-secondary btn-sm">Keluar</button>
-                    </form>
+        <div class="ms-auto">
+            <ul class="list-unstyled align-items-center">
+                <li class="pc-h-item">
+                    <a href="#" class="pc-head-link me-0" data-bs-toggle="offcanvas" data-bs-target="#offcanvas_pc_layout" aria-controls="offcanvas_pc_layout" aria-label="Pengaturan tampilan">
+                        <i class="ti ti-settings" aria-hidden="true"></i>
+                    </a>
+                </li>
+
+                @if ($currentUser)
+                    <li class="dropdown pc-h-item header-user-profile">
+                        <a class="pc-head-link dropdown-toggle arrow-none me-0" data-bs-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false" aria-label="Menu pengguna">
+                            <span class="avtar avtar-s bg-light-primary text-primary fw-semibold" aria-hidden="true">{{ $userInitials }}</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-user-profile dropdown-menu-end pc-h-dropdown">
+                            <div class="dropdown-header">
+                                <h5 class="m-0">Profil</h5>
+                            </div>
+                            <div class="dropdown-body">
+                                <div class="d-flex mb-3">
+                                    <div class="flex-shrink-0">
+                                        <span class="avtar avtar-s bg-light-primary text-primary fw-semibold" aria-hidden="true">{{ $userInitials }}</span>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h6 class="mb-1">{{ $currentUser->name }}</h6>
+                                        <span class="d-block small text-muted">{{ $currentUser->email }}</span>
+                                        <span class="d-block small text-muted">{{ $userRole }}</span>
+                                    </div>
+                                </div>
+                                <hr class="border-secondary border-opacity-50">
+                                <a href="{{ route('account.security') }}" class="dropdown-item">
+                                    <i class="ti ti-shield-check me-2" aria-hidden="true"></i><span>Keamanan Akun</span>
+                                </a>
+                                @if (Route::has('logout'))
+                                    <form method="POST" action="{{ route('logout') }}" class="mt-2">
+                                        @csrf
+                                        <button type="submit" class="btn btn-primary w-100">
+                                            <i class="ti ti-logout me-2" aria-hidden="true"></i>Keluar
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                    </li>
                 @endif
-            </div>
-        @endauth
+            </ul>
+        </div>
     </div>
 </header>

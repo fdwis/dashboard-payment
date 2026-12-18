@@ -69,7 +69,7 @@
                 <form method="POST" action="{{ route('portal.oauth-client.regenerate-secret') }}"
                       data-confirm="Secret lama akan langsung tidak berlaku dan secret baru hanya ditampilkan sekali."
                       data-confirm-title="Regenerasi secret?"
-                      data-confirm-button="Regenerasi"
+                      data-confirm-confirm-label="Regenerasi"
                       data-confirm-variant="warning">
                     @csrf
                     <button type="submit" class="btn btn-outline-warning">Regenerasi Secret</button>
@@ -79,4 +79,5 @@
     @else
         <x-readonly-notice>Anda hanya dapat melihat metadata OAuth client. Perubahan hanya dapat dilakukan oleh Owner.</x-readonly-notice>
     @endif
+    <x-confirm-assets />
 @endsection

@@ -12,7 +12,7 @@
             <h1 class="h4 mb-1">Webhook Signing Keys</h1>
             <p class="text-muted mb-0">Referral parent #{{ $parentId }}</p>
         </div>
-        <a href="{{ route('portal.referral-notify-configs.index') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('portal.referral-notify-configs.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>
 
     @if ($revealedSecret)
@@ -25,7 +25,7 @@
             <form method="POST" action="{{ route('portal.referral-clients.webhook-keys.store', $parentId) }}"
                   data-confirm="Signing key baru akan diterbitkan dan secret-nya hanya ditampilkan sekali."
                   data-confirm-title="Terbitkan signing key?"
-                  data-confirm-button="Terbitkan"
+                  data-confirm-confirm-label="Terbitkan"
                   data-confirm-variant="primary">
                 @csrf
                 <button type="submit" class="btn btn-primary">Terbitkan Key</button>
@@ -55,7 +55,7 @@
                                 <form method="POST" action="{{ route('portal.webhook-keys.activate', $keyId) }}" class="d-inline"
                                       data-confirm="Aktivasi/rotasi akan mengaktifkan key ini dan secret baru hanya ditampilkan sekali."
                                       data-confirm-title="Aktivasi/rotasi key?"
-                                      data-confirm-button="Aktivasi"
+                                      data-confirm-confirm-label="Aktivasi"
                                       data-confirm-variant="warning">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-outline-warning">Aktivasi / Rotasi</button>
@@ -63,7 +63,7 @@
                                 <form method="POST" action="{{ route('portal.webhook-keys.revoke', $keyId) }}" class="d-inline"
                                       data-confirm="Key yang dicabut tidak dapat digunakan lagi untuk verifikasi webhook."
                                       data-confirm-title="Cabut signing key?"
-                                      data-confirm-button="Cabut"
+                                      data-confirm-confirm-label="Cabut"
                                       data-confirm-variant="danger">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Cabut</button>
@@ -81,4 +81,5 @@
     </div>
 
     <x-pagination :paginator="$paginator" />
+<x-confirm-assets />
 @endsection

@@ -57,7 +57,7 @@
                                 <form method="POST" action="{{ route('admin.users.role.update', $targetId) }}" class="d-inline"
                                       data-confirm="{{ $targetRole === 'admin' ? 'Mencabut role admin akan mengurangi kewenangan user internal.' : 'Memberikan role admin akan menambah kewenangan user internal.' }}"
                                       data-confirm-title="{{ $targetRole === 'admin' ? 'Cabut role admin?' : 'Berikan role admin?' }}"
-                                      data-confirm-button="{{ $targetRole === 'admin' ? 'Cabut admin' : 'Berikan admin' }}"
+                                      data-confirm-confirm-label="{{ $targetRole === 'admin' ? 'Cabut admin' : 'Berikan admin' }}"
                                       data-confirm-variant="{{ $targetRole === 'admin' ? 'danger' : 'primary' }}">
                                     @csrf
                                     @method('PATCH')
@@ -79,4 +79,5 @@
     </div>
 
     <x-pagination :paginator="$paginator" />
+<x-confirm-assets />
 @endsection

@@ -1,47 +1,63 @@
-export function initConfirmDialogs() {
-    const dialog = document.querySelector('[data-confirm-dialog]');
+function confirmConfigFrom(element) {
+    const variant = ['danger', 'warning', 'primary'].includes(element.dataset.confirmVariant)
+        ? element.dataset.confirmVariant
+        : 'danger';
 
-    if (!dialog || typeof dialog.showModal !== 'function') {
-        return;
+    return {
+        title: element.dataset.confirmTitle || 'Konfirmasi aksi',
+        message: element.dataset.confirmMessage || element.dataset.confirm || '',
+        confirmLabel: element.dataset.confirmConfirmLabel || element.dataset.confirmButton || 'Ya, lanjutkan',
+        cancelLabel: element.dataset.confirmCancelLabel || 'Batal',
+        variant,
+    };
+}
+
+function formIsDirty(sourceId) {
+    const form = sourceId ? document.getElementById(sourceId) : null;
+
+    return form instanceof HTMLFormElement && form.dataset.dirty === 'true';
+}
+
+function requestConfirmation(config) {
+    const reduceMotion = typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (window.Swal && typeof window.Swal.fire === 'function') {
+        return window.Swal.fire({
+            title: config.title,
+            text: config.message,
+            icon: config.variant === 'primary' ? 'question' : 'warning',
+            showCancelButton: true,
+            confirmButtonText: config.confirmLabel,
+            cancelButtonText: config.cancelLabel,
+            buttonsStyling: false,
+            reverseButtons: true,
+            focusCancel: config.variant !== 'primary',
+            returnFocus: true,
+            animation: ! reduceMotion,
+            customClass: {
+                confirmButton: `btn btn-${config.variant}`,
+                cancelButton: 'btn btn-outline-secondary',
+            },
+        }).then((result) => Boolean(result.isConfirmed));
     }
 
-    const titleEl = dialog.querySelector('[data-confirm-title]');
-    const messageEl = dialog.querySelector('[data-confirm-message]');
-    const acceptButton = dialog.querySelector('[data-confirm-accept]');
-    const cancelButtons = dialog.querySelectorAll('[data-confirm-cancel]');
+    const text = [config.title, config.message].filter(Boolean).join('\n');
 
-    const defaultTitle = titleEl?.textContent ?? 'Konfirmasi aksi';
-    const defaultMessage = messageEl?.textContent ?? '';
-    const defaultAcceptLabel = acceptButton?.textContent ?? 'Ya, lanjutkan';
-    const defaultAcceptClass = acceptButton?.className ?? 'btn btn-danger';
+    return Promise.resolve(window.confirm(text));
+}
 
-    let pendingForm = null;
-    let pendingSubmitter = null;
-    let triggerElement = null;
+export function initConfirmDialogs() {
+    const markDirty = (event) => {
+        const form = event.target instanceof Element ? event.target.closest('form') : null;
 
-    const closeDialog = () => {
-        if (dialog.open) {
-            dialog.close();
+        if (form instanceof HTMLFormElement) {
+            form.dataset.dirty = 'true';
         }
     };
 
-    const resetDialog = () => {
-        pendingForm = null;
-        pendingSubmitter = null;
-
-        if (titleEl) {
-            titleEl.textContent = defaultTitle;
-        }
-
-        if (messageEl) {
-            messageEl.textContent = defaultMessage;
-        }
-
-        if (acceptButton) {
-            acceptButton.textContent = defaultAcceptLabel;
-            acceptButton.className = defaultAcceptClass;
-        }
-    };
+    document.addEventListener('input', markDirty);
+    document.addEventListener('change', markDirty);
 
     document.addEventListener('submit', (event) => {
         const form = event.target;
@@ -61,77 +77,58 @@ export function initConfirmDialogs() {
         }
 
         event.preventDefault();
+        const submitter = event.submitter ?? null;
+        const trigger = event.submitter ?? document.activeElement;
 
-        pendingForm = form;
-        pendingSubmitter = event.submitter ?? null;
-        triggerElement = event.submitter ?? document.activeElement;
+        requestConfirmation(confirmConfigFrom(form)).then((confirmed) => {
+            if (!confirmed) {
+                if (trigger instanceof HTMLElement) {
+                    trigger.focus();
+                }
 
-        if (titleEl) {
-            titleEl.textContent = form.dataset.confirmTitle || defaultTitle;
-        }
-
-        if (messageEl) {
-            messageEl.textContent = form.dataset.confirmMessage || form.getAttribute('data-confirm') || defaultMessage;
-        }
-
-        if (acceptButton) {
-            acceptButton.textContent = form.dataset.confirmButton || defaultAcceptLabel;
-
-            if (form.dataset.confirmVariant) {
-                acceptButton.className = `btn btn-${form.dataset.confirmVariant}`;
-            } else {
-                acceptButton.className = defaultAcceptClass;
+                return;
             }
-        }
 
-        dialog.showModal();
-        (cancelButtons[0] ?? acceptButton)?.focus();
+            form.dataset.confirmed = 'true';
+
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit(submitter ?? undefined);
+            } else {
+                form.submit();
+            }
+        });
     });
 
-    acceptButton?.addEventListener('click', () => {
-        if (!pendingForm) {
-            closeDialog();
-
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element) || event.defaultPrevented) {
             return;
         }
 
-        const form = pendingForm;
-        const submitter = pendingSubmitter;
+        const link = event.target.closest('a[data-confirm], a[data-unsaved-confirm]');
 
-        pendingForm = null;
-        pendingSubmitter = null;
-        form.dataset.confirmed = 'true';
-        dialog.close();
-
-        if (typeof form.requestSubmit === 'function') {
-            form.requestSubmit(submitter ?? undefined);
-        } else {
-            form.submit();
+        if (!(link instanceof HTMLAnchorElement) || link.target === '_blank') {
+            return;
         }
-    });
 
-    cancelButtons.forEach((button) => {
-        button.addEventListener('click', closeDialog);
-    });
+        if (link.hasAttribute('data-unsaved-confirm') && ! formIsDirty(link.dataset.unsavedSource)) {
+            return;
+        }
 
-    dialog.addEventListener('cancel', (event) => {
+        const config = link.hasAttribute('data-unsaved-confirm')
+            ? {
+                title: link.dataset.unsavedTitle || 'Tinggalkan halaman?',
+                message: link.dataset.unsavedMessage || 'Perubahan yang belum disimpan akan hilang.',
+                confirmLabel: link.dataset.unsavedConfirmLabel || 'Tinggalkan halaman',
+                cancelLabel: link.dataset.unsavedCancelLabel || 'Tetap di halaman',
+                variant: 'warning',
+            }
+            : confirmConfigFrom(link);
+
         event.preventDefault();
-        closeDialog();
-    });
-
-    dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) {
-            closeDialog();
-        }
-    });
-
-    dialog.addEventListener('close', () => {
-        resetDialog();
-
-        if (triggerElement instanceof HTMLElement) {
-            triggerElement.focus();
-        }
-
-        triggerElement = null;
+        requestConfirmation(config).then((confirmed) => {
+            if (confirmed) {
+                window.location.assign(link.href);
+            }
+        });
     });
 }

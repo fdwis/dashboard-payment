@@ -15,11 +15,17 @@ test('runtime ui assets exist locally', function () {
         'public/assets/fonts/inter/Inter-italic.var.woff2',
         'public/assets/fonts/tabler-icons.min.css',
         'public/assets/fonts/tabler/tabler-icons.woff2',
+        'public/assets/fonts/phosphor/duotone/style.css',
+        'public/assets/fonts/phosphor/duotone/Phosphor-Duotone.woff',
         'public/assets/js/plugins/popper.min.js',
         'public/assets/js/plugins/bootstrap.min.js',
         'public/assets/js/plugins/simplebar.min.js',
+        'public/assets/js/plugins/sweetalert2.all.min.js',
+        'public/assets/js/icon/custom-font.js',
         'public/assets/images/favicon.svg',
         'public/assets/images/logo-dark.svg',
+        'public/assets/images/logo-white.svg',
+        'public/assets/images/authentication/img-auth-bg.jpg',
     ];
 
     foreach ($assets as $asset) {
@@ -52,10 +58,18 @@ test('layouts use local assets and contain no demo content, tracking, or inline 
         expect($html)->not->toContain('fomo.codedthemes');
         expect($html)->not->toContain('Buy Now');
         expect($html)->not->toContain('../assets');
+        expect($html)->not->toContain('/api/');
         expect(preg_match('/<script(?![^>]*\bsrc=)[^>]*>/i', $html))->toBe(0);
+        expect($html)->toContain('data-pc-layout="vertical"');
+        expect($html)->toContain('id="offcanvas_pc_layout"');
     }
 
-    expect($app->getContent())->toContain('data-confirm-dialog');
+    expect($auth->getContent())->toContain('auth-wrapper v1');
+    expect($auth->getContent())->not->toContain('class="pc-sidebar"');
+    expect($app->getContent())->toContain('pc-sidebar');
+    expect($app->getContent())->toContain('pc-header');
+    expect($app->getContent())->toContain('pc-footer');
+    expect($app->getContent())->not->toContain('data-confirm-dialog');
 });
 
 test('alert and badge components render accessible variants', function () {
@@ -124,15 +138,12 @@ test('pagination component preserves query string and renders accessible navigat
     expect($html)->toContain('Sebelumnya');
 });
 
-test('confirm modal component has accessible dialog attributes and cancel/accept controls', function () {
-    $html = Blade::render('<x-confirm-modal title="Cabut akses?" confirm-label="Cabut" cancel-label="Batal">Tindakan ini tidak dapat dibatalkan.</x-confirm-modal>');
+test('confirm assets component pushes the local sweetalert plugin once', function () {
+    $component = file_get_contents(base_path('resources/views/components/confirm-assets.blade.php'));
 
-    expect($html)->toContain('<dialog');
-    expect($html)->toContain('aria-labelledby="confirm-dialog-title"');
-    expect($html)->toContain('aria-describedby="confirm-dialog-message"');
-    expect($html)->toContain('Tindakan ini tidak dapat dibatalkan.');
-    expect($html)->toContain('data-confirm-accept');
-    expect($html)->toContain('data-confirm-cancel');
+    expect($component)->toContain("@pushOnce('scripts')");
+    expect($component)->toContain('assets/js/plugins/sweetalert2.all.min.js');
+    expect($component)->toContain('@endPushOnce');
 });
 
 test('javascript modules provide progressive enhancement without logging secrets', function () {
@@ -141,6 +152,9 @@ test('javascript modules provide progressive enhancement without logging secrets
         'resources/js/modules/submit-guard.js',
         'resources/js/modules/copy-secret.js',
         'resources/js/modules/alerts.js',
+        'resources/js/modules/mfa-code-input.js',
+        'resources/js/modules/sidebar.js',
+        'resources/js/modules/theme-settings.js',
     ];
 
     foreach ($moduleFiles as $file) {

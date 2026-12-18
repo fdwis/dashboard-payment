@@ -84,7 +84,7 @@
                     <form method="POST" action="{{ route('portal.referral-notify-configs.restore', $configId) }}"
                           data-confirm="Restore akan mengaktifkan kembali config referral notify ini."
                           data-confirm-title="Restore config?"
-                          data-confirm-button="Restore"
+                          data-confirm-confirm-label="Restore"
                           data-confirm-variant="primary">
                         @csrf
                         <button type="submit" class="btn btn-outline-primary">Restore Config</button>
@@ -94,7 +94,7 @@
                     <form method="POST" action="{{ route('portal.referral-notify-configs.destroy', $configId) }}"
                           data-confirm="Config akan diarsipkan dan tidak aktif untuk pengiriman webhook."
                           data-confirm-title="Arsipkan config?"
-                          data-confirm-button="Arsipkan"
+                          data-confirm-confirm-label="Arsipkan"
                           data-confirm-variant="danger">
                         @csrf
                         @method('DELETE')
@@ -125,7 +125,7 @@
                     <form method="POST" action="{{ route('portal.referral-notify-configs.notify-url.destroy', $configId) }}" class="mt-3"
                           data-confirm="Mencabut URL anak akan mengembalikan penggunaan URL induk sebagai fallback."
                           data-confirm-title="Cabut URL anak?"
-                          data-confirm-button="Cabut URL"
+                          data-confirm-confirm-label="Cabut URL"
                           data-confirm-variant="danger">
                         @csrf
                         @method('DELETE')
@@ -155,7 +155,7 @@
                         <form method="POST" action="{{ route('portal.referral-clients.notify-url.destroy', $parentId) }}" class="mt-3"
                               data-confirm="Mencabut URL induk dapat membuat config tanpa URL fallback."
                               data-confirm-title="Cabut URL induk?"
-                              data-confirm-button="Cabut URL"
+                              data-confirm-confirm-label="Cabut URL"
                               data-confirm-variant="danger">
                             @csrf
                             @method('DELETE')
@@ -166,4 +166,5 @@
             </div>
         @endif
     @endif
+    <x-confirm-assets />
 @endsection

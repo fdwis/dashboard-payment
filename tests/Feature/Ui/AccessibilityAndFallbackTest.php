@@ -60,8 +60,8 @@ test('all POST forms preserve csrf fallback and sensitive forms require confirma
                     $violations[] = $relative.' sensitive form '.$routeName.' missing data-confirm-title';
                 }
 
-                if (! str_contains($formHtml, 'data-confirm-button=')) {
-                    $violations[] = $relative.' sensitive form '.$routeName.' missing data-confirm-button';
+                if (! str_contains($formHtml, 'data-confirm-confirm-label=') && ! str_contains($formHtml, 'data-confirm-button=')) {
+                    $violations[] = $relative.' sensitive form '.$routeName.' missing data-confirm-confirm-label';
                 }
             }
         }
@@ -88,16 +88,17 @@ test('flash, alert, and secret messages remain escaped and accessible', function
     $response->assertSee('data-alert-autodismiss="8000"', false);
 });
 
-test('confirmation dialog and progressive JS support keyboard and fallback behavior', function () {
+test('confirmation helper and progressive JS support keyboard and fallback behavior', function () {
     $confirm = file_get_contents(base_path('resources/js/modules/confirm.js'));
-    $modal = file_get_contents(base_path('resources/views/components/confirm-modal.blade.php'));
+    $assets = file_get_contents(base_path('resources/views/components/confirm-assets.blade.php'));
 
-    expect($modal)->toContain('aria-modal="true"');
-    expect($modal)->toContain('aria-labelledby="confirm-dialog-title"');
-    expect($modal)->toContain('aria-describedby="confirm-dialog-message"');
-    expect($confirm)->toContain("dialog.addEventListener('cancel'");
-    expect($confirm)->toContain('triggerElement.focus()');
-    expect($confirm)->toContain('(cancelButtons[0] ?? acceptButton)?.focus()');
+    expect($assets)->toContain("@pushOnce('scripts')");
+    expect($assets)->toContain('assets/js/plugins/sweetalert2.all.min.js');
+    expect($confirm)->toContain('focusCancel');
+    expect($confirm)->toContain('returnFocus: true');
+    expect($confirm)->toContain('prefers-reduced-motion');
+    expect($confirm)->toContain('window.confirm(text)');
+    expect($confirm)->toContain("closest('a[data-confirm], a[data-unsaved-confirm]')");
 
     foreach (bladeViewFiles() as $file) {
         $contents = (string) file_get_contents($file);

@@ -17,7 +17,7 @@
             <h1 class="h4 mb-1">Detail User Eksternal</h1>
             <p class="text-muted mb-0">Organisasi #{{ $organizationId }} &middot; User #{{ $userId }}</p>
         </div>
-        <a href="{{ route('admin.organizations.users.index', $organizationId) }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('admin.organizations.users.index', $organizationId) }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>
 
     <div class="card mb-3">
@@ -39,7 +39,7 @@
             <form method="POST" action="{{ route('admin.users.status.update', $userId) }}"
                   data-confirm="{{ $isActive ? 'Menonaktifkan user akan memblokir akses user ke portal.' : 'Mengaktifkan kembali user akan memberi akses portal sesuai role.' }}"
                   data-confirm-title="{{ $isActive ? 'Nonaktifkan user?' : 'Aktifkan user?' }}"
-                  data-confirm-button="{{ $isActive ? 'Nonaktifkan' : 'Aktifkan' }}"
+                  data-confirm-confirm-label="{{ $isActive ? 'Nonaktifkan' : 'Aktifkan' }}"
                   data-confirm-variant="{{ $isActive ? 'danger' : 'primary' }}">
                 @csrf
                 @method('PATCH')
@@ -50,4 +50,5 @@
             </form>
         </div>
     </div>
+<x-confirm-assets />
 @endsection

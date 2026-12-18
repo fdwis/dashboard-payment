@@ -48,7 +48,7 @@
                 <form method="POST" action="{{ route('portal.notify-logs.retry', $logId) }}"
                       data-confirm="Sistem akan mengirim ulang webhook untuk notify log ini sesuai aturan Payment Gateway."
                       data-confirm-title="Retry notify?"
-                      data-confirm-button="Retry"
+                      data-confirm-confirm-label="Retry"
                       data-confirm-variant="warning">
                     @csrf
                     <button type="submit" class="btn btn-outline-warning">Retry Notify</button>
@@ -56,4 +56,5 @@
             </div>
         </div>
     @endif
+    <x-confirm-assets />
 @endsection

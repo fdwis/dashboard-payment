@@ -5,24 +5,43 @@
     <title>@yield('title', config('app.name'))</title>
     @include('layouts.partials.head')
 </head>
-<body class="bg-body-tertiary auth-shell">
+<body
+    data-pc-preset="preset-1"
+    data-pc-sidebar-caption="true"
+    data-pc-layout="vertical"
+    data-pc-direction="ltr"
+    data-pc-theme_contrast="false"
+    data-pc-theme="light"
+>
     <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
 
-    <main id="main-content" class="container py-5" tabindex="-1">
-        <div class="row justify-content-center">
-            <div class="col-12 col-sm-10 col-md-7 col-lg-5 col-xl-4">
-                <div class="text-center mb-4">
-                    <img src="{{ asset('assets/images/logo-dark.svg') }}" alt="Dashboard Payment" height="36">
-                </div>
+    <div class="auth-main">
+        <div class="auth-wrapper v1">
+            <div class="auth-form">
+                <main id="main-content" class="w-100 d-flex flex-column align-items-center" tabindex="-1">
+                    <div class="card my-5">
+                        <div class="card-body">
+                            <div class="text-center mb-4">
+                                <a href="{{ url('/') }}" class="d-inline-block">
+                                    <img src="{{ asset('assets/images/logo-dark.svg') }}" alt="{{ config('app.name') }}" class="img-fluid" data-logo data-logo-light="{{ asset('assets/images/logo-dark.svg') }}" data-logo-dark="{{ asset('assets/images/logo-white.svg') }}">
+                                </a>
+                            </div>
 
-                @include('layouts.partials.flash')
+                            @include('layouts.partials.flash')
 
-                @yield('content')
+                            @yield('content')
+                        </div>
+                    </div>
+                </main>
             </div>
         </div>
-    </main>
+    </div>
 
+    @include('layouts.partials.theme-settings')
+
+    <script src="{{ asset('assets/js/icon/custom-font.js') }}"></script>
     <script src="{{ asset('assets/js/plugins/popper.min.js') }}"></script>
+    <script src="{{ asset('assets/js/plugins/simplebar.min.js') }}"></script>
     <script src="{{ asset('assets/js/plugins/bootstrap.min.js') }}"></script>
     @stack('scripts')
 </body>

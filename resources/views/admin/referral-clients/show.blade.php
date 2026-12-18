@@ -54,7 +54,7 @@
                 <form method="POST" action="{{ route('admin.referral-clients.update', $referralClientId) }}" novalidate
                       data-confirm="Perubahan kode referal akan memengaruhi mapping client dan transaksi berikutnya."
                       data-confirm-title="Ubah kode referal?"
-                      data-confirm-button="Simpan"
+                      data-confirm-confirm-label="Simpan"
                       data-confirm-variant="primary">
                     @csrf
                     @method('PATCH')
@@ -91,7 +91,7 @@
                     <form method="POST" action="{{ route('admin.referral-clients.notify-url.destroy', $referralClientId) }}" class="mt-3"
                           data-confirm="Mencabut URL induk akan menonaktifkan fallback webhook untuk seluruh config anak."
                           data-confirm-title="Cabut URL induk?"
-                          data-confirm-button="Cabut URL"
+                          data-confirm-confirm-label="Cabut URL"
                           data-confirm-variant="danger">
                         @csrf
                         @method('DELETE')
@@ -101,4 +101,5 @@
             </div>
         </div>
     @endif
+    <x-confirm-assets />
 @endsection

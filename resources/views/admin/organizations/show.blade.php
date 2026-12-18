@@ -63,7 +63,7 @@
             <form method="POST" action="{{ route('admin.organizations.update', $organizationId) }}" novalidate
                   data-confirm="Perubahan nama atau kode referal akan memengaruhi identitas organisasi di Payment Gateway."
                   data-confirm-title="Simpan perubahan organisasi?"
-                  data-confirm-button="Simpan"
+                  data-confirm-confirm-label="Simpan"
                   data-confirm-variant="primary">
                 @csrf
                 @method('PATCH')
@@ -98,7 +98,7 @@
                 <form method="POST" action="{{ route('admin.organizations.destroy', $organizationId) }}"
                       data-confirm="Revoke akan menonaktifkan organisasi dan OAuth client. Portal tenant langsung diblokir."
                       data-confirm-title="Revoke organisasi?"
-                      data-confirm-button="Revoke"
+                      data-confirm-confirm-label="Revoke"
                       data-confirm-variant="danger">
                     @csrf
                     @method('DELETE')
@@ -107,4 +107,5 @@
             </div>
         </div>
     @endif
+<x-confirm-assets />
 @endsection

@@ -39,7 +39,7 @@
             <form method="POST" action="{{ route('account.password.update') }}" novalidate
                   data-confirm="Setelah password diubah, sesi lain akan dikeluarkan dari akun Anda."
                   data-confirm-title="Ubah password?"
-                  data-confirm-button="Simpan Password"
+                  data-confirm-confirm-label="Simpan Password"
                   data-confirm-variant="primary">
                 @csrf
                 @method('PUT')
@@ -110,7 +110,7 @@
             <form method="POST" action="{{ route('account.email.update') }}" novalidate
                   data-confirm="Link verifikasi akan dikirim ke email baru. Email lama tetap aktif sampai verifikasi selesai."
                   data-confirm-title="Ubah email akun?"
-                  data-confirm-button="Kirim Verifikasi"
+                  data-confirm-confirm-label="Kirim Verifikasi"
                   data-confirm-variant="primary">
                 @csrf
                 @method('PUT')
@@ -150,4 +150,5 @@
             </form>
         </div>
     </div>
+<x-confirm-assets />
 @endsection

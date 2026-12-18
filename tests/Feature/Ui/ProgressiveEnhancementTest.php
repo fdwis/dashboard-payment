@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use Illuminate\Http\Client\Request as ClientRequest;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\AdminTestHelpers;
 use Tests\Support\PortalTestHelpers;
@@ -18,17 +17,6 @@ function fullUiSession(): array
         'auth.last_activity_at' => now()->toIso8601String(),
     ];
 }
-
-test('confirm modal exposes accessible dialog attributes', function () {
-    $html = Blade::render('<x-confirm-modal>Konfirmasi</x-confirm-modal>');
-
-    expect($html)->toContain('<dialog');
-    expect($html)->toContain('aria-modal="true"');
-    expect($html)->toContain('aria-labelledby="confirm-dialog-title"');
-    expect($html)->toContain('aria-describedby="confirm-dialog-message"');
-    expect($html)->toContain('data-confirm-accept');
-    expect($html)->toContain('data-confirm-cancel');
-});
 
 test('account security forms require confirmation and flash status auto dismisses accessibly', function () {
     $user = User::factory()->internalAdmin()->create();
@@ -72,7 +60,7 @@ test('sensitive admin forms render confirmation metadata', function () {
     $organization = $this->get('/admin/organizations/5')->assertOk();
     $organization->assertSee('data-confirm-title="Simpan perubahan organisasi?"', false);
     $organization->assertSee('data-confirm-title="Revoke organisasi?"', false);
-    $organization->assertSee('data-confirm-button="Revoke"', false);
+    $organization->assertSee('data-confirm-confirm-label="Revoke"', false);
 
     $oauth = $this->get('/admin/oauth-clients/7')->assertOk();
     $oauth->assertSee('data-confirm-title="Regenerasi secret?"', false);
@@ -141,9 +129,23 @@ test('sensitive portal forms render confirmation metadata and members do not see
 test('progressive enhancement modules keep fallback behavior and accessible feedback', function () {
     $confirm = file_get_contents(base_path('resources/js/modules/confirm.js'));
     expect($confirm)->toContain('event.preventDefault()');
-    expect($confirm)->toContain('dialog.showModal()');
+    expect($confirm)->toContain('window.Swal.fire');
+    expect($confirm)->toContain('buttonsStyling: false');
+    expect($confirm)->toContain('window.confirm(text)');
     expect($confirm)->toContain('requestSubmit');
     expect($confirm)->not->toContain('console.log');
+
+    $theme = file_get_contents(base_path('resources/js/modules/theme-settings.js'));
+    expect($theme)->toContain('prefers-color-scheme: dark');
+    expect($theme)->toContain('localStorage');
+    expect($theme)->toContain('aria-pressed');
+    expect($theme)->not->toContain('console.log');
+
+    $otp = file_get_contents(base_path('resources/js/modules/mfa-code-input.js'));
+    expect($otp)->toContain('data-otp-box');
+    expect($otp)->toContain('clipboardData');
+    expect($otp)->toContain('ArrowLeft');
+    expect($otp)->not->toContain('console.log');
 
     $guard = file_get_contents(base_path('resources/js/modules/submit-guard.js'));
     expect($guard)->toContain('aria-busy');

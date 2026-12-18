@@ -17,7 +17,7 @@
             <h1 class="h4 mb-1">Detail IP Whitelist</h1>
             <p class="text-muted mb-0">ID: {{ $entryId }}</p>
         </div>
-        <a href="{{ route('admin.ip-whitelists.index') }}" class="btn btn-outline-secondary btn-sm">Kembali</a>
+        <a href="{{ route('admin.ip-whitelists.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>
 
     <x-alert variant="warning" :dismissible="false">
@@ -69,7 +69,7 @@
                 <form method="POST" action="{{ route('admin.ip-whitelists.destroy', $entryId) }}"
                       data-confirm="Entri IP whitelist akan dinonaktifkan tanpa hard delete."
                       data-confirm-title="Nonaktifkan entri?"
-                      data-confirm-button="Nonaktifkan"
+                      data-confirm-confirm-label="Nonaktifkan"
                       data-confirm-variant="danger">
                     @csrf
                     @method('DELETE')
@@ -78,4 +78,5 @@
             </div>
         </div>
     @endif
+<x-confirm-assets />
 @endsection
