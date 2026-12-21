@@ -19,7 +19,7 @@ test('webhook key routes require super admin', function () {
     Http::assertNothingSent();
 });
 
-test('super admin can issue activate revoke keys and secret is shown once', function () {
+test('super admin can issue activate revoke keys and issue secret is shown once', function () {
     $recorded = [];
     Http::fake(function (ClientRequest $request) use (&$recorded) {
         $recorded[] = $request;
@@ -34,7 +34,19 @@ test('super admin can issue activate revoke keys and secret is shown once', func
             ], 200);
         }
 
-        return Http::response(['data' => ['key_id' => 'key-1', 'signing_secret' => 'signing-secret-once']], 200);
+        if ($request->method() === 'POST'
+            && str_ends_with($request->url(), '/api/admin/referral-clients/1/webhook-keys')) {
+            return Http::response([
+                'data' => ['key_id' => 'key-1', 'status' => 'pending'],
+                'server_key' => 'server-key-once',
+            ], 201);
+        }
+
+        if (str_ends_with($request->url(), '/activate')) {
+            return Http::response(['data' => ['key_id' => 'key-1', 'status' => 'active']], 200);
+        }
+
+        return Http::response(['data' => ['key_id' => 'key-1', 'status' => 'revoked']], 200);
     });
     $this->actingAsFullAdmin('super-admin');
 
@@ -42,15 +54,24 @@ test('super admin can issue activate revoke keys and secret is shown once', func
 
     $this->get('/admin/referral-clients/1/webhook-keys')
         ->assertOk()
-        ->assertSee('signing-secret-once')
+        ->assertSee('server-key-once')
         ->assertSee('key-1')
-        ->assertSee('Tidak ada aksi');
+        ->assertSee('Tidak ada aksi')
+        ->assertSee('Untuk rotasi');
 
     $this->get('/admin/referral-clients/1/webhook-keys')
         ->assertOk()
-        ->assertDontSee('signing-secret-once');
+        ->assertDontSee('server-key-once');
 
-    $this->from('/admin/referral-clients/1/webhook-keys')->post('/admin/webhook-keys/key-1/activate')->assertRedirect('/admin/referral-clients/1/webhook-keys');
+    $this->from('/admin/referral-clients/1/webhook-keys')
+        ->followingRedirects()
+        ->post('/admin/webhook-keys/key-1/activate')
+        ->assertOk()
+        ->assertSee('Signing key berhasil diaktifkan/dirotasi.')
+        ->assertDontSee('Signing Key Secret')
+        ->assertDontSee('server-key-once')
+        ->assertDontSee('secret baru hanya ditampilkan sekali');
+
     $this->from('/admin/referral-clients/1/webhook-keys')->post('/admin/webhook-keys/key-1/revoke')->assertRedirect('/admin/referral-clients/1/webhook-keys');
 
     expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/referral-clients/1/webhook-keys');

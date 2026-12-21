@@ -51,7 +51,7 @@ class ReferralService
         return $this->gateway->put(
             $actor,
             '/referral-clients/'.rawurlencode((string) $id).'/notify-url',
-            ['url' => $url],
+            ['url_notify' => $url],
         )->data ?? [];
     }
 

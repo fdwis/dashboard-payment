@@ -39,11 +39,14 @@ test('owner issues activates revokes keys and secret is shown once', function ()
         }
 
         if ($request->url() === 'http://gateway.test/api/portal/referral-clients/5/webhook-keys') {
-            return Http::response(['data' => ['key_id' => 'key-1', 'signing_secret' => 'signing-secret-once']], 201);
+            return Http::response([
+                'data' => ['key_id' => 'key-1', 'status' => 'pending'],
+                'server_key' => 'portal-server-key-once',
+            ], 201);
         }
 
         if (str_ends_with($request->url(), '/activate')) {
-            return Http::response(['data' => ['key_id' => 'key-1', 'signing_secret' => 'signing-secret-rotated']], 200);
+            return Http::response(['data' => ['key_id' => 'key-1', 'status' => 'active']], 200);
         }
 
         return Http::response(['data' => ['key_id' => 'key-1', 'status' => 'revoked']], 200);
@@ -54,29 +57,27 @@ test('owner issues activates revokes keys and secret is shown once', function ()
         ->assertRedirect('/portal/referral-clients/5/webhook-keys');
 
     $index = $this->get('/portal/referral-clients/5/webhook-keys')->assertOk();
-    $index->assertSee('signing-secret-once');
+    $index->assertSee('portal-server-key-once');
     $index->assertSee('key-1');
     $index->assertSee('&lt;b&gt;key&lt;/b&gt;', false);
     $index->assertDontSee('<b>key</b>', false);
     $index->assertSee('Tidak ada aksi');
     $index->assertSee('data-confirm-title="Terbitkan signing key?"', false);
+    $index->assertSee('Untuk rotasi');
     $index->assertDontSee(route('portal.webhook-keys.revoke', 'key-2'));
 
     $this->get('/portal/referral-clients/5/webhook-keys')
         ->assertOk()
-        ->assertDontSee('signing-secret-once');
+        ->assertDontSee('portal-server-key-once');
 
     $this->from('/portal/referral-clients/5/webhook-keys')
+        ->followingRedirects()
         ->post('/portal/webhook-keys/key-1/activate')
-        ->assertRedirect('/portal/referral-clients/5/webhook-keys');
-
-    $this->get('/portal/referral-clients/5/webhook-keys')
         ->assertOk()
-        ->assertSee('signing-secret-rotated');
-
-    $this->get('/portal/referral-clients/5/webhook-keys')
-        ->assertOk()
-        ->assertDontSee('signing-secret-rotated');
+        ->assertSee('Signing key berhasil diaktifkan/dirotasi.')
+        ->assertDontSee('Signing Key Secret')
+        ->assertDontSee('portal-server-key-once')
+        ->assertDontSee('secret baru hanya ditampilkan sekali');
 
     $this->from('/portal/referral-clients/5/webhook-keys')
         ->post('/portal/webhook-keys/key-1/revoke')

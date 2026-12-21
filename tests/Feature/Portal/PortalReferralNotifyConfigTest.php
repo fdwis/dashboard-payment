@@ -161,7 +161,7 @@ test('owner and admin manage referral notify configs urls and parent url', funct
 
     expect(collect($recorded)->contains(fn (ClientRequest $request): bool => $request->method() === 'PUT'
         && $request->url() === 'http://gateway.test/api/portal/referral-notify-configs/8/notify-url'
-        && json_decode($request->body(), true) === ['url' => 'https://new.example.test/hook']))->toBeTrue();
+        && json_decode($request->body(), true) === ['url_notify' => 'https://new.example.test/hook']))->toBeTrue();
     expect(collect($recorded)->contains(fn (ClientRequest $request): bool => $request->method() === 'DELETE'
         && $request->url() === 'http://gateway.test/api/portal/referral-notify-configs/8/notify-url'))->toBeTrue();
     expect(collect($recorded)->contains(fn (ClientRequest $request): bool => $request->method() === 'DELETE'
@@ -170,7 +170,7 @@ test('owner and admin manage referral notify configs urls and parent url', funct
         && $request->url() === 'http://gateway.test/api/portal/referral-notify-configs/8/restore'))->toBeTrue();
     expect(collect($recorded)->contains(fn (ClientRequest $request): bool => $request->method() === 'PUT'
         && $request->url() === 'http://gateway.test/api/portal/referral-clients/1/notify-url'
-        && json_decode($request->body(), true) === ['url' => 'https://parent-new.example.test/hook']))->toBeTrue();
+        && json_decode($request->body(), true) === ['url_notify' => 'https://parent-new.example.test/hook']))->toBeTrue();
     expect(collect($recorded)->contains(fn (ClientRequest $request): bool => $request->method() === 'DELETE'
         && $request->url() === 'http://gateway.test/api/portal/referral-clients/1/notify-url'))->toBeTrue();
 
@@ -192,6 +192,12 @@ test('referral notify config validates input locally', function () {
         ->put('/portal/referral-notify-configs/8/notify-url', ['url' => 'bukan-url'])
         ->assertSessionHasErrors('url');
 
+    $this->from('/portal/referral-notify-configs/8')
+        ->put('/portal/referral-notify-configs/8/notify-url', [
+            'url' => 'https://example.test/'.str_repeat('a', 256),
+        ])
+        ->assertSessionHasErrors(['url' => 'URL webhook maksimal 255 karakter.']);
+
     Http::assertNothingSent();
 });
 
@@ -200,7 +206,7 @@ test('referral notify config maps url policy 422 and archive conflict 409', func
         if ($request->method() === 'PUT') {
             return Http::response([
                 'message' => 'URL tidak valid.',
-                'errors' => ['url' => ['URL tidak diizinkan oleh kebijakan.']],
+                'errors' => ['url_notify' => ['URL tidak diizinkan oleh kebijakan.']],
             ], 422);
         }
 
@@ -211,7 +217,7 @@ test('referral notify config maps url policy 422 and archive conflict 409', func
     $this->from('/portal/referral-notify-configs/8')
         ->put('/portal/referral-notify-configs/8/notify-url', ['url' => 'https://evil.example.test/hook'])
         ->assertRedirect('/portal/referral-notify-configs/8')
-        ->assertSessionHasErrors('url');
+        ->assertSessionHasErrors(['url' => 'URL tidak diizinkan oleh kebijakan.']);
 
     $this->from('/portal/referral-notify-configs/8')
         ->delete('/portal/referral-notify-configs/8')

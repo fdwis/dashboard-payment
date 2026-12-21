@@ -24,7 +24,7 @@ class UpdateNotifyUrlRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'url' => ['required', 'string', 'max:2048', 'url:http,https'],
+            'url' => ['required', 'string', 'max:255', 'url:http,https'],
         ];
     }
 
@@ -36,7 +36,7 @@ class UpdateNotifyUrlRequest extends FormRequest
         return [
             'url.required' => 'URL webhook wajib diisi.',
             'url.url' => 'URL webhook harus berupa URL HTTP/HTTPS yang valid.',
-            'url.max' => 'URL webhook maksimal 2048 karakter.',
+            'url.max' => 'URL webhook maksimal 255 karakter.',
         ];
     }
 }

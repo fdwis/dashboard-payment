@@ -386,6 +386,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
 - **File yang diubah:** `app/Http/Controllers/Admin/ReferralController.php`, `app/Http/Controllers/Admin/NotifyUrlController.php`, request Admin, `resources/views/admin/referral-clients/*.blade.php`
+- **Catatan kontrak (2026-12-21):** `PUT /admin/referral-clients/{id}/notify-url` mengirim body Gateway `url_notify` (maks. 255 karakter), bukan `url`. Error `422` Gateway pada `errors.url_notify` dipetakan ke field form `url` dan pesannya harus terlihat. Lihat T-DOC-01.
 
 ### T-30 â€” Referral notify config & URL anak
 
@@ -398,6 +399,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 6 jam
 - **File yang diubah:** `app/Http/Controllers/Admin/ReferralNotifyConfigController.php`, `app/Http/Controllers/Admin/NotifyUrlController.php`, request Admin, `resources/views/admin/referral-notify-configs/*.blade.php`
+- **Catatan kontrak (2026-12-21):** `PUT /admin/referral-notify-configs/{id}/notify-url` mengirim body Gateway `url_notify` (maks. 255 karakter), bukan `url`. Error `422` Gateway pada `errors.url_notify` dipetakan ke field form `url` dan pesannya harus terlihat. Lihat T-DOC-01.
 
 ### T-31 â€” Webhook signing key admin
 
@@ -410,6 +412,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 4 jam
 - **File yang diubah:** `app/Http/Controllers/Admin/WebhookKeyController.php`, `resources/views/admin/webhook-keys/*.blade.php`, `routes/admin.php`
+- **Catatan kontrak (2026-12-21):** Respons issue mengembalikan `server_key` di level atas dan secret ditampilkan sekali saat issue. Aktivasi hanya mengaktifkan key `pending`, respons metadata-only tanpa secret. Rotasi adalah issue key baru lalu activate. Tidak ada read-back secret; copy UI tidak boleh menjanjikan secret saat aktivasi. Lihat T-56.
 
 ### T-32 â€” IP whitelist admin
 
@@ -510,6 +513,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
 - **File yang diubah:** `app/Http/Controllers/Portal/ReferralNotifyConfigController.php` (atau `ReferralController.php`), `app/Http/Controllers/Portal/NotifyUrlController.php`, request Portal, `resources/views/portal/referral-notify-configs/*.blade.php`
+- **Catatan kontrak (2026-12-21):** `PUT` untuk URL anak dan URL induk portal mengirim body Gateway `url_notify` (maks. 255 karakter), bukan `url`. Error `422` Gateway pada `errors.url_notify` dipetakan ke field form `url` dan pesannya harus terlihat. Lihat T-DOC-01.
 
 ### T-40 â€” Webhook signing key portal
 
@@ -522,6 +526,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
 - **File yang diubah:** `app/Http/Controllers/Portal/WebhookKeyController.php`, `resources/views/portal/webhook-keys/*.blade.php`, `routes/portal.php`
+- **Catatan kontrak (2026-12-21):** Respons issue mengembalikan `server_key` di level atas dan secret ditampilkan sekali saat issue. Aktivasi hanya mengaktifkan key `pending`, respons metadata-only tanpa secret. Rotasi adalah issue key baru lalu activate. Tidak ada read-back secret; copy UI tidak boleh menjanjikan secret saat aktivasi. Lihat T-56.
 
 ### T-41 â€” IP whitelist portal
 

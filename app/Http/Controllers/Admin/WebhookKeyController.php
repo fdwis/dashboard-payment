@@ -35,7 +35,7 @@ class WebhookKeyController extends Controller
     public function store(Request $request, string $parent): RedirectResponse
     {
         $responsePayload = $this->keys->issue($request->user(), $parent);
-        $secret = $this->payload->secret($responsePayload, ['signing_secret', 'signing_key', 'secret', 'plain_secret']);
+        $secret = $this->payload->secret($responsePayload, ['server_key', 'signing_secret', 'signing_key', 'secret', 'plain_secret']);
 
         if ($secret !== null) {
             $this->secrets->flash(
@@ -52,16 +52,7 @@ class WebhookKeyController extends Controller
 
     public function activate(Request $request, string $keyId): RedirectResponse
     {
-        $responsePayload = $this->keys->activate($request->user(), $keyId);
-        $secret = $this->payload->secret($responsePayload, ['signing_secret', 'signing_key', 'secret', 'plain_secret']);
-
-        if ($secret !== null) {
-            $this->secrets->flash(
-                'Signing Key Secret',
-                $secret,
-                'Salin dan simpan signing key ini sekarang. Secret hanya ditampilkan sekali dan tidak dapat dilihat ulang.',
-            );
-        }
+        $this->keys->activate($request->user(), $keyId);
 
         return redirect()
             ->back()

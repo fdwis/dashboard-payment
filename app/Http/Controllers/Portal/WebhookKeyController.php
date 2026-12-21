@@ -47,8 +47,7 @@ class WebhookKeyController extends Controller
 
     public function activate(Request $request, string $keyId): RedirectResponse
     {
-        $responsePayload = $this->keys->activate($request->user(), $keyId);
-        $this->flashSecret($responsePayload);
+        $this->keys->activate($request->user(), $keyId);
 
         return redirect()
             ->back()
@@ -69,7 +68,7 @@ class WebhookKeyController extends Controller
      */
     private function flashSecret(array $responsePayload): void
     {
-        $secret = $this->payload->secret($responsePayload, ['signing_secret', 'signing_key', 'secret', 'plain_secret']);
+        $secret = $this->payload->secret($responsePayload, ['server_key', 'signing_secret', 'signing_key', 'secret', 'plain_secret']);
 
         if ($secret !== null) {
             $this->secrets->flash(

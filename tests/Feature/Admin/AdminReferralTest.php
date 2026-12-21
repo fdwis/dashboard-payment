@@ -70,7 +70,7 @@ test('super admin manages referral parent and parent notify url', function () {
     expect(json_decode($patch->body(), true))->toBe(['code_referal' => '222222']);
     $urlPut = collect($recorded)->first(fn (ClientRequest $request) => $request->method() === 'PUT');
     expect($urlPut->url())->toBe('http://gateway.test/api/admin/referral-clients/3/notify-url');
-    expect(json_decode($urlPut->body(), true))->toBe(['url' => 'https://example.test/hook']);
+    expect(json_decode($urlPut->body(), true))->toBe(['url_notify' => 'https://example.test/hook']);
     expect(collect($recorded)->contains(fn (ClientRequest $request) => $request->method() === 'DELETE' && $request->url() === 'http://gateway.test/api/admin/referral-clients/3/notify-url'))->toBeTrue();
 });
 
@@ -80,7 +80,10 @@ test('referral parent maps 409 lock and 422 url policy errors', function () {
             return Http::response(['message' => 'Kode referal terkunci.'], 409);
         }
 
-        return Http::response(['message' => 'URL tidak valid.', 'errors' => ['url' => ['URL tidak valid.']]], 422);
+        return Http::response([
+            'message' => 'URL tidak valid.',
+            'errors' => ['url_notify' => ['URL tidak diizinkan oleh kebijakan.']],
+        ], 422);
     });
     $this->actingAsFullAdmin('super-admin');
 
@@ -92,7 +95,34 @@ test('referral parent maps 409 lock and 422 url policy errors', function () {
     $this->from('/admin/referral-clients/3')
         ->put('/admin/referral-clients/3/notify-url', ['url' => 'https://example.test/hook'])
         ->assertRedirect('/admin/referral-clients/3')
-        ->assertSessionHasErrors('url');
+        ->assertSessionHasErrors(['url' => 'URL tidak diizinkan oleh kebijakan.']);
+});
+
+test('referral parent notify url policy error is visible on the form', function () {
+    Http::fake(function (ClientRequest $request) {
+        if ($request->method() === 'PUT') {
+            return Http::response([
+                'message' => 'URL tidak valid.',
+                'errors' => ['url_notify' => ['URL tidak diizinkan oleh kebijakan.']],
+            ], 422);
+        }
+
+        return Http::response(['data' => [
+            'id' => 3,
+            'client_id' => 'client-3',
+            'code_referal' => '111111',
+            'url_notify' => null,
+            'url_approval_status' => 'not_configured',
+        ]], 200);
+    });
+    $this->actingAsFullAdmin('super-admin');
+
+    $this->from('/admin/referral-clients/3')
+        ->followingRedirects()
+        ->put('/admin/referral-clients/3/notify-url', ['url' => 'https://example.test/hook'])
+        ->assertOk()
+        ->assertSee('Periksa kembali isian formulir.')
+        ->assertSee('URL tidak diizinkan oleh kebijakan.');
 });
 
 test('super admin manages referral notify config archive restore and child url', function () {
@@ -151,7 +181,11 @@ test('super admin manages referral notify config archive restore and child url',
     ]);
     expect(collect($recorded)->contains(fn (ClientRequest $request) => $request->method() === 'DELETE' && $request->url() === 'http://gateway.test/api/admin/referral-notify-configs/8'))->toBeTrue();
     expect(collect($recorded)->contains(fn (ClientRequest $request) => $request->method() === 'POST' && $request->url() === 'http://gateway.test/api/admin/referral-notify-configs/8/restore'))->toBeTrue();
-    expect(collect($recorded)->contains(fn (ClientRequest $request) => $request->method() === 'PUT' && $request->url() === 'http://gateway.test/api/admin/referral-notify-configs/8/notify-url'))->toBeTrue();
+    expect(collect($recorded)->contains(
+        fn (ClientRequest $request) => $request->method() === 'PUT'
+            && $request->url() === 'http://gateway.test/api/admin/referral-notify-configs/8/notify-url'
+            && json_decode($request->body(), true) === ['url_notify' => 'https://new.example.test/hook'],
+    ))->toBeTrue();
 });
 
 test('referral notify config validates input', function () {
@@ -163,6 +197,12 @@ test('referral notify config validates input', function () {
         'jenis_pembayaran_id' => '',
         'display_name' => '',
     ])->assertSessionHasErrors(['referal_client_id', 'jenis_pembayaran_id', 'display_name']);
+
+    $this->from('/admin/referral-notify-configs/8')
+        ->put('/admin/referral-notify-configs/8/notify-url', [
+            'url' => 'https://example.test/'.str_repeat('a', 256),
+        ])
+        ->assertSessionHasErrors(['url' => 'URL webhook maksimal 255 karakter.']);
 
     Http::assertNothingSent();
 });

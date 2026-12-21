@@ -149,7 +149,7 @@ test('sandbox enforces locked code referal and url policy', function () {
 
     expectSandboxException(
         fn () => $admin->put($internal, '/referral-notify-configs/'.rawurlencode((string) $configId).'/notify-url', [
-            'url' => $invalidUrl,
+            'url_notify' => $invalidUrl,
         ]),
         [422],
         'validation_failed',

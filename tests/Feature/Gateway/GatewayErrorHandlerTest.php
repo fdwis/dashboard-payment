@@ -17,6 +17,8 @@ beforeEach(function () {
             '404' => new GatewayException('not_found', 404, 'gw-404', [], null, 'Data tidak ditemukan.'),
             '409' => new GatewayException('conflict', 409, 'gw-409', [], null, 'Kode referal terkunci.'),
             '422' => new GatewayException('validation_failed', 422, 'gw-422', ['email' => ['Email sudah digunakan.']], null, 'Data yang dikirim tidak valid.'),
+            '422-url-notify' => new GatewayException('validation_failed', 422, 'gw-422-url', ['url_notify' => ['URL tidak diizinkan oleh kebijakan.']], null, 'Data yang dikirim tidak valid.'),
+            '422-unmapped' => new GatewayException('validation_failed', 422, 'gw-422-unmapped', ['kode_gateway' => ['Kode tidak dikenal.']], null, 'Data yang dikirim tidak valid.'),
             '429' => new GatewayException('rate_limited', 429, 'gw-429', [], 60, 'Terlalu banyak permintaan ke Payment Gateway. Silakan coba lagi beberapa saat lagi.'),
             '503' => new GatewayException('gateway_unavailable', 503, 'gw-503', [], null, 'Layanan Payment Gateway sedang tidak dapat diakses. Silakan coba lagi beberapa saat lagi.'),
             '502' => new GatewayException('invalid_response', 502, 'gw-502', [], null, 'Respons Payment Gateway tidak dapat diproses.'),
@@ -118,6 +120,26 @@ test('gateway 422 redirects back with field errors without flashing sensitive in
         ->assertJsonPath('message', 'Data yang dikirim tidak valid.')
         ->assertJsonPath('errors.email.0', 'Email sudah digunakan.')
         ->assertJsonPath('request_id', 'gw-422');
+});
+
+test('gateway 422 maps url_notify error to dashboard url field', function () {
+    $this->from('/admin/referral-clients/109')
+        ->post('/_test/gateway/422-url-notify', [
+            'url' => 'http://payment-gateway.test/api/test',
+        ])
+        ->assertRedirect('/admin/referral-clients/109')
+        ->assertSessionHasErrors(['url' => 'URL tidak diizinkan oleh kebijakan.']);
+
+    expect(session()->getOldInput('url'))->toBe('http://payment-gateway.test/api/test');
+});
+
+test('gateway 422 exposes unmapped field errors as gateway alert fallback', function () {
+    $this->from('/admin/referral-clients/109')
+        ->post('/_test/gateway/422-unmapped', [
+            'url' => 'http://payment-gateway.test/api/test',
+        ])
+        ->assertRedirect('/admin/referral-clients/109')
+        ->assertSessionHasErrors(['gateway' => 'Kode tidak dikenal.']);
 });
 
 test('gateway 429 returns rate limit page and json with retry after header', function () {

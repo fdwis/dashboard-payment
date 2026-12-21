@@ -524,6 +524,22 @@ Semua route web memakai session cookie Dashboard, CSRF, dan middleware sesuai ar
 5. Response Gateway dipetakan ke hasil sukses atau error aman; mutasi tidak di-retry otomatis.
 6. GET boleh dicoba ulang dengan assertion baru; error timeout/5xx ditampilkan sebagai error aman.
 
+### Kontrak Payload URL Webhook (`notify-url`)
+- Endpoint: `PUT|DELETE /api/admin/referral-clients/{id}/notify-url`, `PUT|DELETE /api/admin/referral-notify-configs/{id}/notify-url`, `PUT|DELETE /api/portal/referral-clients/{parentId}/notify-url`, dan `PUT|DELETE /api/portal/referral-notify-configs/{configId}/notify-url`.
+- Body `PUT` wajib memakai field Gateway `url_notify` (string, maksimal 255 karakter) dan boleh menyertakan `reason` opsional (maksimal 1000 karakter). Dashboard tidak mengirim field `url` ke Gateway; field form Dashboard `url` dipetakan ke `url_notify` pada service.
+- `DELETE` tidak memerlukan body URL.
+- Gateway dapat mengembalikan `422` dengan format validasi Laravel, misalnya `errors.url_notify` untuk field wajib, batas panjang, atau `NotifyUrlPolicy`. Dashboard memetakan error `url_notify` ke field form `url` dan menampilkan pesan yang dapat ditindaklanjuti; alert tidak boleh berhenti pada pesan generik bila Gateway memberikan pesan aman yang relevan.
+- Dashboard tidak menduplikasi aturan `NotifyUrlPolicy`; validasi URL final tetap di Gateway. Kontrak rinci dan daftar field mengikuti `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`.
+
+### Kontrak Lifecycle Signing Key Webhook
+- **Issue key:** `POST /api/admin/referral-clients/{parentId}/webhook-keys` atau endpoint portal yang setara membuat key berstatus `pending` dan mengembalikan `{"data": {...metadata...}, "server_key": "<secret>"}`. `server_key` adalah string heksadesimal 64 karakter dan hanya dikembalikan pada respons issue ini. Dashboard menampilkan `server_key` satu kali melalui `SecretReveal`; secret tidak boleh dicatat ke log/audit, disimpan di session jangka panjang, atau ditampilkan ulang.
+- **List key:** `GET` hanya mengembalikan metadata (`key_id`, status, timestamp) tanpa secret.
+- **Aktivasi:** `POST .../webhook-keys/{keyId}/activate` hanya mengaktifkan key `pending`; key aktif sebelumnya menjadi `retiring`. Respons hanya metadata dan tidak memuat secret. Dashboard tidak boleh mencari atau menampilkan secret pada respons aktivasi.
+- **Rotasi:** terbitkan key baru, simpan `server_key` yang tampil saat penerbitan, lalu aktifkan key baru tersebut. Tidak ada mekanisme read-back secret.
+- **Revoke:** key yang dicabut tidak dapat digunakan kembali; secret tidak dikembalikan.
+- **Secret hilang:** secret lama tidak dapat dipulihkan. Pengguna harus menerbitkan key baru dan menyimpan secret-nya saat issue.
+- Copy UI wajib menyatakan bahwa secret hanya tampil saat penerbitan key, bukan saat aktivasi. Kontrak rinci mengikuti `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md` dan lifecycle Gateway.
+
 ### Alur Domain Utama
 - **Provisioning organisasi:** super-admin membuat organisasi dengan nama + `code_referal`; Gateway membuat organisasi, OAuth client, referral parent, dan `code_referal` secara atomik. Secret client hanya ditampilkan sekali.
 - **Update/revoke organisasi:** update tunduk pada lock `code_referal`; revoke menonaktifkan organisasi dan OAuth client tanpa hard delete; portal tenant langsung diblokir.
@@ -531,7 +547,7 @@ Semua route web memakai session cookie Dashboard, CSRF, dan middleware sesuai ar
 - **Manajemen role internal:** hanya developer root dapat memberi/mencabut role `admin`; target root, assignment `super-admin`, dan field tambahan ditolak.
 - **OAuth client:** internal super-admin dapat provisioning/revoke/penuh; Owner hanya nama/regenerate secret milik sendiri; client revoked tidak dapat diedit/diregenerasi.
 - **Referral & URL:** referral parent hanya dikelola internal; `code_referal` terkunci setelah tagihan/transaksi (`409`); URL induk menjadi fallback; URL wajib lolos `NotifyUrlPolicy` (`422`); DELETE config adalah archive; auto-approval massal hanya via CLI Gateway.
-- **Signing key webhook:** hanya super-admin internal dan Owner; status `pending`, `active`, `retiring`, `revoked`; secret hanya tampil sekali saat issue/rotate.
+- **Signing key webhook:** hanya super-admin internal dan Owner; status `pending`, `active`, `retiring`, `revoked`; `server_key` hanya dikembalikan dan ditampilkan sekali saat issue; aktivasi metadata-only tanpa secret; rotasi adalah issue key baru lalu activate; tidak ada read-back secret.
 - **IP whitelist:** CIDR kanonis; revoke menonaktifkan tanpa hard delete; UI wajib menampilkan `enforcement_active: false`.
 - **Notify log/retry:** internal staff/super-admin dan Owner/Admin sesuai kewenangan; Member read-only; payload sensitif diredaksi.
 - **Data & audit:** read-only; portal otomatis tenant-scoped; akses lintas tenant menghasilkan `404` generik.

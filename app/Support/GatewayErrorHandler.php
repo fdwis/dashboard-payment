@@ -32,6 +32,13 @@ class GatewayErrorHandler
         'remember_token',
     ];
 
+    /**
+     * @var array<string, string>
+     */
+    private const FIELD_ERROR_ALIASES = [
+        'url_notify' => 'url',
+    ];
+
     public function __construct(
         private readonly SessionSecurityService $sessionSecurity,
         private readonly SecurityEventService $events,
@@ -82,7 +89,7 @@ class GatewayErrorHandler
         }
 
         if ($exception->isValidationFailed()) {
-            $fieldErrors = $exception->fieldErrors;
+            $fieldErrors = $this->normalizeFormFieldErrors($request, $exception->fieldErrors);
 
             if ($fieldErrors === []) {
                 $fieldErrors = ['gateway' => [$exception->getMessage()]];
@@ -138,6 +145,33 @@ class GatewayErrorHandler
             title: 'Terjadi Kesalahan',
             message: $exception->getMessage(),
             requestId: $exception->requestId,
+        );
+    }
+
+    /**
+     * @param  array<string, list<string>>  $fieldErrors
+     * @return array<string, list<string>>
+     */
+    private function normalizeFormFieldErrors(Request $request, array $fieldErrors): array
+    {
+        $normalized = [];
+
+        foreach ($fieldErrors as $field => $messages) {
+            $target = self::FIELD_ERROR_ALIASES[$field] ?? $field;
+            $isRenderedField = $target === 'gateway' || $request->exists($target);
+
+            if (! $isRenderedField) {
+                $target = 'gateway';
+            }
+
+            foreach ($messages as $message) {
+                $normalized[$target][] = $message;
+            }
+        }
+
+        return array_map(
+            static fn (array $messages): array => array_values(array_unique($messages)),
+            $normalized,
         );
     }
 

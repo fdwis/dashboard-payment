@@ -75,7 +75,7 @@ class PortalReferralNotifyConfigService
         return $this->gateway->put(
             $actor,
             '/referral-notify-configs/'.rawurlencode((string) $id).'/notify-url',
-            ['url' => $url],
+            ['url_notify' => $url],
         )->data ?? [];
     }
 
@@ -98,7 +98,7 @@ class PortalReferralNotifyConfigService
         return $this->gateway->put(
             $actor,
             '/referral-clients/'.rawurlencode((string) $parentId).'/notify-url',
-            ['url' => $url],
+            ['url_notify' => $url],
         )->data ?? [];
     }
 

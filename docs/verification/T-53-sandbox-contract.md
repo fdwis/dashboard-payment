@@ -37,7 +37,7 @@ verifikasi lokal/CI yang terisolasi.
 
 - [ ] Internal super-admin dapat provisioning organisasi melalui `AdminGatewayService` dan membaca detailnya.
 - [ ] `PATCH /referral-clients/{lockedId}` mengembalikan `409` untuk `code_referal` terkunci.
-- [ ] URL referral notify yang melanggar `NotifyUrlPolicy` mengembalikan `422` dengan field error aman.
+- [ ] `PUT notify-url` mengirim field `url_notify` (bukan `url`) dan URL referral notify yang melanggar `NotifyUrlPolicy` mengembalikan `422` dengan field error aman pada `errors.url_notify`.
 - [ ] `GET /portal/ip-whitelists` menampilkan metadata `enforcement_active: false`.
 - [ ] Organisasi nonaktif ditolak saat akses portal (`403`/`423`) dan terdeteksi sebagai organization inactive.
 - [ ] Akses audit log tenant lain oleh Owner lain mengembalikan `404` generik.

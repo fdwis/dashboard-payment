@@ -84,7 +84,7 @@
                     @method('PUT')
                     <div class="mb-3">
                         <label for="url" class="form-label">URL Induk</label>
-                        <input id="url" name="url" type="url" value="{{ old('url', $parentUrl) }}" required maxlength="2048"
+                        <input id="url" name="url" type="url" value="{{ old('url', $parentUrl) }}" required maxlength="255"
                                class="form-control @error('url') is-invalid @enderror"
                                @error('url') aria-describedby="url-error" @enderror>
                         <p class="form-text">URL induk menjadi fallback jika URL anak tidak aktif. Wajib lolos kebijakan URL Gateway.</p>

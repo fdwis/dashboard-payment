@@ -21,7 +21,7 @@
 
     <div class="card mb-3">
         <div class="card-body d-flex align-items-center justify-content-between gap-3">
-            <p class="text-muted mb-0">Terbitkan signing key baru. Secret hanya ditampilkan sekali saat diterbitkan, diaktivasi, atau dirotasi.</p>
+            <p class="text-muted mb-0">Terbitkan signing key baru. Secret hanya ditampilkan sekali saat penerbitan; aktivasi tidak menampilkan secret. Untuk rotasi, terbitkan key baru, simpan secret, lalu aktifkan key baru.</p>
             <form method="POST" action="{{ route('portal.referral-clients.webhook-keys.store', $parentId) }}"
                   data-confirm="Signing key baru akan diterbitkan dan secret-nya hanya ditampilkan sekali."
                   data-confirm-title="Terbitkan signing key?"
@@ -53,7 +53,7 @@
                         <td class="text-end">
                             @if (! $isRevoked && $keyId !== null)
                                 <form method="POST" action="{{ route('portal.webhook-keys.activate', $keyId) }}" class="d-inline"
-                                      data-confirm="Aktivasi/rotasi akan mengaktifkan key ini dan secret baru hanya ditampilkan sekali."
+                                      data-confirm="Aktivasi akan mengaktifkan key ini. Secret tidak ditampilkan lagi; untuk rotasi, terbitkan key baru lalu simpan secret sebelum aktivasi."
                                       data-confirm-title="Aktivasi/rotasi key?"
                                       data-confirm-confirm-label="Aktivasi"
                                       data-confirm-variant="warning">

@@ -223,12 +223,14 @@ Catatan: Payment Gateway tetap menjadi penentu akhir otorisasi. Dashboard hanya 
 - **Proses:** Dashboard memanggil `/api/admin/referral-notify-configs*` dan endpoint `notify-url` untuk internal; `/api/portal/referral-notify-configs*` dan `/api/portal/referral-clients/{parentId}/notify-url` untuk Owner/Admin portal.
 - **Output:** Config aktif/arsip, URL tersimpan, status approval, dan URL efektif.
 - **Aturan:** Unique `(referal_client_id, jenis_pembayaran_id)`. URL induk fallback; URL anak null/tidak aktif memakai induk. URL harus lolos `NotifyUrlPolicy`; URL gagal validasi ditolak `422`. `DELETE` config melakukan archive, bukan hard delete. URL legacy di-approve otomatis hanya melalui command rollout Gateway `referral-notify-urls:auto-approve` (dry-run default, `--apply` butuh aktor super-admin + alasan); Dashboard hanya menampilkan status dan tidak menjalankan auto-approval massal.
+- **Kontrak payload `notify-url`:** Body `PUT` ke Gateway wajib memakai `{"url_notify":"..."}` (string, maksimal 255 karakter) dan boleh menyertakan `reason` opsional. Field form Dashboard `url` dipetakan ke `url_notify` di service; Dashboard tidak mengirim key `url` ke Gateway. Error validasi Gateway diterima pada `errors.url_notify` dan dipetakan kembali ke field form `url` agar pesan seperti pelanggaran `NotifyUrlPolicy` tampil di dekat input. `DELETE` tidak memerlukan body URL. Kontrak rinci mengikuti `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`.
 
 **FR-D-16: Lifecycle signing key webhook**
 - **Input:** Terbitkan, aktivasi/rotasi, dan cabut signing key referral.
 - **Proses:** Dashboard memanggil endpoint webhook key internal (super-admin) atau portal (Owner).
-- **Output:** Metadata key (`key_id`, status, timestamp); plaintext secret hanya sekali saat issue/rotate.
+- **Output:** Metadata key (`key_id`, status, timestamp); plaintext `server_key` hanya dikembalikan satu kali pada respons penerbitan key (issue). Aktivasi dan list tidak mengembalikan secret.
 - **Aturan:** Admin/Member tenant dan internal staff non-super-admin tidak dapat mengakses endpoint key. Secret tidak boleh dicatat di log/audit atau ditampilkan ulang. Status lifecycle: `pending`, `active`, `retiring`, `revoked`.
+- **Kontrak secret dan rotasi:** Respons issue memuat `server_key` di level atas bersama metadata `data`; Dashboard menampilkan secret satu kali saat issue. Aktivasi hanya mengaktifkan key `pending` (key aktif lama menjadi `retiring`) dan responsnya metadata-only. Rotasi dilakukan dengan menerbitkan key baru, menyimpan secret yang tampil, lalu mengaktifkan key baru. Jika secret hilang, tidak ada read-back; terbitkan key baru. Copy UI tidak boleh menjanjikan secret baru saat aktivasi. Kontrak rinci mengikuti `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`.
 
 **FR-D-17: IP whitelist**
 - **Input:** CRUD entri CIDR dan label.
