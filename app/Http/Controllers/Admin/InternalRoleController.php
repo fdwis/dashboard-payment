@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateInternalRoleRequest;
 use App\Models\User;
 use App\Services\Admin\InternalRoleService;
-use App\Support\GatewayPayload;
 use App\Support\RootProtection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +15,6 @@ class InternalRoleController extends Controller
 {
     public function __construct(
         private readonly InternalRoleService $internalRoles,
-        private readonly GatewayPayload $payload,
         private readonly RootProtection $rootProtection,
     ) {}
 
@@ -27,16 +25,14 @@ class InternalRoleController extends Controller
         }
 
         $filters = [];
+        $search = $request->query('search');
 
-        if ($request->filled('search')) {
-            $filters['search'] = $request->query('search');
+        if (is_string($search) && trim($search) !== '') {
+            $filters['search'] = trim($search);
         }
 
-        $responsePayload = $this->internalRoles->paginateInternal($request->user(), $filters);
-        $paginator = $this->payload->paginator($responsePayload, $request);
-
         return view('admin.internal-users.index', [
-            'paginator' => $paginator,
+            'paginator' => $this->internalRoles->paginateInternal($filters),
             'filters' => $filters,
             'rootIds' => $this->rootProtection->rootUserIds(),
         ]);

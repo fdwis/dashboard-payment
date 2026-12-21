@@ -12,6 +12,13 @@ test('member can read referral notify configs but cannot mutate', function () {
     Http::fake(function (ClientRequest $request) use (&$recorded) {
         $recorded[] = $request;
 
+        if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/portal/payment-types')) {
+            return Http::response(['data' => [
+                ['id' => 3, 'name' => 'Virtual Account'],
+                ['id' => 4, 'name' => 'QRIS'],
+            ]], 200);
+        }
+
         if (str_ends_with($request->url(), '/api/portal/referral-notify-configs/8')) {
             return Http::response(['data' => [
                 'id' => 8,
@@ -44,6 +51,9 @@ test('member can read referral notify configs but cannot mutate', function () {
     $index = $this->get('/portal/referral-notify-configs?jenis_pembayaran_id=3&is_active=1')->assertOk();
     $index->assertSee('Config A');
     $index->assertSee('Virtual Account');
+    $index->assertSee('QRIS');
+    $index->assertSee('value="3" selected', false);
+    $index->assertDontSee('id="jenis_pembayaran_id" name="jenis_pembayaran_id" type="number"', false);
     $index->assertDontSee(route('portal.referral-notify-configs.create'));
 
     $detail = $this->get('/portal/referral-notify-configs/8')->assertOk();
@@ -71,12 +81,31 @@ test('member can read referral notify configs but cannot mutate', function () {
 
     expect(collect($recorded)->every(fn (ClientRequest $request): bool => $request->method() === 'GET'))->toBeTrue();
     expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/referral-notify-configs?jenis_pembayaran_id=3&is_active=1');
+    expect(collect($recorded)->contains(fn (ClientRequest $request): bool => $request->method() === 'GET'
+        && $request->url() === 'http://gateway.test/api/portal/payment-types'))->toBeTrue();
 });
 
 test('owner and admin manage referral notify configs urls and parent url', function () {
     $recorded = [];
     Http::fake(function (ClientRequest $request) use (&$recorded) {
         $recorded[] = $request;
+
+        if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/portal/organization')) {
+            return Http::response(['data' => [
+                'id' => 10,
+                'name' => 'Tenant Org',
+                'status' => 'active',
+                'oauth_client_id' => 'client-10',
+                'referal_client_id' => 1,
+            ]], 200);
+        }
+
+        if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/portal/payment-types')) {
+            return Http::response(['data' => [
+                ['id' => 3, 'name' => 'Virtual Account'],
+                ['id' => 4, 'name' => 'QRIS'],
+            ]], 200);
+        }
 
         if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/portal/referral-notify-configs/8')) {
             return Http::response(['data' => [
@@ -102,10 +131,16 @@ test('owner and admin manage referral notify configs urls and parent url', funct
 
     $this->actingAsPortalUser('admin', 10);
 
-    $this->get('/portal/referral-notify-configs/create')->assertOk()->assertSee('Tambah Referral Notify Config');
+    $this->get('/portal/referral-notify-configs/create')
+        ->assertOk()
+        ->assertSee('Tambah Referral Notify Config')
+        ->assertSee('client-10')
+        ->assertSee('Virtual Account')
+        ->assertSee('QRIS')
+        ->assertSee('id="referal_client_id_display"', false)
+        ->assertDontSee('name="referal_client_id"', false);
 
     $this->post('/portal/referral-notify-configs', [
-        'referal_client_id' => 1,
         'jenis_pembayaran_id' => 3,
         'display_name' => 'Config A',
         'organization_id' => 999,
@@ -150,10 +185,11 @@ test('owner and admin manage referral notify configs urls and parent url', funct
         && str_ends_with($request->url(), '/api/portal/referral-notify-configs'));
     expect($create->url())->toBe('http://gateway.test/api/portal/referral-notify-configs');
     expect(json_decode($create->body(), true))->toBe([
-        'referal_client_id' => 1,
         'jenis_pembayaran_id' => 3,
         'display_name' => 'Config A',
     ]);
+    expect(collect($recorded)->contains(fn (ClientRequest $request): bool => $request->method() === 'GET'
+        && str_ends_with($request->url(), '/api/portal/payment-types')))->toBeTrue();
 
     $update = collect($recorded)->first(fn (ClientRequest $request): bool => $request->method() === 'PATCH');
     expect($update->url())->toBe('http://gateway.test/api/portal/referral-notify-configs/8');
@@ -183,10 +219,24 @@ test('referral notify config validates input locally', function () {
     $this->actingAsPortalUser('admin', 10);
 
     $this->from('/portal/referral-notify-configs/create')->post('/portal/referral-notify-configs', [
-        'referal_client_id' => 'abc',
         'jenis_pembayaran_id' => '',
         'display_name' => '',
-    ])->assertSessionHasErrors(['referal_client_id', 'jenis_pembayaran_id', 'display_name']);
+    ])->assertSessionHasErrors(['jenis_pembayaran_id', 'display_name']);
+
+    $this->from('/portal/referral-notify-configs/create')->post('/portal/referral-notify-configs', [
+        'referal_client_id' => 999,
+        'jenis_pembayaran_id' => 3,
+        'display_name' => 'Config A',
+    ])->assertSessionHasErrors('referal_client_id');
+
+    $this->from('/portal/referral-notify-configs/create')->post('/portal/referral-notify-configs', [
+        'jenis_pembayaran_id' => 3,
+        'display_name' => str_repeat('a', 101),
+    ])->assertSessionHasErrors(['display_name' => 'Nama tampilan maksimal 100 karakter.']);
+
+    $this->from('/portal/referral-notify-configs/8')
+        ->patch('/portal/referral-notify-configs/8', ['display_name' => str_repeat('a', 101)])
+        ->assertSessionHasErrors(['display_name' => 'Nama tampilan maksimal 100 karakter.']);
 
     $this->from('/portal/referral-notify-configs/8')
         ->put('/portal/referral-notify-configs/8/notify-url', ['url' => 'bukan-url'])
@@ -199,6 +249,40 @@ test('referral notify config validates input locally', function () {
         ->assertSessionHasErrors(['url' => 'URL webhook maksimal 255 karakter.']);
 
     Http::assertNothingSent();
+});
+
+test('create form keeps selected payment type after validation error', function () {
+    Http::fake(function (ClientRequest $request) {
+        if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/portal/organization')) {
+            return Http::response(['data' => [
+                'id' => 10,
+                'name' => 'Tenant Org',
+                'status' => 'active',
+                'oauth_client_id' => 'client-10',
+                'referal_client_id' => 1,
+            ]], 200);
+        }
+
+        if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/portal/payment-types')) {
+            return Http::response(['data' => [
+                ['id' => 3, 'name' => 'Virtual Account'],
+                ['id' => 4, 'name' => 'QRIS'],
+            ]], 200);
+        }
+
+        return Http::response(['data' => []], 200);
+    });
+    $this->actingAsPortalUser('admin', 10);
+
+    $this->from('/portal/referral-notify-configs/create')
+        ->followingRedirects()
+        ->post('/portal/referral-notify-configs', [
+            'jenis_pembayaran_id' => 3,
+            'display_name' => str_repeat('a', 101),
+        ])
+        ->assertOk()
+        ->assertSee('Nama tampilan maksimal 100 karakter.')
+        ->assertSee('value="3" selected', false);
 });
 
 test('referral notify config maps url policy 422 and archive conflict 409', function () {

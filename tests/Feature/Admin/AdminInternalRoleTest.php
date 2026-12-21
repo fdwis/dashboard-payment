@@ -24,31 +24,29 @@ test('developer root can list internal users and grant or revoke admin role', fu
     Http::fake(function (ClientRequest $request) use (&$recorded) {
         $recorded[] = $request;
 
-        if ($request->method() === 'GET') {
-            return Http::response([
-                'data' => [
-                    ['id' => 20, 'name' => 'Admin Staff', 'email' => 'staff@example.test', 'role' => 'admin', 'status' => 'active'],
-                ],
-                'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1],
-            ], 200);
-        }
-
         return Http::response(['data' => ['ok' => true]], 200);
     });
 
     $root = $this->actingAsFullAdmin('root');
     config(['dashboard.root_user_ids' => [$root->id]]);
-    $target = User::factory()->internalAdmin()->create();
+    $target = User::factory()->internalAdmin()->create(['name' => 'Admin Staff']);
+    User::factory()->internalAdmin()->create(['name' => 'Other Staff']);
+    User::factory()->externalOwner(2)->create(['name' => 'External User']);
 
-    $this->get('/admin/internal-users?search=Admin')->assertOk()->assertSee('Admin Staff');
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/users?search=Admin&account_type=internal');
+    $this->get('/admin/internal-users?search=Admin')
+        ->assertOk()
+        ->assertSee('Admin Staff')
+        ->assertDontSee('Other Staff')
+        ->assertDontSee('External User');
+
+    Http::assertNothingSent();
 
     $this->from('/admin/internal-users')
         ->patch('/admin/users/'.$target->id.'/role', ['role' => 'admin'])
         ->assertRedirect('/admin/internal-users')
         ->assertSessionHas('status', 'Role admin berhasil diberikan.');
 
-    $grant = $recorded[1];
+    $grant = $recorded[0];
     expect($grant->method())->toBe('PATCH');
     expect($grant->url())->toBe('http://gateway.test/api/admin/users/'.$target->id.'/role');
     expect(json_decode($grant->body(), true))->toBe(['role' => 'admin']);
@@ -58,7 +56,7 @@ test('developer root can list internal users and grant or revoke admin role', fu
         ->assertRedirect('/admin/internal-users')
         ->assertSessionHas('status', 'Role admin berhasil dicabut.');
 
-    expect(json_decode($recorded[2]->body(), true))->toBe(['role' => null]);
+    expect(json_decode($recorded[1]->body(), true))->toBe(['role' => null]);
 });
 
 test('internal role update rejects protected targets invalid assignments and extra fields', function () {

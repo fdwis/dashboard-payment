@@ -201,10 +201,10 @@ Catatan: Payment Gateway tetap menjadi penentu akhir otorisasi. Dashboard hanya 
 - **Aturan:** Hanya super-admin internal. Tidak ada self-registration atau hard delete. Email harus unik. User eksternal tidak dapat diubah menjadi internal. Password awal dikirim melalui API Gateway sesuai kontrak existing (`min:8`, `max:255`); user tetap perlu verifikasi email sebelum login penuh.
 
 **FR-D-12: Manajemen role internal**
-- **Input:** Aksi developer root untuk memberi/mencabut role `admin` internal.
-- **Proses:** Dashboard memanggil `PATCH /api/admin/users/{userId}/role` atas nama root yang login melalui assertion.
-- **Output:** Role user berubah dan audit `audit_logs` tercatat di Gateway.
-- **Aturan:** Hanya developer root terdaftar yang aktif dan ber-role `super-admin`. Target root, assignment `super-admin`, dan field tambahan ditolak. UI menampilkan aksi ini hanya untuk root.
+- **Input:** Developer root melihat daftar user internal dan memberi/mencabut role `admin` internal.
+- **Proses:** Daftar user internal dibaca dari tabel auth `users` lokal Dashboard dengan filter `account_type=internal`, pencarian nama/email, dan pagination; Dashboard tidak memanggil `GET /api/admin/users` karena endpoint tersebut tidak tersedia di Gateway. Perubahan role memanggil `PATCH /api/admin/users/{userId}/role` atas nama root yang login melalui assertion.
+- **Output:** Daftar user internal dan role user berubah; audit `audit_logs` perubahan role tercatat di Gateway.
+- **Aturan:** Hanya developer root terdaftar yang aktif dan ber-role `super-admin`. Target root, assignment `super-admin`, dan field tambahan ditolak. UI menampilkan daftar dan aksi ini hanya untuk root. Daftar user internal hanya untuk baca lokal; kolom role/status tidak boleh diubah langsung ke database.
 
 **FR-D-13: OAuth client**
 - **Input:** Aksi super-admin internal untuk membuat/melihat/mengubah/regenerasi secret/mencabut OAuth client; Owner tenant untuk melihat/mengubah nama/regenerasi secret milik sendiri.
@@ -213,10 +213,10 @@ Catatan: Payment Gateway tetap menjadi penentu akhir otorisasi. Dashboard hanya 
 - **Aturan:** Client hanya first-party `client_credentials`. Internal admin/staff tidak mengakses manajemen OAuth client. Client revoked tidak dapat diedit/diregenerasi. UI wajib menampilkan peringatan bahwa secret hanya tampil sekali.
 
 **FR-D-14: Referral parent dan `code_referal`**
-- **Input:** Form list/detail/create/update referral parent oleh super-admin internal; baca referral parent oleh internal staff dan portal.
-- **Proses:** Dashboard memanggil `/api/admin/referral-clients*`. Portal tidak memiliki endpoint create/update referral parent.
+- **Input:** Form list/detail/create/update referral parent oleh super-admin internal; baca referral parent oleh internal staff dan portal. Create memilih `client_id` dari select OAuth Client aktif.
+- **Proses:** Dashboard memanggil `/api/admin/referral-clients*`; form create mengambil seluruh halaman OAuth Client aktif dari `/api/admin/oauth-clients?revoked=false`. Portal tidak memiliki endpoint create/update referral parent.
 - **Output:** Mapping `client_id`–`code_referal`, status approval URL, dan jumlah config anak.
-- **Aturan:** `client_id` wajib valid dan unik; kolom database sudah `NOT NULL` setelah preflight T-91. `code_referal` 6 digit unik; terkunci setelah ada tagihan/transaksi (`409`). Owner/Admin/Member tenant tidak dapat mengubah `code_referal`.
+- **Aturan:** `client_id` wajib valid dan unik; kolom database sudah `NOT NULL` setelah preflight T-91. `code_referal` 6 digit unik; terkunci setelah ada tagihan/transaksi (`409`). Owner/Admin/Member tenant tidak dapat mengubah `code_referal`. Select menampilkan opsi kosong dan mempertahankan `old()`; validasi final tetap di Gateway.
 
 **FR-D-15: Referral notify config dan URL webhook**
 - **Input:** Form config anak (jenis pembayaran, display name), archive/restore, dan approval/replacement/revoke URL induk/anak.
@@ -224,6 +224,9 @@ Catatan: Payment Gateway tetap menjadi penentu akhir otorisasi. Dashboard hanya 
 - **Output:** Config aktif/arsip, URL tersimpan, status approval, dan URL efektif.
 - **Aturan:** Unique `(referal_client_id, jenis_pembayaran_id)`. URL induk fallback; URL anak null/tidak aktif memakai induk. URL harus lolos `NotifyUrlPolicy`; URL gagal validasi ditolak `422`. `DELETE` config melakukan archive, bukan hard delete. URL legacy di-approve otomatis hanya melalui command rollout Gateway `referral-notify-urls:auto-approve` (dry-run default, `--apply` butuh aktor super-admin + alasan); Dashboard hanya menampilkan status dan tidak menjalankan auto-approval massal.
 - **Kontrak payload `notify-url`:** Body `PUT` ke Gateway wajib memakai `{"url_notify":"..."}` (string, maksimal 255 karakter) dan boleh menyertakan `reason` opsional. Field form Dashboard `url` dipetakan ke `url_notify` di service; Dashboard tidak mengirim key `url` ke Gateway. Error validasi Gateway diterima pada `errors.url_notify` dan dipetakan kembali ke field form `url` agar pesan seperti pelanggaran `NotifyUrlPolicy` tampil di dekat input. `DELETE` tidak memerlukan body URL. Kontrak rinci mengikuti `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`.
+- **Kontrak create config portal:** Form create mengambil `oauth_client_id`/`referal_client_id` dari `GET /api/portal/organization` dan menampilkannya read-only. Jenis pembayaran dipilih lewat native select yang diisi dari `GET /api/portal/payment-types` (`data[].id`, `data[].name` dari `jenis_pembayarans`), bukan endpoint client `/api/referensi/payment-type`. Body `POST /api/portal/referral-notify-configs` hanya memuat `jenis_pembayaran_id` dan `display_name` (maksimal 100 karakter); `referal_client_id` tidak dikirim dan ditolak bila ada karena Gateway menetapkannya dari organisasi.
+- **Filter daftar config portal:** Halaman daftar memakai native select `jenis_pembayaran_id` dari lookup `GET /api/portal/payment-types`, dengan opsi pertama `Semua` bernilai kosong. Pilihan aktif dipertahankan dari query string dan filter tetap dikirim ke Gateway sebagai `jenis_pembayaran_id`.
+- **Select lookup admin:** Create Referral Notify Config admin memakai select Referral Parent (seluruh halaman `/api/admin/referral-clients`) dan select Jenis Pembayaran (`GET /api/admin/payment-types`). Label Referral Client menampilkan nama OAuth Client (`client_name`) beserta kode referal dan ID parent; fallback ke `client_id` bila nama kosong. Filter daftar admin memakai select untuk `referal_client_id` dan `jenis_pembayaran_id` dengan opsi `Semua`. Endpoint client `/api/referensi/payment-type` dan endpoint portal `/api/portal/payment-types` tidak diubah.
 
 **FR-D-16: Lifecycle signing key webhook**
 - **Input:** Terbitkan, aktivasi/rotasi, dan cabut signing key referral.
@@ -672,6 +675,7 @@ Gateway (sudah ada di kontrak existing):
 | User eksternal | `GET/POST /api/admin/organizations/{organizationId}/users`, `GET /api/admin/organizations/{organizationId}/users/{userId}`, `PATCH /api/admin/users/{userId}/status` | Super-admin internal |
 | Role internal | `PATCH /api/admin/users/{userId}/role` | Developer root |
 | OAuth client | `GET/POST /api/admin/oauth-clients`, `GET/PATCH/DELETE /api/admin/oauth-clients/{clientId}`, `POST /api/admin/oauth-clients/{clientId}/regenerate-secret` | Super-admin internal |
+| Lookup jenis pembayaran | `GET /api/admin/payment-types` | Internal aktif (lookup read-only `jenis_pembayarans`) |
 | Referral parent | `GET/POST /api/admin/referral-clients`, `GET/PATCH /api/admin/referral-clients/{id}` | Baca internal aktif; mutasi super-admin internal |
 | URL referral parent | `PUT|DELETE /api/admin/referral-clients/{id}/notify-url` | Super-admin internal |
 | Referral config | `GET/POST /api/admin/referral-notify-configs`, `GET/PATCH/DELETE /api/admin/referral-notify-configs/{id}`, `POST .../{id}/restore`, `PUT|DELETE .../{id}/notify-url` | Baca internal aktif; mutasi super-admin internal |
@@ -686,7 +690,8 @@ Gateway (sudah ada di kontrak existing):
 |---|---|---|
 | Profil | `GET /api/portal/organization` | Owner/Admin/Member |
 | OAuth client | `GET/PATCH /api/portal/oauth-client`, `POST /api/portal/oauth-client/regenerate-secret` | Baca Owner/Admin/Member; mutasi Owner |
-| Referral config | `GET/POST /api/portal/referral-notify-configs`, `GET/PATCH/DELETE /api/portal/referral-notify-configs/{configId}`, `POST .../{configId}/restore`, `PUT|DELETE .../{configId}/notify-url` | Baca semua; mutasi Owner/Admin |
+| Lookup jenis pembayaran | `GET /api/portal/payment-types` | Baca Owner/Admin/Member (lookup read-only dari `jenis_pembayarans`) |
+| Referral config | `GET/POST /api/portal/referral-notify-configs`, `GET/PATCH/DELETE /api/portal/referral-notify-configs/{configId}`, `POST .../{configId}/restore`, `PUT|DELETE .../{configId}/notify-url` | Baca semua; mutasi Owner/Admin; create tidak mengirim `referal_client_id` |
 | URL parent | `PUT|DELETE /api/portal/referral-clients/{parentId}/notify-url` | Owner/Admin |
 | Webhook key | `GET|POST /api/portal/referral-clients/{parentId}/webhook-keys`, `POST /api/portal/webhook-keys/{keyId}/activate`, `POST .../revoke` | Owner |
 | IP whitelist | `GET/POST /api/portal/ip-whitelists`, `GET/PATCH/DELETE /api/portal/ip-whitelists/{id}` | Baca semua; mutasi Owner/Admin |

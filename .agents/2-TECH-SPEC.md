@@ -239,7 +239,7 @@ tests/
 
 | Entity/Tabel | Key Fields / Kontrak Akses | Relasi / Catatan |
 |---|---|---|
-| `users` | `id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `role`, `status`, `account_type`, `organization_id`, `organization_role` | Sumber identitas internal/eksternal; Dashboard hanya update `password`, `email`, `email_verified_at`, `remember_token` melalui flow terkontrol |
+| `users` | `id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `role`, `status`, `account_type`, `organization_id`, `organization_role` | Sumber identitas internal/eksternal; daftar user internal developer root dibaca lokal dengan filter `account_type=internal`; Dashboard hanya update `password`, `email`, `email_verified_at`, `remember_token` melalui flow terkontrol |
 | `sessions` | Session payload Laravel | Cookie Dashboard unik, misalnya `payment_dashboard_session` |
 | `password_reset_tokens` | Token reset ter-hash | Sekali pakai; dibersihkan setelah reset/ubah email |
 
@@ -448,7 +448,7 @@ Semua route web memakai session cookie Dashboard, CSRF, dan middleware sesuai ar
 | Area Dashboard | Endpoint Gateway |
 |---|---|
 | Internal | `/api/admin/organizations*`, `/api/admin/users*`, `/api/admin/oauth-clients*`, `/api/admin/referral-clients*`, `/api/admin/referral-notify-configs*`, `/api/admin/webhook-keys*`, `/api/admin/ip-whitelists*`, `/api/admin/notify-logs*`, `/api/admin/audit-logs*`, `/api/admin/tagihans`, `/api/admin/pembayarans`, `/api/admin/transactions`, `/api/admin/logs` |
-| Portal | `/api/portal/organization`, `/api/portal/oauth-client*`, `/api/portal/referral-notify-configs*`, `/api/portal/referral-clients*`, `/api/portal/webhook-keys*`, `/api/portal/ip-whitelists*`, `/api/portal/notify-logs*`, `/api/portal/audit-logs*`, `/api/portal/tagihans`, `/api/portal/pembayarans`, `/api/portal/transactions`, `/api/portal/logs` |
+| Portal | `/api/portal/organization`, `/api/portal/oauth-client*`, `/api/portal/payment-types`, `/api/portal/referral-notify-configs*`, `/api/portal/referral-clients*`, `/api/portal/webhook-keys*`, `/api/portal/ip-whitelists*`, `/api/portal/notify-logs*`, `/api/portal/audit-logs*`, `/api/portal/tagihans`, `/api/portal/pembayarans`, `/api/portal/transactions`, `/api/portal/logs` |
 
 ### Kontrak UI/Blade
 - Layout: `layouts/app.blade.php` untuk area internal/portal, `layouts/auth.blade.php` untuk login/MFA/verifikasi/reset.
@@ -540,11 +540,26 @@ Semua route web memakai session cookie Dashboard, CSRF, dan middleware sesuai ar
 - **Secret hilang:** secret lama tidak dapat dipulihkan. Pengguna harus menerbitkan key baru dan menyimpan secret-nya saat issue.
 - Copy UI wajib menyatakan bahwa secret hanya tampil saat penerbitan key, bukan saat aktivasi. Kontrak rinci mengikuti `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md` dan lifecycle Gateway.
 
+### Kontrak Create Referral Notify Config Portal
+- `GET /api/portal/organization` menyediakan `oauth_client_id` dan `referal_client_id`. Halaman create Portal menampilkan keduanya sebagai data read-only; `referal_client_id` tidak diinput manual.
+- `GET /api/portal/payment-types` adalah lookup portal dengan assertion external tenant dan mengembalikan `{"data":[{"id": <jenis_pembayarans.id>, "name": <jenis_pembayarans.nama>}]}` terurut berdasarkan `id`. Dashboard memakai endpoint ini untuk native `<select name="jenis_pembayaran_id">`; endpoint client `/api/referensi/payment-type` tidak digunakan untuk sesi portal.
+- `POST /api/portal/referral-notify-configs` hanya mengirim `jenis_pembayaran_id` dan `display_name` (maksimal 100 karakter). Dashboard tidak mengirim `referal_client_id`; Gateway menetapkannya dari organisasi operator dan menolak field tersebut di body (`prohibited`). Request Dashboard juga menolak `referal_client_id` bila dimanipulasi.
+- Form mempertahankan `old('jenis_pembayaran_id')`, menampilkan pesan validasi/error Gateway, dan tetap menjadi native select tanpa dependency tambahan.
+- Halaman daftar portal (`/portal/referral-notify-configs`) juga memakai native `<select name="jenis_pembayaran_id">` dari lookup `GET /api/portal/payment-types`: opsi pertama `Semua` bernilai kosong, opsi berikutnya menampilkan nama dengan value ID, pilihan aktif dipertahankan dari query string, dan filter tetap dikirim ke Gateway sebagai `jenis_pembayaran_id`.
+- Kontrak rinci mengikuti `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`.
+
+### Kontrak Select Lookup Admin Referral
+- **Referral Parent create:** field `client_id` memakai native `<select>` dari OAuth Client aktif (`GET /api/admin/oauth-clients?revoked=false`). Dashboard mengambil seluruh halaman berdasarkan `last_page`, memetakan opsi `client_id` dan label nama/client ID. Opsi kosong tersedia dan `old('client_id')` dipertahankan; payload create tetap `client_id` + `code_referal` dan validasi final tetap di Gateway.
+- **Referral Notify Config create (admin):** `referal_client_id` memakai native select dari seluruh Referral Parent (`GET /api/admin/referral-clients` lintas halaman) dengan label nama OAuth Client (`client_name`), kode referal, dan ID parent; fallback ke `client_id` bila `client_name` kosong. `jenis_pembayaran_id` memakai native select dari `GET /api/admin/payment-types`. Keduanya mempertahankan `old()` dan error validasi.
+- **Referral Notify Config filter (admin):** kedua filter memakai native select dengan opsi `Semua`; label Referral Client memakai `client_name` OAuth Client dengan fallback `client_id`; pilihan aktif dipertahankan dari query string dan query ke Gateway tetap memakai `referal_client_id`/`jenis_pembayaran_id`.
+- **Lookup admin payment types:** endpoint `GET /api/admin/payment-types` dengan assertion internal mengembalikan `data[].id`/`data[].name` dari `jenis_pembayarans` terurut berdasarkan `id`; endpoint client dan portal tidak diubah.
+- Kontrak rinci mengikuti `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`.
+
 ### Alur Domain Utama
 - **Provisioning organisasi:** super-admin membuat organisasi dengan nama + `code_referal`; Gateway membuat organisasi, OAuth client, referral parent, dan `code_referal` secara atomik. Secret client hanya ditampilkan sekali.
 - **Update/revoke organisasi:** update tunduk pada lock `code_referal`; revoke menonaktifkan organisasi dan OAuth client tanpa hard delete; portal tenant langsung diblokir.
 - **Manajemen user eksternal:** super-admin membuat/melihat/menonaktifkan/mengaktifkan user per organisasi; email unik; password awal mengikuti kontrak Gateway; verifikasi email tetap diperlukan.
-- **Manajemen role internal:** hanya developer root dapat memberi/mencabut role `admin`; target root, assignment `super-admin`, dan field tambahan ditolak.
+- **Manajemen role internal:** hanya developer root dapat melihat daftar user internal dan memberi/mencabut role `admin`; daftar user internal dibaca dari tabel auth `users` lokal dengan filter `account_type=internal`, pencarian, dan pagination (Gateway tidak menyediakan `GET /api/admin/users`); perubahan role tetap melalui `PATCH /api/admin/users/{userId}/role`; target root, assignment `super-admin`, dan field tambahan ditolak.
 - **OAuth client:** internal super-admin dapat provisioning/revoke/penuh; Owner hanya nama/regenerate secret milik sendiri; client revoked tidak dapat diedit/diregenerasi.
 - **Referral & URL:** referral parent hanya dikelola internal; `code_referal` terkunci setelah tagihan/transaksi (`409`); URL induk menjadi fallback; URL wajib lolos `NotifyUrlPolicy` (`422`); DELETE config adalah archive; auto-approval massal hanya via CLI Gateway.
 - **Signing key webhook:** hanya super-admin internal dan Owner; status `pending`, `active`, `retiring`, `revoked`; `server_key` hanya dikembalikan dan ditampilkan sekali saat issue; aktivasi metadata-only tanpa secret; rotasi adalah issue key baru lalu activate; tidak ada read-back secret.

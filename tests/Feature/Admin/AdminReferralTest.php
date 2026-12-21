@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Admin\OAuthClientService;
+use App\Services\Admin\ReferralService;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\AdminTestHelpers;
@@ -10,6 +12,10 @@ uses(UsesGatewayDatabase::class, AdminTestHelpers::class);
 test('referral read routes are available to staff but mutations require super admin', function () {
     Http::fake(function (ClientRequest $request) {
         if ($request->method() === 'GET') {
+            if (str_ends_with($request->url(), '/api/admin/payment-types')) {
+                return Http::response(['data' => [['id' => 3, 'name' => 'Virtual Account']]], 200);
+            }
+
             if (str_contains($request->url(), 'referral-notify-configs')) {
                 return Http::response(['data' => [['id' => 2, 'referal_client_id' => 1, 'jenis_pembayaran_id' => 3, 'display_name' => 'Config A', 'is_active' => true]]], 200);
             }
@@ -51,11 +57,22 @@ test('super admin manages referral parent and parent notify url', function () {
             return Http::response(['data' => ['id' => 3, 'client_id' => 'client-3', 'code_referal' => '111111', 'url_notify' => null, 'url_approval_status' => 'not_configured']], 200);
         }
 
+        if ($request->method() === 'GET' && str_contains($request->url(), '/api/admin/oauth-clients')) {
+            return Http::response([
+                'data' => [['id' => 'client-3', 'name' => 'Client Three']],
+                'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 50, 'total' => 1],
+            ], 200);
+        }
+
         return Http::response(['data' => ['ok' => true]], 200);
     });
     $this->actingAsFullAdmin('super-admin');
 
-    $this->get('/admin/referral-clients/create')->assertOk();
+    $this->get('/admin/referral-clients/create')
+        ->assertOk()
+        ->assertSee('Client Three')
+        ->assertSee('client-3')
+        ->assertDontSee('name="client_id" type="text"', false);
     $this->post('/admin/referral-clients', ['client_id' => 'client-3', 'code_referal' => '111111'])->assertRedirect('/admin/referral-clients/3');
 
     $this->get('/admin/referral-clients/3')->assertOk()->assertSee('client-3')->assertSee('Ubah Kode Referal');
@@ -134,6 +151,38 @@ test('super admin manages referral notify config archive restore and child url',
             return Http::response(['data' => ['id' => 8]], 201);
         }
 
+        if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/admin/payment-types')) {
+            return Http::response(['data' => [
+                ['id' => 3, 'name' => 'Virtual Account'],
+                ['id' => 4, 'name' => 'QRIS'],
+            ]], 200);
+        }
+
+        if ($request->method() === 'GET' && preg_match('#/api/admin/referral-clients(\?.*)?$#', $request->url()) === 1) {
+            return Http::response([
+                'data' => [[
+                    'id' => 1,
+                    'client_id' => 'client-1',
+                    'client_name' => 'Client One',
+                    'code_referal' => '123456',
+                ]],
+                'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 50, 'total' => 1],
+            ], 200);
+        }
+
+        if ($request->method() === 'GET' && preg_match('#/api/admin/referral-notify-configs(\?.*)?$#', $request->url()) === 1) {
+            return Http::response([
+                'data' => [[
+                    'id' => 8,
+                    'referal_client_id' => 1,
+                    'jenis_pembayaran_id' => 3,
+                    'display_name' => 'Config A',
+                    'is_active' => true,
+                ]],
+                'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 50, 'total' => 1],
+            ], 200);
+        }
+
         if ($request->method() === 'GET') {
             return Http::response(['data' => [
                 'id' => 8,
@@ -153,7 +202,21 @@ test('super admin manages referral notify config archive restore and child url',
     });
     $this->actingAsFullAdmin('super-admin');
 
-    $this->get('/admin/referral-notify-configs/create')->assertOk();
+    $this->get('/admin/referral-notify-configs/create')
+        ->assertOk()
+        ->assertSee('Client One')
+        ->assertSee('Kode: 123456')
+        ->assertSee('(#1)')
+        ->assertDontSee('Client: client-1')
+        ->assertSee('Virtual Account')
+        ->assertSee('QRIS')
+        ->assertDontSee('name="referal_client_id" type="number"', false)
+        ->assertDontSee('name="jenis_pembayaran_id" type="number"', false);
+
+    $this->get('/admin/referral-notify-configs?referal_client_id=1&jenis_pembayaran_id=3')
+        ->assertOk()
+        ->assertSee('value="1" selected', false)
+        ->assertSee('value="3" selected', false);
     $this->post('/admin/referral-notify-configs', [
         'referal_client_id' => 1,
         'jenis_pembayaran_id' => 3,
@@ -205,4 +268,44 @@ test('referral notify config validates input', function () {
         ->assertSessionHasErrors(['url' => 'URL webhook maksimal 255 karakter.']);
 
     Http::assertNothingSent();
+});
+
+test('admin referral lookups collect options across all pages', function () {
+    Http::fake(function (ClientRequest $request) {
+        $url = $request->url();
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $page = (int) ($query['page'] ?? 1);
+
+        if (str_contains($url, '/api/admin/oauth-clients')) {
+            return Http::response([
+                'data' => [[
+                    'id' => 'client-page-'.$page,
+                    'name' => 'Client Page '.$page,
+                ]],
+                'meta' => ['current_page' => $page, 'last_page' => 2, 'per_page' => 1, 'total' => 2],
+            ], 200);
+        }
+
+        if (str_contains($url, '/api/admin/referral-clients')) {
+            return Http::response([
+                'data' => [[
+                    'id' => $page,
+                    'client_id' => 'client-'.$page,
+                    'client_name' => 'Client Page '.$page,
+                    'code_referal' => '12345'.$page,
+                ]],
+                'meta' => ['current_page' => $page, 'last_page' => 2, 'per_page' => 1, 'total' => 2],
+            ], 200);
+        }
+
+        return Http::response(['data' => []], 200);
+    });
+    $actor = $this->actingAsFullAdmin('super-admin');
+
+    $clients = app(OAuthClientService::class)->options($actor);
+    $referrals = app(ReferralService::class)->options($actor);
+
+    expect(array_column($clients, 'id'))->toBe(['client-page-1', 'client-page-2']);
+    expect(array_column($referrals, 'id'))->toBe([1, 2]);
+    expect(array_column($referrals, 'client_name'))->toBe(['Client Page 1', 'Client Page 2']);
 });

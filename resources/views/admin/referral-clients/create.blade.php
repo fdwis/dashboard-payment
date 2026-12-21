@@ -20,9 +20,19 @@
             <form id="create-form" method="POST" action="{{ route('admin.referral-clients.store') }}" novalidate>
                 @csrf
                 <div class="mb-3">
-                    <label for="client_id" class="form-label">Client ID</label>
-                    <input id="client_id" name="client_id" type="text" value="{{ old('client_id') }}" required maxlength="255"
-                           class="form-control @error('client_id') is-invalid @enderror">
+                    <label for="client_id" class="form-label">OAuth Client</label>
+                    <select id="client_id" name="client_id" required
+                            class="form-select @error('client_id') is-invalid @enderror">
+                        <option value="">Pilih OAuth Client</option>
+                        @foreach ($oauthClients as $client)
+                            <option value="{{ $client['id'] }}" @selected((string) old('client_id') === (string) $client['id'])>
+                                {{ $client['name'] }} — {{ $client['id'] }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @if ($oauthClients === [])
+                        <p class="form-text text-danger">Belum ada OAuth Client aktif yang tersedia.</p>
+                    @endif
                     <x-form-error name="client_id" />
                 </div>
                 <div class="mb-4">

@@ -20,15 +20,35 @@
             <form id="create-form" method="POST" action="{{ route('admin.referral-notify-configs.store') }}" novalidate>
                 @csrf
                 <div class="mb-3">
-                    <label for="referal_client_id" class="form-label">Referral Client ID</label>
-                    <input id="referal_client_id" name="referal_client_id" type="number" min="1" value="{{ old('referal_client_id') }}" required
-                           class="form-control @error('referal_client_id') is-invalid @enderror">
+                    <label for="referal_client_id" class="form-label">Referral Client</label>
+                    <select id="referal_client_id" name="referal_client_id" required
+                            class="form-select @error('referal_client_id') is-invalid @enderror">
+                        <option value="">Pilih Referral Client</option>
+                        @foreach ($referralClients as $referralClient)
+                            <option value="{{ $referralClient['id'] }}" @selected((string) old('referal_client_id') === (string) $referralClient['id'])>
+                                {{ $referralClient['client_name'] !== '' ? $referralClient['client_name'] : ($referralClient['client_id'] !== '' ? $referralClient['client_id'] : 'Client belum diatur') }} — Kode: {{ $referralClient['code_referal'] !== '' ? $referralClient['code_referal'] : 'Belum diatur' }} (#{{ $referralClient['id'] }})
+                            </option>
+                        @endforeach
+                    </select>
+                    @if ($referralClients === [])
+                        <p class="form-text text-danger">Belum ada Referral Client yang tersedia.</p>
+                    @endif
                     <x-form-error name="referal_client_id" />
                 </div>
                 <div class="mb-3">
-                    <label for="jenis_pembayaran_id" class="form-label">Jenis Pembayaran ID</label>
-                    <input id="jenis_pembayaran_id" name="jenis_pembayaran_id" type="number" min="1" value="{{ old('jenis_pembayaran_id') }}" required
-                           class="form-control @error('jenis_pembayaran_id') is-invalid @enderror">
+                    <label for="jenis_pembayaran_id" class="form-label">Jenis Pembayaran</label>
+                    <select id="jenis_pembayaran_id" name="jenis_pembayaran_id" required
+                            class="form-select @error('jenis_pembayaran_id') is-invalid @enderror">
+                        <option value="">Pilih jenis pembayaran</option>
+                        @foreach ($paymentTypes as $paymentType)
+                            <option value="{{ $paymentType['id'] }}" @selected((string) old('jenis_pembayaran_id') === (string) $paymentType['id'])>
+                                {{ $paymentType['name'] }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @if ($paymentTypes === [])
+                        <p class="form-text text-danger">Data referensi jenis pembayaran belum tersedia.</p>
+                    @endif
                     <x-form-error name="jenis_pembayaran_id" />
                 </div>
                 <div class="mb-4">

@@ -3,6 +3,8 @@
 namespace App\Services\Admin;
 
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 
 class InternalRoleService
 {
@@ -10,13 +12,22 @@ class InternalRoleService
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return array<mixed>
      */
-    public function paginateInternal(User $actor, array $filters = []): array
+    public function paginateInternal(array $filters = []): LengthAwarePaginator
     {
-        return $this->gateway->get($actor, '/users', array_merge($filters, [
-            'account_type' => 'internal',
-        ]))->data ?? [];
+        $search = trim((string) ($filters['search'] ?? ''));
+
+        return User::query()
+            ->where('account_type', User::ACCOUNT_TYPE_INTERNAL)
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('email', 'like', '%'.$search.'%');
+                });
+            })
+            ->orderBy('id')
+            ->paginate(15)
+            ->withQueryString();
     }
 
     /**

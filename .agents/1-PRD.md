@@ -154,10 +154,10 @@ Dashboard Payment adalah aplikasi web terpisah dari Payment Gateway yang menjadi
 - **Aturan:** 1 organisasi = 1 OAuth client = 1 referral parent; `code_referal` terkunci setelah ada tagihan/transaksi (`409`); revoke menonaktifkan tanpa hard delete dan tanpa auto-reactivate; koreksi paksa hanya via CLI Gateway.
 
 **FR-11: Manajemen User Eksternal dan Role Internal**
-- **Input:** Form create/list/detail/deactivate/reactivate user eksternal; aksi root untuk memberi/mencabut role admin internal.
-- **Proses:** Memanggil endpoint admin Gateway untuk user eksternal dan role internal.
-- **Output:** User eksternal dengan `account_type=external`, `organization_id`, `organization_role`, status, dan `email_verified_at`; perubahan role internal tercatat di audit Gateway.
-- **Aturan:** Manajemen user eksternal hanya super-admin internal; tidak ada self-registration atau hard delete; user eksternal tidak bisa menjadi internal; target root, assignment `super-admin`, dan field tambahan ditolak; aksi role hanya untuk developer root.
+- **Input:** Form create/list/detail/deactivate/reactivate user eksternal; daftar user internal untuk developer root; aksi root untuk memberi/mencabut role admin internal.
+- **Proses:** User eksternal dan mutasi role internal memanggil endpoint admin Gateway. Daftar user internal dibaca Dashboard dari tabel auth `users` lokal dengan filter `account_type=internal` (Gateway tidak menyediakan `GET /api/admin/users`); perubahan role tetap memanggil `PATCH /api/admin/users/{userId}/role`.
+- **Output:** User eksternal dengan `account_type=external`, `organization_id`, `organization_role`, status, dan `email_verified_at`; daftar user internal dengan metadata aman; perubahan role internal tercatat di audit Gateway.
+- **Aturan:** Manajemen user eksternal hanya super-admin internal; tidak ada self-registration atau hard delete; user eksternal tidak bisa menjadi internal; target root, assignment `super-admin`, dan field tambahan ditolak; daftar dan aksi role hanya untuk developer root; daftar user internal tidak boleh ditulis langsung ke database.
 
 **FR-12: OAuth Client**
 - **Input:** Aksi internal super-admin atau Owner tenant untuk melihat/mengubah nama/regenerasi secret/mencabut client.
@@ -166,16 +166,16 @@ Dashboard Payment adalah aplikasi web terpisah dari Payment Gateway yang menjadi
 - **Aturan:** Hanya first-party `client_credentials`; internal staff tidak mengakses manajemen client; client revoked tidak dapat diedit/diregenerasi; UI menampilkan peringatan secret sekali tampil.
 
 **FR-13: Referral Parent dan `code_referal`**
-- **Input:** Form list/detail/create/update referral parent oleh super-admin internal; pembacaan oleh internal staff dan portal.
-- **Proses:** Memanggil endpoint referral parent Gateway.
+- **Input:** Form list/detail/create/update referral parent oleh super-admin internal; pembacaan oleh internal staff dan portal. Pada create, `client_id` dipilih dari lookup OAuth Client aktif.
+- **Proses:** Memanggil endpoint referral parent Gateway. Form create mengambil opsi OAuth Client dari endpoint admin OAuth client aktif dan menampilkan pilihan berdasarkan nama/Client ID.
 - **Output:** Mapping `client_id`–`code_referal`, status approval URL, dan jumlah config anak.
-- **Aturan:** `client_id` valid dan unik; `code_referal` 6 digit unik; terkunci setelah ada tagihan/transaksi (`409`); portal tidak memiliki endpoint create/update referral parent.
+- **Aturan:** `client_id` valid dan unik; `code_referal` 6 digit unik; terkunci setelah ada tagihan/transaksi (`409`); portal tidak memiliki endpoint create/update referral parent. Lookup OAuth Client mengambil seluruh halaman agar pilihan tidak terpotong di 50 item; validasi final tetap di Gateway.
 
 **FR-14: Referral Notify Config dan URL Webhook**
-- **Input:** Form config anak, archive/restore, dan approval/replacement/revoke URL.
-- **Proses:** Memanggil endpoint config dan `notify-url` admin/portal Gateway.
+- **Input:** Form config anak (jenis pembayaran dari lookup dan display name), archive/restore, dan approval/replacement/revoke URL. Pada create portal, OAuth Client ID dan Referral Client ID terisi otomatis dari profil organisasi.
+- **Proses:** Memanggil endpoint config dan `notify-url` admin/portal Gateway. Form create portal mengambil `oauth_client_id`/`referal_client_id` dari `GET /api/portal/organization`, lookup jenis pembayaran dari `GET /api/portal/payment-types`, dan mengirim `POST /api/portal/referral-notify-configs` hanya dengan `jenis_pembayaran_id` dan `display_name`.
 - **Output:** Config aktif/arsip, URL tersimpan, status approval, dan URL efektif.
-- **Aturan:** Unique `(referal_client_id, jenis_pembayaran_id)`; URL induk menjadi fallback; URL harus lolos `NotifyUrlPolicy` (`422` jika gagal); `DELETE` config adalah archive; auto-approval massal hanya melalui command Gateway, bukan aksi UI.
+- **Aturan:** Unique `(referal_client_id, jenis_pembayaran_id)`; URL induk menjadi fallback; URL harus lolos `NotifyUrlPolicy` (`422` jika gagal); `DELETE` config adalah archive; auto-approval massal hanya melalui command Gateway, bukan aksi UI. Create portal tidak mengirim `referal_client_id` (Gateway menetapkannya dari organisasi dan menolak field tersebut di body); `display_name` maksimal 100 karakter; lookup portal tidak memakai endpoint client `/api/referensi/payment-type`. Pada area admin, create dan filter memakai select Referral Parent serta select Jenis Pembayaran dari lookup admin; OAuth Client dan Referral Parent lookup mengambil seluruh halaman.
 
 **FR-15: Lifecycle Signing Key Webhook**
 - **Input:** Aksi terbitkan, aktivasi/rotasi, dan cabut signing key.

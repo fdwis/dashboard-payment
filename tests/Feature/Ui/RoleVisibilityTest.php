@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
@@ -138,16 +139,6 @@ test('internal staff sees read-only notices and no mutation controls', function 
 
 test('super admin and root see admin mutation controls and locked referral hides update', function () {
     Http::fake(function (ClientRequest $request) {
-        if (str_contains($request->url(), '/api/admin/users')) {
-            return Http::response(['data' => [[
-                'id' => 9,
-                'name' => 'Staff A',
-                'email' => 'staff@example.test',
-                'role' => 'admin',
-                'status' => 'active',
-            ]], 'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1]], 200);
-        }
-
         if (preg_match('#/api/admin/referral-clients/2$#', $request->url()) === 1) {
             return Http::response(['data' => [
                 'id' => 2,
@@ -182,10 +173,11 @@ test('super admin and root see admin mutation controls and locked referral hides
 
     $root = $this->actingAsFullAdmin('root');
     config(['dashboard.root_user_ids' => [$root->id]]);
+    $staff = User::factory()->internalAdmin()->create(['name' => 'Staff A', 'email' => 'staff@example.test']);
 
     $internal = $this->get('/admin/internal-users')->assertOk();
     $internal->assertSee(route('admin.internal-users.index'));
-    $internal->assertSee(route('admin.users.role.update', 9));
+    $internal->assertSee(route('admin.users.role.update', $staff->id));
     $internal->assertSee('data-confirm-title="Cabut role admin?"', false);
 });
 

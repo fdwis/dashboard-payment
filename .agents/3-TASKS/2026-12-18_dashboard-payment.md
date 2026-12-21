@@ -362,6 +362,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 3 jam
 - **File yang diubah:** `app/Http/Controllers/Admin/InternalRoleController.php`, `app/Http/Requests/Admin/UpdateInternalRoleRequest.php`, `resources/views/admin/internal-users/*.blade.php`, `routes/admin.php`
+- **Catatan kontrak (2026-12-21):** Daftar user internal dibaca dari tabel auth `users` lokal Dashboard dengan filter `account_type=internal`, pencarian, dan pagination; tidak memanggil `GET /api/admin/users` karena endpoint tersebut tidak tersedia di Gateway. Mutasi role tetap melalui `PATCH /api/admin/users/{userId}/role`. Lihat T-63.
 
 ### T-28 â€” OAuth client area internal
 
@@ -386,7 +387,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
 - **File yang diubah:** `app/Http/Controllers/Admin/ReferralController.php`, `app/Http/Controllers/Admin/NotifyUrlController.php`, request Admin, `resources/views/admin/referral-clients/*.blade.php`
-- **Catatan kontrak (2026-12-21):** `PUT /admin/referral-clients/{id}/notify-url` mengirim body Gateway `url_notify` (maks. 255 karakter), bukan `url`. Error `422` Gateway pada `errors.url_notify` dipetakan ke field form `url` dan pesannya harus terlihat. Lihat T-DOC-01.
+- **Catatan kontrak (2026-12-21):** `PUT /admin/referral-clients/{id}/notify-url` mengirim body Gateway `url_notify` (maks. 255 karakter), bukan `url`. Error `422` Gateway pada `errors.url_notify` dipetakan ke field form `url` dan pesannya harus terlihat. Lihat T-DOC-01. Create Referral Parent memakai select `client_id` dari OAuth Client aktif lintas seluruh halaman `/api/admin/oauth-clients?revoked=false`. Lihat T-84 s.d. T-86.
 
 ### T-30 â€” Referral notify config & URL anak
 
@@ -399,7 +400,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 6 jam
 - **File yang diubah:** `app/Http/Controllers/Admin/ReferralNotifyConfigController.php`, `app/Http/Controllers/Admin/NotifyUrlController.php`, request Admin, `resources/views/admin/referral-notify-configs/*.blade.php`
-- **Catatan kontrak (2026-12-21):** `PUT /admin/referral-notify-configs/{id}/notify-url` mengirim body Gateway `url_notify` (maks. 255 karakter), bukan `url`. Error `422` Gateway pada `errors.url_notify` dipetakan ke field form `url` dan pesannya harus terlihat. Lihat T-DOC-01.
+- **Catatan kontrak (2026-12-21):** `PUT /admin/referral-notify-configs/{id}/notify-url` mengirim body Gateway `url_notify` (maks. 255 karakter), bukan `url`. Error `422` Gateway pada `errors.url_notify` dipetakan ke field form `url` dan pesannya harus terlihat. Lihat T-DOC-01. Create admin memakai select `referal_client_id` (Referral Parent lintas halaman) dan `jenis_pembayaran_id` (`GET /api/admin/payment-types`); filter daftar admin memakai select untuk keduanya dengan opsi `Semua`. Lihat T-84 s.d. T-86.
 
 ### T-31 â€” Webhook signing key admin
 
@@ -513,7 +514,7 @@ Urutan kritis: Fondasi â†’ Auth/Keamanan â†’ Assertion & Gateway Clien
 - **Tanggal:** 2026-12-18
 - **Estimasi:** 5 jam
 - **File yang diubah:** `app/Http/Controllers/Portal/ReferralNotifyConfigController.php` (atau `ReferralController.php`), `app/Http/Controllers/Portal/NotifyUrlController.php`, request Portal, `resources/views/portal/referral-notify-configs/*.blade.php`
-- **Catatan kontrak (2026-12-21):** `PUT` untuk URL anak dan URL induk portal mengirim body Gateway `url_notify` (maks. 255 karakter), bukan `url`. Error `422` Gateway pada `errors.url_notify` dipetakan ke field form `url` dan pesannya harus terlihat. Lihat T-DOC-01.
+- **Catatan kontrak (2026-12-21):** `PUT` untuk URL anak dan URL induk portal mengirim body Gateway `url_notify` (maks. 255 karakter), bukan `url`. Error `422` Gateway pada `errors.url_notify` dipetakan ke field form `url` dan pesannya harus terlihat. Create config portal mengambil `oauth_client_id`/`referal_client_id` dari `GET /api/portal/organization`, memakai native select dari `GET /api/portal/payment-types`, mengirim hanya `jenis_pembayaran_id` dan `display_name` (maks. 100), serta tidak mengirim `referal_client_id`. Filter daftar portal juga memakai native select `jenis_pembayaran_id` dari lookup yang sama dengan opsi `Semua`. Lihat T-69 s.d. T-71 dan T-79.
 
 ### T-40 â€” Webhook signing key portal
 

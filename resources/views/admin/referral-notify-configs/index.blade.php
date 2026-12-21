@@ -26,12 +26,26 @@
         <div class="card-body">
             <form method="GET" action="{{ route('admin.referral-notify-configs.index') }}" class="row g-3 align-items-end">
                 <div class="col-md-3">
-                    <label for="referal_client_id" class="form-label">Referral Client ID</label>
-                    <input id="referal_client_id" name="referal_client_id" type="number" min="1" value="{{ $filters['referal_client_id'] ?? '' }}" class="form-control">
+                    <label for="referal_client_id" class="form-label">Referral Client</label>
+                    <select id="referal_client_id" name="referal_client_id" class="form-select">
+                        <option value="">Semua</option>
+                        @foreach ($referralClients as $referralClient)
+                            <option value="{{ $referralClient['id'] }}" @selected((string) ($filters['referal_client_id'] ?? '') === (string) $referralClient['id'])>
+                                {{ $referralClient['client_name'] !== '' ? $referralClient['client_name'] : ($referralClient['client_id'] !== '' ? $referralClient['client_id'] : 'Client belum diatur') }} — Kode: {{ $referralClient['code_referal'] !== '' ? $referralClient['code_referal'] : 'Belum diatur' }} (#{{ $referralClient['id'] }})
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
                 <div class="col-md-3">
-                    <label for="jenis_pembayaran_id" class="form-label">Jenis Pembayaran ID</label>
-                    <input id="jenis_pembayaran_id" name="jenis_pembayaran_id" type="number" min="1" value="{{ $filters['jenis_pembayaran_id'] ?? '' }}" class="form-control">
+                    <label for="jenis_pembayaran_id" class="form-label">Jenis Pembayaran</label>
+                    <select id="jenis_pembayaran_id" name="jenis_pembayaran_id" class="form-select">
+                        <option value="">Semua</option>
+                        @foreach ($paymentTypes as $paymentType)
+                            <option value="{{ $paymentType['id'] }}" @selected((string) ($filters['jenis_pembayaran_id'] ?? '') === (string) $paymentType['id'])>
+                                {{ $paymentType['name'] }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
                 <div class="col-md-3">
                     <label for="is_active" class="form-label">Status</label>

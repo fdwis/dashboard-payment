@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Portal\StoreReferralNotifyConfigRequest;
 use App\Http\Requests\Portal\UpdateReferralNotifyConfigRequest;
+use App\Models\User;
+use App\Services\Portal\PortalOrganizationService;
 use App\Services\Portal\PortalReferralNotifyConfigService;
 use App\Support\GatewayPayload;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +17,7 @@ class ReferralNotifyConfigController extends Controller
 {
     public function __construct(
         private readonly PortalReferralNotifyConfigService $configs,
+        private readonly PortalOrganizationService $organization,
         private readonly GatewayPayload $payload,
     ) {}
 
@@ -34,18 +37,26 @@ class ReferralNotifyConfigController extends Controller
         return view('portal.referral-notify-configs.index', [
             'paginator' => $paginator,
             'filters' => $filters,
+            'paymentTypes' => $this->paymentTypes($request->user()),
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('portal.referral-notify-configs.create');
+        $organizationData = $this->payload->redact($this->payload->record(
+            $this->organization->profile($request->user()),
+        ));
+
+        return view('portal.referral-notify-configs.create', [
+            'oauthClientId' => $this->payload->pick($organizationData, ['oauth_client_id']),
+            'referralClientId' => $this->payload->pick($organizationData, ['referal_client_id', 'referral_client_id']),
+            'paymentTypes' => $this->paymentTypes($request->user()),
+        ]);
     }
 
     public function store(StoreReferralNotifyConfigRequest $request): RedirectResponse
     {
         $responsePayload = $this->configs->create($request->user(), [
-            'referal_client_id' => (int) $request->validated('referal_client_id'),
             'jenis_pembayaran_id' => (int) $request->validated('jenis_pembayaran_id'),
             'display_name' => (string) $request->validated('display_name'),
         ]);
@@ -111,5 +122,27 @@ class ReferralNotifyConfigController extends Controller
         return redirect()
             ->route('portal.referral-notify-configs.show', $config)
             ->with('status', 'Config referral notify berhasil dipulihkan.');
+    }
+
+    /**
+     * @return list<array{id: int, name: string}>
+     */
+    private function paymentTypes(User $actor): array
+    {
+        $paymentTypes = [];
+
+        foreach ($this->payload->items($this->configs->paymentTypes($actor)) as $item) {
+            $id = $this->payload->pick($item, ['id']);
+            $name = $this->payload->pick($item, ['name', 'nama']);
+
+            if (is_numeric($id) && is_string($name) && trim($name) !== '') {
+                $paymentTypes[] = [
+                    'id' => (int) $id,
+                    'name' => trim($name),
+                ];
+            }
+        }
+
+        return $paymentTypes;
     }
 }

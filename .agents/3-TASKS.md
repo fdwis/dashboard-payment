@@ -16,6 +16,26 @@ Dokumen ini adalah **indeks task**. Sumber status task utama berada di berkas ta
   - Cakupan: Sinkronisasi kontrak lifecycle signing key, perbaikan tampilan `server_key` saat issue, perbaikan aktivasi/rotasi dan copy UI, testing, serta verifikasi.
   - Rentang ID: T-56 s.d. T-62
   - Acuan: `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`, `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`
+- [2026-12-21 — Perbaikan Daftar User Internal](./3-TASKS/2026-12-21_internal-users-local-query-fix.md)
+  - Cakupan: Sinkronisasi kontrak daftar user internal lokal, perbaikan halaman `admin/internal-users`, pembaruan test, dan verifikasi.
+  - Rentang ID: T-63 s.d. T-68
+  - Acuan: `.agents/1-PRD.md`, `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`, `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`
+- [2026-12-21 — Perbaikan Create Referral Notify Config Portal](./3-TASKS/2026-12-21_portal-referral-notify-config-create-fix.md)
+  - Cakupan: Kontrak portal payment types, auto-fill referral client dari organisasi, select lookup jenis pembayaran, penyelarasan batas `display_name`, testing, dan verifikasi.
+  - Rentang ID: T-69 s.d. T-78
+  - Acuan: `.agents/1-PRD.md`, `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`, `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`
+- [2026-12-21 — Filter Jenis Pembayaran Portal dengan Select Lookup](./3-TASKS/2026-12-21_portal-referral-notify-config-index-payment-type-filter.md)
+  - Cakupan: Dokumentasi filter lookup, penggantian input angka menjadi native select di halaman daftar portal, pembaruan test, dan verifikasi.
+  - Rentang ID: T-79 s.d. T-83
+  - Acuan: `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`
+- [2026-12-21 — Select Client ID dan Jenis Pembayaran pada Modul Referral Admin](./3-TASKS/2026-12-21_admin-referral-client-payment-type-selects.md)
+  - Cakupan: Endpoint admin payment types, lookup OAuth Client/Referral Parent, select pada Referral Parent create dan Referral Notify Config admin create/filter, pembaruan test, dan verifikasi.
+  - Rentang ID: T-84 s.d. T-95
+  - Acuan: `.agents/1-PRD.md`, `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`, `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`
+- [2026-12-21 — Nama OAuth Client pada Select Referral Client](./3-TASKS/2026-12-21_referral-client-select-oauth-client-name.md)
+  - Cakupan: Field `client_name` pada response referral parent, label select Referral Client admin menampilkan nama OAuth Client, testing, dan verifikasi.
+  - Rentang ID: T-96 s.d. T-100
+  - Acuan: `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`, `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`
 
 ## Status
 

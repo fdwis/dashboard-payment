@@ -17,7 +17,7 @@ class UpdateReferralNotifyConfigRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'display_name' => ['required', 'string', 'max:255'],
+            'display_name' => ['required', 'string', 'max:100'],
         ];
     }
 
@@ -28,7 +28,7 @@ class UpdateReferralNotifyConfigRequest extends FormRequest
     {
         return [
             'display_name.required' => 'Nama tampilan wajib diisi.',
-            'display_name.max' => 'Nama tampilan maksimal 255 karakter.',
+            'display_name.max' => 'Nama tampilan maksimal 100 karakter.',
         ];
     }
 }

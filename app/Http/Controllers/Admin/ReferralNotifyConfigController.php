@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreReferralNotifyConfigRequest;
 use App\Http\Requests\Admin\UpdateReferralNotifyConfigRequest;
 use App\Services\Admin\ReferralNotifyConfigService;
+use App\Services\Admin\ReferralService;
 use App\Support\GatewayPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ class ReferralNotifyConfigController extends Controller
 {
     public function __construct(
         private readonly ReferralNotifyConfigService $configs,
+        private readonly ReferralService $referrals,
         private readonly GatewayPayload $payload,
     ) {}
 
@@ -34,12 +36,17 @@ class ReferralNotifyConfigController extends Controller
         return view('admin.referral-notify-configs.index', [
             'paginator' => $paginator,
             'filters' => $filters,
+            'referralClients' => $this->referrals->options($request->user()),
+            'paymentTypes' => $this->configs->paymentTypes($request->user()),
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('admin.referral-notify-configs.create');
+        return view('admin.referral-notify-configs.create', [
+            'referralClients' => $this->referrals->options($request->user()),
+            'paymentTypes' => $this->configs->paymentTypes($request->user()),
+        ]);
     }
 
     public function store(StoreReferralNotifyConfigRequest $request): RedirectResponse

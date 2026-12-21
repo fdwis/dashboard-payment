@@ -3,10 +3,33 @@
 namespace App\Services\Admin;
 
 use App\Models\User;
+use App\Support\GatewayPayload;
 
 class ReferralNotifyConfigService
 {
-    public function __construct(private readonly AdminGatewayService $gateway) {}
+    public function __construct(
+        private readonly AdminGatewayService $gateway,
+        private readonly GatewayPayload $payload,
+    ) {}
+
+    /**
+     * @return list<array{id: int, name: string}>
+     */
+    public function paymentTypes(User $actor): array
+    {
+        $options = [];
+
+        foreach ($this->payload->items($this->gateway->get($actor, '/payment-types')->data ?? []) as $item) {
+            $id = $this->payload->pick($item, ['id']);
+            $name = $this->payload->pick($item, ['name', 'nama']);
+
+            if (is_numeric($id) && (int) $id > 0 && is_string($name) && trim($name) !== '') {
+                $options[(int) $id] = ['id' => (int) $id, 'name' => trim($name)];
+            }
+        }
+
+        return array_values($options);
+    }
 
     /**
      * @param  array<string, mixed>  $filters

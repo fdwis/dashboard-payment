@@ -73,7 +73,7 @@
                     @method('PATCH')
                     <div class="mb-3">
                         <label for="display_name" class="form-label">Nama Tampilan</label>
-                        <input id="display_name" name="display_name" type="text" value="{{ old('display_name', data_get($configData, 'display_name')) }}" required maxlength="255"
+                        <input id="display_name" name="display_name" type="text" value="{{ old('display_name', data_get($configData, 'display_name')) }}" required maxlength="100"
                                class="form-control @error('display_name') is-invalid @enderror"
                                @error('display_name') aria-describedby="display_name-error" @enderror>
                         <x-form-error name="display_name" />

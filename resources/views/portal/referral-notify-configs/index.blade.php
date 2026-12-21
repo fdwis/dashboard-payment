@@ -32,8 +32,15 @@
         <div class="card-body">
             <form method="GET" action="{{ route('portal.referral-notify-configs.index') }}" class="row g-3 align-items-end">
                 <div class="col-md-3">
-                    <label for="jenis_pembayaran_id" class="form-label">Jenis Pembayaran ID</label>
-                    <input id="jenis_pembayaran_id" name="jenis_pembayaran_id" type="number" min="1" value="{{ $filters['jenis_pembayaran_id'] ?? '' }}" class="form-control">
+                    <label for="jenis_pembayaran_id" class="form-label">Jenis Pembayaran</label>
+                    <select id="jenis_pembayaran_id" name="jenis_pembayaran_id" class="form-select">
+                        <option value="">Semua</option>
+                        @foreach ($paymentTypes as $paymentType)
+                            <option value="{{ $paymentType['id'] }}" @selected((string) ($filters['jenis_pembayaran_id'] ?? '') === (string) $paymentType['id'])>
+                                {{ $paymentType['name'] }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
                 <div class="col-md-3">
                     <label for="is_active" class="form-label">Status</label>

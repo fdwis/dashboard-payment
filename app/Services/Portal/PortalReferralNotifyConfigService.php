@@ -18,6 +18,14 @@ class PortalReferralNotifyConfigService
     }
 
     /**
+     * @return array<mixed>
+     */
+    public function paymentTypes(User $actor): array
+    {
+        return $this->gateway->get($actor, '/payment-types')->data ?? [];
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<mixed>
      */

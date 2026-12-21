@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreReferralClientRequest;
 use App\Http\Requests\Admin\UpdateReferralClientRequest;
+use App\Services\Admin\OAuthClientService;
 use App\Services\Admin\ReferralService;
 use App\Support\GatewayPayload;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,7 @@ class ReferralController extends Controller
 {
     public function __construct(
         private readonly ReferralService $referrals,
+        private readonly OAuthClientService $oauthClients,
         private readonly GatewayPayload $payload,
     ) {}
 
@@ -28,9 +30,11 @@ class ReferralController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('admin.referral-clients.create');
+        return view('admin.referral-clients.create', [
+            'oauthClients' => $this->oauthClients->options($request->user()),
+        ]);
     }
 
     public function store(StoreReferralClientRequest $request): RedirectResponse
