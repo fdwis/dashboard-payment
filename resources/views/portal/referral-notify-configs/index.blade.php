@@ -28,35 +28,27 @@
         <x-readonly-notice>Anda hanya dapat membaca konfigurasi referral notify. Perubahan konfigurasi dan URL hanya dapat dilakukan Owner atau Admin.</x-readonly-notice>
     @endunless
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" action="{{ route('portal.referral-notify-configs.index') }}" class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label for="jenis_pembayaran_id" class="form-label">Jenis Pembayaran</label>
-                    <select id="jenis_pembayaran_id" name="jenis_pembayaran_id" class="form-select">
-                        <option value="">Semua</option>
-                        @foreach ($paymentTypes as $paymentType)
-                            <option value="{{ $paymentType['id'] }}" @selected((string) ($filters['jenis_pembayaran_id'] ?? '') === (string) $paymentType['id'])>
-                                {{ $paymentType['name'] }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label for="is_active" class="form-label">Status</label>
-                    <select id="is_active" name="is_active" class="form-select">
-                        <option value="">Semua</option>
-                        <option value="1" @selected((string) ($filters['is_active'] ?? '') === '1')>Aktif</option>
-                        <option value="0" @selected((string) ($filters['is_active'] ?? '') === '0')>Arsip</option>
-                    </select>
-                </div>
-                <div class="col-md-auto d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">Filter</button>
-                    <a href="{{ route('portal.referral-notify-configs.index') }}" class="btn btn-outline-secondary">Reset</a>
-                </div>
-            </form>
+    <x-filter-card :action="route('portal.referral-notify-configs.index')" :reset-url="route('portal.referral-notify-configs.index')">
+        <div class="col-12 col-md-3">
+            <label for="jenis_pembayaran_id" class="form-label">Jenis Pembayaran</label>
+            <select id="jenis_pembayaran_id" name="jenis_pembayaran_id" class="form-select">
+                <option value="">Semua</option>
+                @foreach ($paymentTypes as $paymentType)
+                    <option value="{{ $paymentType['id'] }}" @selected((string) ($filters['jenis_pembayaran_id'] ?? '') === (string) $paymentType['id'])>
+                        {{ $paymentType['name'] }}
+                    </option>
+                @endforeach
+            </select>
         </div>
-    </div>
+        <div class="col-12 col-md-3">
+            <label for="is_active" class="form-label">Status</label>
+            <select id="is_active" name="is_active" class="form-select">
+                <option value="">Semua</option>
+                <option value="1" @selected((string) ($filters['is_active'] ?? '') === '1')>Aktif</option>
+                <option value="0" @selected((string) ($filters['is_active'] ?? '') === '0')>Arsip</option>
+            </select>
+        </div>
+    </x-filter-card>
 
     <div class="card">
         <div class="card-body p-0">

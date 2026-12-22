@@ -23,10 +23,10 @@
     <div class="card mb-3">
         <div class="card-body">
             <dl class="row mb-0">
-                <dt class="col-sm-3">Nama</dt><dd class="col-sm-9">{{ data_get($userData, 'name', '—') }}</dd>
-                <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ data_get($userData, 'email', '—') }}</dd>
-                <dt class="col-sm-3">Role Organisasi</dt><dd class="col-sm-9">{{ data_get($userData, 'organization_role', '—') }}</dd>
-                <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><x-badge :status="$status">{{ $status }}</x-badge></dd>
+                <dt class="col-sm-3">Nama</dt><dd class="col-sm-9"><x-ui-value :value="data_get($userData, 'name')" fallback="Tidak tersedia" /></dd>
+                <dt class="col-sm-3">Email</dt><dd class="col-sm-9"><x-ui-value :value="data_get($userData, 'email')" fallback="Tidak tersedia" /></dd>
+                <dt class="col-sm-3">Role Organisasi</dt><dd class="col-sm-9"><x-ui-value :value="data_get($userData, 'organization_role') ? \App\Support\UiValue::statusLabel(data_get($userData, 'organization_role')) : null" fallback="Tidak tersedia" /></dd>
+                <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><x-ui-value :value="$status" type="badge" /></dd>
                 <dt class="col-sm-3">Email Terverifikasi</dt><dd class="col-sm-9">{{ data_get($userData, 'email_verified_at') ?: 'Belum' }}</dd>
             </dl>
         </div>

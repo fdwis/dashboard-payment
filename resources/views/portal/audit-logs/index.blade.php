@@ -16,36 +16,28 @@
 
     <x-readonly-notice>Audit log hanya dapat dibaca dan tidak memiliki aksi perubahan.</x-readonly-notice>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" action="{{ route('portal.audit-logs.index') }}" class="row g-3 align-items-end">
-                <div class="col-md-2">
-                    <label for="subject_type" class="form-label">Subject Type</label>
-                    <input id="subject_type" name="subject_type" type="text" value="{{ $filters['subject_type'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-2">
-                    <label for="subject_id" class="form-label">Subject ID</label>
-                    <input id="subject_id" name="subject_id" type="text" value="{{ $filters['subject_id'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-2">
-                    <label for="event" class="form-label">Event</label>
-                    <input id="event" name="event" type="text" value="{{ $filters['event'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-2">
-                    <label for="date_from" class="form-label">Dari</label>
-                    <input id="date_from" name="date_from" type="date" value="{{ $filters['date_from'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-2">
-                    <label for="date_to" class="form-label">Sampai</label>
-                    <input id="date_to" name="date_to" type="date" value="{{ $filters['date_to'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-auto d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">Filter</button>
-                    <a href="{{ route('portal.audit-logs.index') }}" class="btn btn-outline-secondary">Reset</a>
-                </div>
-            </form>
+    <x-filter-card :action="route('portal.audit-logs.index')" :reset-url="route('portal.audit-logs.index')">
+        <div class="col-12 col-md-2">
+            <label for="subject_type" class="form-label">Subject Type</label>
+            <input id="subject_type" name="subject_type" type="text" value="{{ $filters['subject_type'] ?? '' }}" class="form-control">
         </div>
-    </div>
+        <div class="col-12 col-md-2">
+            <label for="subject_id" class="form-label">Subject ID</label>
+            <input id="subject_id" name="subject_id" type="text" value="{{ $filters['subject_id'] ?? '' }}" class="form-control">
+        </div>
+        <div class="col-12 col-md-2">
+            <label for="event" class="form-label">Event</label>
+            <input id="event" name="event" type="text" value="{{ $filters['event'] ?? '' }}" class="form-control">
+        </div>
+        <div class="col-12 col-md-2">
+            <label for="date_from" class="form-label">Dari</label>
+            <input id="date_from" name="date_from" type="date" value="{{ $filters['date_from'] ?? '' }}" class="form-control">
+        </div>
+        <div class="col-12 col-md-2">
+            <label for="date_to" class="form-label">Sampai</label>
+            <input id="date_to" name="date_to" type="date" value="{{ $filters['date_to'] ?? '' }}" class="form-control">
+        </div>
+    </x-filter-card>
 
     <div class="card">
         <div class="card-body p-0">

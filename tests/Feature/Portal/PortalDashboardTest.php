@@ -53,6 +53,8 @@ test('external roles can open portal dashboard and organization profile', functi
     $ownerDashboard->assertSee('&lt;b&gt;Org&lt;/b&gt;', false);
     $ownerDashboard->assertDontSee('<b>Org</b>', false);
     $ownerDashboard->assertSee('123456');
+    $ownerDashboard->assertSeeText('Aktif');
+    $ownerDashboard->assertDontSee('>active<', false);
     $ownerDashboard->assertSee(route('portal.oauth-client.show'));
     $ownerDashboard->assertSee(route('portal.referral-notify-configs.index'));
     $ownerDashboard->assertSee(route('portal.ip-whitelists.index'));

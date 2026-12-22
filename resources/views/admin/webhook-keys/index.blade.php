@@ -46,10 +46,10 @@
                         $isRevoked = $status === 'revoked';
                     @endphp
                     <tr>
-                        <td>{{ $keyId ?? '—' }}</td>
-                        <td><x-badge :status="$status">{{ $status }}</x-badge></td>
-                        <td>{{ data_get($item, 'created_at', '—') }}</td>
-                        <td>{{ data_get($item, 'activated_at', '—') }}</td>
+                        <td><x-ui-value :value="$keyId" fallback="Tidak tersedia" /></td>
+                        <td><x-ui-value :value="$status" type="badge" /></td>
+                        <td><x-ui-value :value="data_get($item, 'created_at')" type="datetime" fallback="Tidak tersedia" /></td>
+                        <td><x-ui-value :value="data_get($item, 'activated_at')" type="datetime" fallback="Belum diaktivasi" /></td>
                         <td class="text-end">
                             @if (! $isRevoked)
                                 <form method="POST" action="{{ route('admin.webhook-keys.activate', $keyId) }}" class="d-inline"

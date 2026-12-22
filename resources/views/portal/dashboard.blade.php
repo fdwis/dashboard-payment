@@ -24,7 +24,7 @@
             </p>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <span class="text-muted small">Status organisasi:</span>
-                <x-badge :status="$organizationStatus">{{ $organizationStatus }}</x-badge>
+                <x-ui-value :value="$organizationStatus" type="badge" />
                 @if ($organizationCode)
                     <span class="text-muted small ms-2">Kode referal:</span>
                     <span class="fw-semibold">{{ $organizationCode }}</span>

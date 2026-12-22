@@ -27,24 +27,16 @@
         <x-readonly-notice>Anda hanya dapat membaca entri IP whitelist. Perubahan entri hanya dapat dilakukan super-admin.</x-readonly-notice>
     @endunless
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" action="{{ route('admin.ip-whitelists.index') }}" class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label for="status" class="form-label">Status</label>
-                    <select id="status" name="status" class="form-select">
-                        <option value="">Semua</option>
-                        <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
-                        <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
-                    </select>
-                </div>
-                <div class="col-md-auto d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">Filter</button>
-                    <a href="{{ route('admin.ip-whitelists.index') }}" class="btn btn-outline-secondary">Reset</a>
-                </div>
-            </form>
+    <x-filter-card :action="route('admin.ip-whitelists.index')" :reset-url="route('admin.ip-whitelists.index')">
+        <div class="col-12 col-md-3">
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Semua</option>
+                <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
+                <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
+            </select>
         </div>
-    </div>
+    </x-filter-card>
 
     <div class="card">
         <div class="card-body p-0">

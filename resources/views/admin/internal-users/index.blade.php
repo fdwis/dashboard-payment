@@ -12,19 +12,12 @@
         <p class="text-muted mb-0">Hanya developer root yang dapat memberikan atau mencabut role admin internal.</p>
     </div>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" action="{{ route('admin.internal-users.index') }}" class="row g-2 align-items-end">
-                <div class="col-md-6">
-                    <label for="search" class="form-label">Cari</label>
-                    <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" class="form-control" placeholder="Nama atau email">
-                </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
-                </div>
-            </form>
+    <x-filter-card :action="route('admin.internal-users.index')" :reset-url="route('admin.internal-users.index')">
+        <div class="col-12 col-md-6">
+            <label for="search" class="form-label">Cari</label>
+            <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" class="form-control" placeholder="Nama atau email">
         </div>
-    </div>
+    </x-filter-card>
 
     <div class="card">
         <div class="card-body p-0">
@@ -48,10 +41,10 @@
                     @endphp
                     <tr>
                         <td><x-row-number :paginator="$paginator" :loop="$loop" /></td>
-                        <td>{{ data_get($item, 'name', '—') }} @if ($isRoot)<x-badge status="primary">Root</x-badge>@endif</td>
-                        <td>{{ data_get($item, 'email', '—') }}</td>
-                        <td><x-badge :status="$targetRole ?: 'secondary'">{{ $targetRole ?: 'user' }}</x-badge></td>
-                        <td><x-badge :status="data_get($item, 'status', 'unknown')">{{ data_get($item, 'status', '—') }}</x-badge></td>
+                        <td><x-ui-value :value="data_get($item, 'name')" fallback="Tidak tersedia" /> @if ($isRoot)<x-badge status="primary">Root</x-badge>@endif</td>
+                        <td><x-ui-value :value="data_get($item, 'email')" fallback="Tidak tersedia" /></td>
+                        <td><x-badge :status="$targetRole ?: 'secondary'">{{ \App\Support\UiValue::statusLabel($targetRole ?: 'user') }}</x-badge></td>
+                        <td><x-ui-value :value="data_get($item, 'status', 'unknown')" type="badge" /></td>
                         <td class="text-end">
                             @if ($canManage)
                                 <form method="POST" action="{{ route('admin.users.role.update', $targetId) }}" class="d-inline"

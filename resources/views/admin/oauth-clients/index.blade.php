@@ -19,24 +19,16 @@
         <x-secret-reveal :label="$revealedSecret['label']" :secret="$revealedSecret['secret']" :note="$revealedSecret['note']" />
     @endif
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" action="{{ route('admin.oauth-clients.index') }}" class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label for="revoked" class="form-label">Status</label>
-                    <select id="revoked" name="revoked" class="form-select">
-                        <option value="">Semua</option>
-                        <option value="0" @selected((string) ($filters['revoked'] ?? '') === '0')>Aktif</option>
-                        <option value="1" @selected((string) ($filters['revoked'] ?? '') === '1')>Dicabut</option>
-                    </select>
-                </div>
-                <div class="col-md-auto d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">Filter</button>
-                    <a href="{{ route('admin.oauth-clients.index') }}" class="btn btn-outline-secondary">Reset</a>
-                </div>
-            </form>
+    <x-filter-card :action="route('admin.oauth-clients.index')" :reset-url="route('admin.oauth-clients.index')">
+        <div class="col-12 col-md-4">
+            <label for="revoked" class="form-label">Status</label>
+            <select id="revoked" name="revoked" class="form-select">
+                <option value="">Semua</option>
+                <option value="0" @selected((string) ($filters['revoked'] ?? '') === '0')>Aktif</option>
+                <option value="1" @selected((string) ($filters['revoked'] ?? '') === '1')>Dicabut</option>
+            </select>
         </div>
-    </div>
+    </x-filter-card>
 
     <div class="card">
         <div class="card-body p-0">

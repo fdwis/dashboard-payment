@@ -18,36 +18,29 @@
         </div>
     </div>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" action="{{ route('admin.organizations.users.index', $organizationId) }}" class="row g-2 align-items-end">
-                <div class="col-md-4">
-                    <label for="search" class="form-label">Cari</label>
-                    <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" class="form-control" placeholder="Nama atau email">
-                </div>
-                <div class="col-md-3">
-                    <label for="status" class="form-label">Status</label>
-                    <select id="status" name="status" class="form-select">
-                        <option value="">Semua</option>
-                        <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
-                        <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label for="organization_role" class="form-label">Role</label>
-                    <select id="organization_role" name="organization_role" class="form-select">
-                        <option value="">Semua</option>
-                        @foreach (['owner' => 'Owner', 'admin' => 'Admin', 'member' => 'Member'] as $value => $label)
-                            <option value="{{ $value }}" @selected(($filters['organization_role'] ?? '') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
-                </div>
-            </form>
+    <x-filter-card :action="route('admin.organizations.users.index', $organizationId)" :reset-url="route('admin.organizations.users.index', $organizationId)">
+        <div class="col-12 col-md-4">
+            <label for="search" class="form-label">Cari</label>
+            <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" class="form-control" placeholder="Nama atau email">
         </div>
-    </div>
+        <div class="col-12 col-md-3">
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Semua</option>
+                <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
+                <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3">
+            <label for="organization_role" class="form-label">Role</label>
+            <select id="organization_role" name="organization_role" class="form-select">
+                <option value="">Semua</option>
+                @foreach (['owner' => 'Owner', 'admin' => 'Admin', 'member' => 'Member'] as $value => $label)
+                    <option value="{{ $value }}" @selected(($filters['organization_role'] ?? '') === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+    </x-filter-card>
 
     <div class="card">
         <div class="card-body p-0">
@@ -64,10 +57,10 @@
                 </x-slot:head>
                 @forelse ($paginator as $item)
                     <tr>
-                        <td>{{ data_get($item, 'name', '—') }}</td>
-                        <td>{{ data_get($item, 'email', '—') }}</td>
-                        <td>{{ data_get($item, 'organization_role', '—') }}</td>
-                        <td><x-badge :status="data_get($item, 'status', 'unknown')">{{ data_get($item, 'status', '—') }}</x-badge></td>
+                        <td><x-ui-value :value="data_get($item, 'name')" fallback="Tidak tersedia" /></td>
+                        <td><x-ui-value :value="data_get($item, 'email')" fallback="Tidak tersedia" /></td>
+                        <td><x-ui-value :value="data_get($item, 'organization_role') ? \App\Support\UiValue::statusLabel(data_get($item, 'organization_role')) : null" fallback="Tidak tersedia" /></td>
+                        <td><x-ui-value :value="data_get($item, 'status', 'unknown')" type="badge" /></td>
                         <td>{{ data_get($item, 'email_verified_at') ? 'Ya' : 'Belum' }}</td>
                         <td class="text-end">
                             <a href="{{ route('admin.organizations.users.show', ['organization' => $organizationId, 'user' => data_get($item, 'id')]) }}" class="btn btn-sm btn-outline-secondary">Detail</a>

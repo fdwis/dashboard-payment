@@ -15,6 +15,9 @@ test('ui value formats currency dates and derived statuses consistently', functi
     expect(UiValue::text(null))->toBe('Tidak tersedia');
     expect(UiValue::text(''))->toBe('Tidak tersedia');
     expect(UiValue::statusLabel('not_configured'))->toBe('Belum diatur');
+    expect(UiValue::statusLabel('canceled'))->toBe('Dibatalkan');
+    expect(UiValue::statusLabel('cancelled'))->toBe('Dibatalkan');
+    expect(UiValue::statusLabel('partial'))->toBe('Dibayar sebagian');
     expect(UiValue::oauthStatus(['revoked' => true]))->toBe('revoked');
     expect(UiValue::oauthStatus(['revoked' => false]))->toBe('active');
     expect(UiValue::referralConfigStatus(['is_active' => false]))->toBe('archived');
@@ -106,4 +109,86 @@ test('available relation fields render without placeholder dashes', function () 
         ->assertSee('REF-1')
         ->assertSee('evt-1')
         ->assertSee('Gagal');
+});
+
+test('status badges are localized and missing optional values use semantic fallbacks', function () {
+    Http::fake(function (ClientRequest $request) {
+        $url = $request->url();
+
+        if (str_contains($url, '/api/admin/referral-clients/2/webhook-keys')) {
+            return Http::response([
+                'data' => [['key_id' => 'key-1', 'status' => 'pending', 'created_at' => null]],
+                'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1],
+            ], 200);
+        }
+
+        if (str_ends_with($url, '/api/admin/ip-whitelists/4')) {
+            return Http::response(['data' => [
+                'id' => 4,
+                'cidr' => '10.0.0.0/24',
+                'label' => null,
+                'status' => 'active',
+            ]], 200);
+        }
+
+        if (str_ends_with($url, '/api/admin/organizations/5/users/2')) {
+            return Http::response(['data' => [
+                'id' => 2,
+                'name' => null,
+                'email' => null,
+                'organization_role' => null,
+                'status' => 'inactive',
+            ]], 200);
+        }
+
+        if (str_contains($url, '/api/admin/organizations/5/users')) {
+            return Http::response([
+                'data' => [[
+                    'id' => 2,
+                    'name' => null,
+                    'email' => null,
+                    'organization_role' => 'member',
+                    'status' => 'active',
+                ]],
+                'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1],
+            ], 200);
+        }
+
+        return Http::response(['data' => []], 200);
+    });
+    $this->actingAsFullAdmin('super-admin');
+
+    $keys = $this->get('/admin/referral-clients/2/webhook-keys')->assertOk();
+    $keys->assertSeeText('Menunggu');
+    $keys->assertSeeText('Belum diaktivasi');
+    $keys->assertSeeText('Tidak tersedia');
+    expect($keys->getContent())
+        ->not->toContain('>pending<')
+        ->not->toContain('>—<')
+        ->not->toContain('>-<');
+
+    $ip = $this->get('/admin/ip-whitelists/4')->assertOk();
+    $ip->assertSeeText('Aktif');
+    $ip->assertSeeText('Belum diisi');
+    expect($ip->getContent())
+        ->not->toContain('>active<')
+        ->not->toContain('>—<')
+        ->not->toContain('>-<');
+
+    $users = $this->get('/admin/organizations/5/users')->assertOk();
+    $users->assertSeeText('Aktif');
+    $users->assertSeeText('Member');
+    $users->assertSeeText('Tidak tersedia');
+    expect($users->getContent())
+        ->not->toContain('>active<')
+        ->not->toContain('>—<')
+        ->not->toContain('>-<');
+
+    $user = $this->get('/admin/organizations/5/users/2')->assertOk();
+    $user->assertSeeText('Nonaktif');
+    $user->assertSeeText('Tidak tersedia');
+    expect($user->getContent())
+        ->not->toContain('>inactive<')
+        ->not->toContain('>—<')
+        ->not->toContain('>-<');
 });

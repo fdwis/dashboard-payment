@@ -62,6 +62,13 @@ test('owner issues activates revokes keys and secret is shown once', function ()
     $index->assertSee('&lt;b&gt;key&lt;/b&gt;', false);
     $index->assertDontSee('<b>key</b>', false);
     $index->assertSee('Tidak ada aksi');
+    $index->assertSeeText('Menunggu');
+    $index->assertSeeText('Dicabut');
+    $index->assertSeeText('Belum diaktivasi');
+    expect($index->getContent())
+        ->not->toContain('>pending<')
+        ->not->toContain('>revoked<')
+        ->not->toContain('>-<');
     $index->assertSee('data-confirm-title="Terbitkan signing key?"', false);
     $index->assertSee('Untuk rotasi');
     $index->assertDontSee(route('portal.webhook-keys.revoke', 'key-2'));

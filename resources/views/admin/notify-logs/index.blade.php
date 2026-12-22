@@ -29,37 +29,29 @@
         <x-readonly-notice>Anda hanya dapat membaca notify log. Aksi retry hanya dapat dilakukan oleh role yang berwenang.</x-readonly-notice>
     @endunless
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" action="{{ route('admin.notify-logs.index') }}" class="row g-3 align-items-end">
-                <div class="col-md-2">
-                    <label for="transaction_id" class="form-label">Kode Tagihan</label>
-                    <input id="transaction_id" name="transaction_id" type="text" value="{{ $filters['transaction_id'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-2">
-                    <label for="event_id" class="form-label">Event ID</label>
-                    <input id="event_id" name="event_id" type="text" value="{{ $filters['event_id'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-3">
-                    <label for="status" class="form-label">Status</label>
-                    <select id="status" name="status" class="form-select">
-                        <option value="">Semua</option>
-                        @foreach (['pending' => 'Menunggu', 'sent' => 'Terkirim', 'failed' => 'Gagal'] as $value => $label)
-                            <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label for="endpoint" class="form-label">Endpoint</label>
-                    <input id="endpoint" name="endpoint" type="text" value="{{ $filters['endpoint'] ?? '' }}" class="form-control">
-                </div>
-                <div class="col-md-auto d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">Filter</button>
-                    <a href="{{ route('admin.notify-logs.index') }}" class="btn btn-outline-secondary">Reset</a>
-                </div>
-            </form>
+    <x-filter-card :action="route('admin.notify-logs.index')" :reset-url="route('admin.notify-logs.index')">
+        <div class="col-12 col-md-2">
+            <label for="transaction_id" class="form-label">Kode Tagihan</label>
+            <input id="transaction_id" name="transaction_id" type="text" value="{{ $filters['transaction_id'] ?? '' }}" class="form-control">
         </div>
-    </div>
+        <div class="col-12 col-md-2">
+            <label for="event_id" class="form-label">Event ID</label>
+            <input id="event_id" name="event_id" type="text" value="{{ $filters['event_id'] ?? '' }}" class="form-control">
+        </div>
+        <div class="col-12 col-md-3">
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Semua</option>
+                @foreach (['pending' => 'Menunggu', 'sent' => 'Terkirim', 'failed' => 'Gagal'] as $value => $label)
+                    <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-12 col-md-3">
+            <label for="endpoint" class="form-label">Endpoint</label>
+            <input id="endpoint" name="endpoint" type="text" value="{{ $filters['endpoint'] ?? '' }}" class="form-control">
+        </div>
+    </x-filter-card>
 
     <div class="card">
         <div class="card-body p-0">

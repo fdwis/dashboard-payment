@@ -32,9 +32,9 @@
     <div class="card mb-3">
         <div class="card-body">
             <dl class="row mb-0">
-                <dt class="col-sm-3">CIDR</dt><dd class="col-sm-9">{{ data_get($entryData, 'cidr', '-') }}</dd>
-                <dt class="col-sm-3">Label</dt><dd class="col-sm-9">{{ data_get($entryData, 'label', '-') }}</dd>
-                <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><x-badge :status="$status">{{ $status }}</x-badge></dd>
+                <dt class="col-sm-3">CIDR</dt><dd class="col-sm-9"><x-ui-value :value="data_get($entryData, 'cidr')" fallback="Tidak tersedia" /></dd>
+                <dt class="col-sm-3">Label</dt><dd class="col-sm-9"><x-ui-value :value="data_get($entryData, 'label')" fallback="Belum diisi" /></dd>
+                <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><x-ui-value :value="$status" type="badge" /></dd>
             </dl>
         </div>
     </div>
