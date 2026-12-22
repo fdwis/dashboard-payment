@@ -33,11 +33,14 @@ test('developer root can list internal users and grant or revoke admin role', fu
     User::factory()->internalAdmin()->create(['name' => 'Other Staff']);
     User::factory()->externalOwner(2)->create(['name' => 'External User']);
 
-    $this->get('/admin/internal-users?search=Admin')
+    $this->get('/admin/internal-users?search=Admin&per_page=25')
         ->assertOk()
         ->assertSee('Admin Staff')
         ->assertDontSee('Other Staff')
-        ->assertDontSee('External User');
+        ->assertDontSee('External User')
+        ->assertSee('data-per-page-form', false)
+        ->assertSee('<option value="25" selected>25 baris</option>', false)
+        ->assertSee('<input type="hidden" name="search" value="Admin">', false);
 
     Http::assertNothingSent();
 

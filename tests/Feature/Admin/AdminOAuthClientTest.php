@@ -58,6 +58,25 @@ test('oauth client create shows secret once and revoked client hides actions', f
     expect(collect($recorded)->contains(fn (ClientRequest $request) => $request->url() === 'http://gateway.test/api/admin/oauth-clients/7/regenerate-secret'))->toBeTrue();
 });
 
+test('oauth client list forwards per_page and renders table toolbar', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+
+        return Http::response([
+            'data' => [['id' => 7, 'client_id' => 'client-7', 'name' => 'Client A', 'status' => 'active']],
+            'meta' => ['current_page' => 1, 'per_page' => 25, 'total' => 1],
+        ], 200);
+    });
+    $this->actingAsFullAdmin('super-admin');
+
+    $response = $this->get('/admin/oauth-clients?revoked=0&per_page=25')->assertOk();
+    $response->assertSee('data-per-page-form', false);
+    $response->assertSee('<option value="25" selected>25 baris</option>', false);
+    expect(strpos($response->getContent(), 'data-per-page-form'))->toBeLessThan(strpos($response->getContent(), '<table'));
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/oauth-clients?revoked=0&per_page=25');
+});
+
 test('oauth client revoked state hides edit regenerate and revoke actions', function () {
     Http::fake(function () {
         return Http::response(['data' => ['id' => 7, 'client_id' => 'client-7', 'name' => 'Client A', 'status' => 'revoked']], 200);

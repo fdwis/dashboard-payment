@@ -23,6 +23,13 @@
     @endunless
 
     <div class="card">
+        <x-table-toolbar
+            title="Daftar Referral Parent"
+            :action="route('admin.referral-clients.index')"
+            :filters="$filters"
+            :options="[25, 50, 100]"
+            :value="$paginator->perPage()"
+        />
         <div class="card-body p-0">
             <x-table>
                 <x-slot:head>

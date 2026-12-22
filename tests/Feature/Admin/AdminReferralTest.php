@@ -44,6 +44,33 @@ test('referral read routes are available to staff but mutations require super ad
     $this->delete('/admin/referral-notify-configs/2/notify-url')->assertForbidden();
 });
 
+test('referral parent list forwards per_page and renders table toolbar', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+
+        return Http::response([
+            'data' => [[
+                'id' => 1,
+                'client_id' => 'client-1',
+                'client_name' => 'Client One',
+                'code_referal' => '111111',
+                'url_approval_status' => 'approved',
+                'notify_configs_count' => 1,
+            ]],
+            'meta' => ['current_page' => 1, 'per_page' => 25, 'total' => 1],
+        ], 200);
+    });
+    $this->actingAsFullAdmin('staff');
+
+    $response = $this->get('/admin/referral-clients?per_page=25')->assertOk();
+    $response->assertSee('Client One');
+    $response->assertSee('data-per-page-form', false);
+    $response->assertSee('<option value="25" selected>25 baris</option>', false);
+    expect(strpos($response->getContent(), 'data-per-page-form'))->toBeLessThan(strpos($response->getContent(), '<table'));
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/referral-clients?per_page=25');
+});
+
 test('referral parent pages display oauth client names and link to filtered child configs', function () {
     $recorded = [];
     Http::fake(function (ClientRequest $request) use (&$recorded) {

@@ -20,6 +20,13 @@
     </x-filter-card>
 
     <div class="card">
+        <x-table-toolbar
+            title="Daftar User Internal"
+            :action="route('admin.internal-users.index')"
+            :filters="$filters"
+            :options="[15, 25, 50, 100]"
+            :value="$paginator->perPage()"
+        />
         <div class="card-body p-0">
             <x-table>
                 <x-slot:head>

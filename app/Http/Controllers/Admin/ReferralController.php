@@ -22,11 +22,20 @@ class ReferralController extends Controller
 
     public function index(Request $request): View
     {
-        $responsePayload = $this->referrals->paginate($request->user());
+        $filters = [];
+
+        foreach (['per_page', 'page'] as $key) {
+            if ($request->filled($key)) {
+                $filters[$key] = $request->query($key);
+            }
+        }
+
+        $responsePayload = $this->referrals->paginate($request->user(), $filters);
         $paginator = $this->payload->paginator($responsePayload, $request);
 
         return view('admin.referral-clients.index', [
             'paginator' => $paginator,
+            'filters' => $filters,
         ]);
     }
 

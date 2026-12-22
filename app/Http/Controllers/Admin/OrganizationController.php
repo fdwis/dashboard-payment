@@ -25,12 +25,21 @@ class OrganizationController extends Controller
 
     public function index(Request $request): View
     {
-        $responsePayload = $this->organizations->paginate($request->user());
+        $filters = [];
+
+        foreach (['per_page', 'page'] as $key) {
+            if ($request->filled($key)) {
+                $filters[$key] = $request->query($key);
+            }
+        }
+
+        $responsePayload = $this->organizations->paginate($request->user(), $filters);
         $paginator = $this->payload->paginator($responsePayload, $request);
         $revealedSecret = $this->secrets->consume();
 
         return view('admin.organizations.index', [
             'paginator' => $paginator,
+            'filters' => $filters,
             'revealedSecret' => $revealedSecret,
         ]);
     }

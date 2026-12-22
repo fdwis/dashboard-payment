@@ -28,15 +28,18 @@ test('organization list sends filters and renders paginated data', function () {
             'data' => [
                 ['id' => 1, 'name' => 'Org A', 'code_referal' => '123456', 'status' => 'active'],
             ],
-            'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1],
+            'meta' => ['current_page' => 1, 'per_page' => 25, 'total' => 1],
         ], 200);
     });
     $this->actingAsFullAdmin('super-admin');
 
-    $response = $this->get('/admin/organizations?search=Org&status=active')->assertOk();
+    $response = $this->get('/admin/organizations?per_page=25')->assertOk();
     $response->assertSee('Org A');
     $response->assertSee('123456');
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/organizations');
+    $response->assertSee('data-per-page-form', false);
+    $response->assertSee('<option value="25" selected>25 baris</option>', false);
+    expect(strpos($response->getContent(), 'data-per-page-form'))->toBeLessThan(strpos($response->getContent(), '<table'));
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/organizations?per_page=25');
     expect($recorded[0]->method())->toBe('GET');
 });
 

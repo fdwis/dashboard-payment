@@ -31,8 +31,15 @@ class InternalRoleController extends Controller
             $filters['search'] = trim($search);
         }
 
+        $requestedPerPage = (int) $request->query('per_page', 15);
+        $perPage = in_array($requestedPerPage, [15, 25, 50, 100], true) ? $requestedPerPage : 15;
+
+        if ($request->filled('per_page')) {
+            $filters['per_page'] = $perPage;
+        }
+
         return view('admin.internal-users.index', [
-            'paginator' => $this->internalRoles->paginateInternal($filters),
+            'paginator' => $this->internalRoles->paginateInternal($filters, $perPage),
             'filters' => $filters,
             'rootIds' => $this->rootProtection->rootUserIds(),
         ]);

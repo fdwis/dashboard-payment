@@ -13,9 +13,11 @@ class InternalRoleService
     /**
      * @param  array<string, mixed>  $filters
      */
-    public function paginateInternal(array $filters = []): LengthAwarePaginator
+    public function paginateInternal(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $search = trim((string) ($filters['search'] ?? ''));
+        $allowedPerPage = [15, 25, 50, 100];
+        $perPage = in_array($perPage, $allowedPerPage, true) ? $perPage : 15;
 
         return User::query()
             ->where('account_type', User::ACCOUNT_TYPE_INTERNAL)
@@ -26,7 +28,7 @@ class InternalRoleService
                 });
             })
             ->orderBy('id')
-            ->paginate(15)
+            ->paginate($perPage)
             ->withQueryString();
     }
 

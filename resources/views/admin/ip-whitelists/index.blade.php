@@ -39,6 +39,13 @@
     </x-filter-card>
 
     <div class="card">
+        <x-table-toolbar
+            title="Daftar IP Whitelist"
+            :action="route('admin.ip-whitelists.index')"
+            :filters="$filters"
+            :options="[25, 50]"
+            :value="$paginator->perPage()"
+        />
         <div class="card-body p-0">
             <x-table>
                 <x-slot:head>

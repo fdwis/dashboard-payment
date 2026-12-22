@@ -38,18 +38,20 @@ test('internal staff can view audit logs with redacted metadata', function () {
                 'metadata' => ['client_secret' => 'hidden-secret'],
                 'created_at' => '2026-12-18 12:00:00',
             ]],
-            'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1],
+            'meta' => ['current_page' => 1, 'per_page' => 25, 'total' => 1],
         ], 200);
     });
     $this->actingAsFullAdmin('staff');
 
-    $index = $this->get('/admin/audit-logs?event=organization.updated&actor_user_id=3')
+    $index = $this->get('/admin/audit-logs?event=organization.updated&actor_user_id=3&per_page=25')
         ->assertOk()
         ->assertSee('organization.updated')
         ->assertSee('req-7')
-        ->assertDontSee('hidden-secret');
+        ->assertDontSee('hidden-secret')
+        ->assertSee('data-per-page-form', false)
+        ->assertSee('<option value="25" selected>25 baris</option>', false);
 
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/audit-logs?actor_user_id=3&event=organization.updated');
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/audit-logs?actor_user_id=3&event=organization.updated&per_page=25');
 
     $detail = $this->get('/admin/audit-logs/7')->assertOk();
     $detail->assertSee('organization.updated');
