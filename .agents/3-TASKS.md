@@ -44,6 +44,14 @@ Dokumen ini adalah **indeks task**. Sumber status task utama berada di berkas ta
   - Cakupan: Kolom nomor urut di seluruh tabel admin/portal, pembersihan subtitle ID dan resolusi nama relasi, pemisahan Informasi Teknis pada Audit/Notify Logs, penghapusan akhiran `(#ID)` pada label select, testing, dan verifikasi.
   - Rentang ID: T-106 s.d. T-111
   - Acuan: Review UI `senior-product-engineering`, keputusan pengguna 2026-12-22, `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`
+- [2026-12-22 — Tabel Perbandingan Perubahan Audit Log](./3-TASKS/2026-12-22_audit-log-change-comparison-table.md)
+  - Cakupan: Normalizer payload `changes`, komponen tabel perbandingan field, integrasi detail Audit Log admin/portal, testing, dan verifikasi.
+  - Rentang ID: T-112 s.d. T-116
+  - Acuan: Review `admin/audit-logs/322`, data aktual `audit_logs.changes` Gateway, keputusan pengguna 2026-12-22
+- [2026-12-22 — Perbaikan Overflow Tabel Perubahan Field & Aturan Guidelines](./3-TASKS/2026-12-22_audit-changes-table-overflow-fix.md)
+  - Cakupan: Perbaikan komponen tabel perbandingan agar bebas scroll, penambahan aturan tabel/overflow pada guidelines UI, pembaruan feature test, testing, dan verifikasi desktop/mobile.
+  - Rentang ID: T-117 s.d. T-120
+  - Acuan: Review `portal/audit-logs/312`, inspeksi Playwright DOM/computed style, keputusan pengguna 2026-12-22
 
 ## Status
 

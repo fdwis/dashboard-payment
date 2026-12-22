@@ -152,6 +152,10 @@ Sebelum membuat markup atau styling baru, periksa demo di `template/able-pro/`, 
 - Format tanggal, uang, angka, boolean, dan status secara konsisten; gunakan label manusiawi di halaman detail, bukan dump key mentah.
 - Filter UI wajib memakai parameter yang diterima backend. Jangan menampilkan filter yang diabaikan. Jika backend belum mendukung filter, jangan tampilkan kontrol palsu; buat task backend terpisah.
 - Pertahankan redaksi field sensitif dan jangan menambah akses data di frontend.
+- **Kebijakan `.table-responsive`:** jangan membungkus tabel ringkas di dalam card (misalnya tabel perbandingan 3 kolom) dengan `.table-responsive` tanpa kebutuhan nyata. `.table-responsive` hanya dipakai untuk tabel lebar yang memang membutuhkan scroll horizontal; pastikan tidak menimbulkan scroll vertikal yang tidak disengaja.
+- **Overflow & pembungkusan teks tabel:** tabel ringkas di dalam card wajib memakai `w-100` dan header/sel memakai `text-wrap` + `text-break` (termasuk `<pre>` JSON) agar nilai panjang seperti email, UUID, URL, atau JSON tidak mendorong lebar tabel. Tema Able Pro menetapkan `.table td, .table th { white-space: nowrap; }`, sehingga `text-break` saja tidak cukup; `text-wrap` diperlukan untuk mengizinkan pembungkusan baris. Tabel ringkas harus muat di desktop maupun mobile tanpa scroll horizontal/vertikal yang tidak disengaja.
+- **Nama aksesibel tabel:** gunakan `aria-label` pada `<table>` atau `<caption>` yang tidak menambah tinggi layout. Hindari `<caption class="visually-hidden">` di dalam `.table-responsive`: aturan Bootstrap `.visually-hidden:not(caption)` tidak memberi `position: absolute` pada caption, sehingga caption tetap memakan tinggi 1px dan dapat memicu scrollbar vertikal karena `.table-responsive` (`overflow-x: auto`) membuat `overflow-y` efektif menjadi `auto`. Jika tetap memakai `<caption>`, pastikan caption tidak mengambil ruang layout (misalnya kombinasi kelas posisi absolut) atau gunakan `aria-label`.
+- **Verifikasi overflow tabel:** cek desktop dan mobile (≤390px) dengan `scrollWidth <= clientWidth` dan `scrollHeight <= clientHeight` pada tabel dan card terkait; pastikan tidak ada script tema/SimpleBar yang membungkus tabel dan menyebabkan scrollbar, serta tidak ada error console baru.
 
 ### 11. Field perubahan dan unggah file (opsional)
 
@@ -335,6 +339,7 @@ Setiap proyek mengisi tabel ini dan memperbaruinya bila ada keputusan UI baru. P
 - [ ] Panel Settings memuat Theme Mode 3 pilihan (Light/Dark/Auto) dan Contrast 2 pilihan sesuai kesepakatan; persistence `localStorage`, Auto mengikuti `prefers-color-scheme`, `role="group"`/`aria-label`/`aria-pressed` sinkron; tidak ada tooltip mati.
 - [ ] Select memakai kebijakan hybrid: native default; Choices hanya opt-in sesuai threshold/kebutuhan; script kondisional `@pushOnce`; label/`aria-describedby`/`aria-required`/invalid/fokus/fallback tanpa JS terverifikasi.
 - [ ] Tabel/detail memetakan field ke payload aktual; relasi di-resolve; tidak ada `-` palsu; fallback dibedakan; filter memakai parameter backend; redaksi sensitif tetap.
+- [ ] Tabel perbandingan/tabel di dalam card tidak menimbulkan scroll horizontal/vertikal yang tidak disengaja di desktop maupun mobile; `.table-responsive` hanya dipakai bila diperlukan; nama aksesibel tabel tidak menambah tinggi layout.
 - [ ] Form mempertahankan validasi, CSRF, method spoofing, pesan error yang jelas; AJAX hanya opt-in; loading/progres aksesibel.
 - [ ] Menu bukan satu-satunya kontrol akses; backend memeriksa permission dan scope.
 - [ ] Responsivitas, aksesibilitas dasar, `php artisan view:cache`, build asset, dan test relevan lulus.
