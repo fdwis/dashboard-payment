@@ -72,6 +72,22 @@ Dokumen ini adalah **indeks task**. Sumber status task utama berada di berkas ta
   - Cakupan: Filter ringkas 4 resource data admin/portal, komponen filter bersama, konsistensi filter card halaman list lain, label status & fallback semantik, testing, dan verifikasi Playwright.
   - Rentang ID: T-142 s.d. T-149
   - Acuan: Keputusan UI `admin/tagihans`, audit Playwright halaman admin, keputusan pengguna 2026-12-22
+- [2026-12-22 — Detail Payload Log Bank Admin](./3-TASKS/2026-12-22_admin-logs-payload-detail.md)
+  - Cakupan: Endpoint detail log Gateway, halaman detail log admin, tombol Detail Payload, label Arah/Operasi, testing, dan verifikasi Playwright.
+  - Rentang ID: T-150 s.d. T-154
+  - Acuan: Review UI `admin/logs` dengan `senior-product-engineering`, rekomendasi halaman detail baru, keputusan pengguna 2026-12-22
+- [2026-12-22 — Perbaikan UI Log Bank Admin](./3-TASKS/2026-12-22_admin-logs-ui-improvements.md)
+  - Cakupan: Filter kombinasi logs, label Arah/Operasi, `per_page`, kepadatan/overflow tabel, aksesibilitas tabel, subtitle, icon menu `ti-building-bank`, konteks tenant, testing, dan verifikasi Playwright.
+  - Rentang ID: T-155 s.d. T-163
+  - Acuan: Review UI `admin/logs` dengan `senior-product-engineering`, temuan/rekomendasi UI, keputusan pengguna 2026-12-22
+- [2026-12-22 — Kontrol `per_page` Toolbar Tabel & Rollout Global](./3-TASKS/2026-12-22_per-page-toolbar-and-global-rollout.md)
+  - Cakupan: Guidelines global `per_page`, pemindahan kontrol ke toolbar tabel dengan auto-submit JS dan fallback tanpa JS, testing, verifikasi, serta rencana rollout seluruh tabel admin/portal.
+  - Rentang ID: T-164 s.d. T-174
+  - Acuan: Review UI `admin/logs`, keputusan penempatan `per_page`, keputusan pengguna 2026-12-22
+- [2026-12-22 — Perbaikan UI Create Referral Notify Config Portal](./3-TASKS/2026-12-22_portal-referral-notify-create-ui.md)
+  - Cakupan: Guidelines konteks otomatis form, penghapusan ID internal mentah, ringkasan konteks referral, helper/placeholder/aria-describedby, kondisi data referensi kosong, testing, dan verifikasi Playwright.
+  - Rentang ID: T-175 s.d. T-178
+  - Acuan: Review UI `portal/referral-notify-configs/create` dengan `senior-product-engineering`, keputusan pengguna 2026-12-22
 
 ## Status
 

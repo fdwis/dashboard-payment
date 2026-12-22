@@ -682,13 +682,15 @@ Gateway (sudah ada di kontrak existing):
 | Webhook key | `GET|POST /api/admin/referral-clients/{parentId}/webhook-keys`, `POST /api/admin/webhook-keys/{keyId}/activate`, `POST .../revoke` | Super-admin internal |
 | IP whitelist | `GET/POST /api/admin/ip-whitelists`, `GET/PATCH/DELETE /api/admin/ip-whitelists/{id}` | Baca internal aktif; mutasi super-admin internal |
 | Notify log | `GET /api/admin/notify-logs`, `GET /api/admin/notify-logs/{id}`, `POST .../retry`, `POST .../retry-failed` | Internal aktif read + retry; super-admin penuh |
-| Data & audit | `GET /api/admin/audit-logs`, `GET .../{id}`, `GET /api/admin/tagihans`, `/pembayarans`, `/transactions`, `/transactions/{id}`, `/logs` | Internal aktif read; super-admin penuh |
+| Data & audit | `GET /api/admin/audit-logs`, `GET .../{id}`, `GET /api/admin/tagihans`, `/pembayarans`, `/transactions`, `/transactions/{id}`, `/logs`, `/logs/{id}` | Internal aktif read; super-admin penuh |
 
 Catatan kontrak data operasional admin:
 
 - `GET /api/admin/tagihans` menerima filter `status`, `bill_code`, `cust_id`, `smt_id`, `va_no`; payload memuat `cust_id`, `smt_id`, dan `due_date` (sumber `tagihans.tgl_jatuh_tempo`, ditampilkan sebagai **Tgl Kedaluwarsa**).
 - `GET /api/admin/pembayarans` menerima filter `bill_code`, `cust_id`, `smt_id`, `va_no`, `channel`; payload memuat snapshot `customer_name`, `cust_id`, `va_no` dari relasi `tagihans`.
 - `GET /api/admin/transactions` tidak memuat `request_payload`/`response_payload`; detail payload hanya melalui `GET /api/admin/transactions/{id}` yang mengembalikan payload ter-decode dan tersanitasi untuk internal aktif. Filter Tipe/Status memakai enum `inquiry|payment|reversal` dan `pending|success|failed`.
+- `GET /api/admin/logs` tidak memuat `payload`; detail payload hanya melalui `GET /api/admin/logs/{id}` yang mengembalikan metadata log dan payload ter-decode serta tersanitasi untuk internal aktif. Payload log memuat `organization_name` bila client terhubung ke organisasi; filter logs mendukung kombinasi `bill_code`, `direction`, `operation`, dan `per_page` 25/50/100.
+- Standar `per_page` daftar Dashboard: endpoint daftar admin/portal menerima `per_page` sesuai batas backend; OAuth client dan referral parent admin menerima `per_page` maksimum 100. UI menempatkan `Baris per halaman` pada toolbar tabel di atas tabel dengan auto-submit, reset halaman ke 1, mempertahankan filter aktif, dan fallback tombol `Terapkan` tanpa JavaScript.
 
 #### Portal `/api/portal/*`
 
