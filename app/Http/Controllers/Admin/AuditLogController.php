@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AuditLogService;
+use App\Support\AuditChanges;
 use App\Support\GatewayPayload;
 use App\Support\UiValue;
 use Illuminate\Http\Request;
@@ -49,6 +50,7 @@ class AuditLogController extends Controller
         return view('admin.audit-logs.show', [
             'logId' => $id,
             'logData' => $logData,
+            'auditChanges' => AuditChanges::summarize($logData['changes'] ?? null),
         ]);
     }
 }

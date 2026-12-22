@@ -26,11 +26,17 @@
                     'organization_label' => 'Organisasi',
                     'request_id' => 'Request ID',
                     'reason' => 'Alasan',
-                    'changes' => 'Perubahan',
                     'metadata' => 'Metadata',
                 ]"
                 :types="['created_at' => 'datetime']"
             />
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Perubahan Field</h2>
+            <x-audit-changes-table :summary="$auditChanges ?? []" />
         </div>
     </div>
 

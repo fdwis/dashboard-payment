@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Services\Portal\PortalAuditLogService;
+use App\Support\AuditChanges;
 use App\Support\GatewayPayload;
 use App\Support\UiValue;
 use Illuminate\Http\Request;
@@ -49,6 +50,7 @@ class AuditLogController extends Controller
         return view('portal.audit-logs.show', [
             'logId' => $id,
             'logData' => $logData,
+            'auditChanges' => AuditChanges::summarize($logData['changes'] ?? null),
         ]);
     }
 }
