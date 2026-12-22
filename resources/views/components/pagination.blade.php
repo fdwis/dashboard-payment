@@ -2,6 +2,7 @@
 
 @php
     $paginator = $paginator->withQueryString();
+    $paginator->onEachSide(1);
 @endphp
 
 @if ($paginator->hasPages())
@@ -10,7 +11,25 @@
             Menampilkan {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} dari {{ $paginator->total() }} data
         </p>
 
-        <ul class="pagination mb-0">
+        <div class="d-flex d-md-none align-items-center gap-2" role="group" aria-label="Navigasi halaman ringkas">
+            @if ($paginator->onFirstPage())
+                <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">Sebelumnya</span>
+            @else
+                <a class="btn btn-sm btn-outline-secondary" href="{{ $paginator->previousPageUrl() }}" rel="prev" aria-label="Halaman sebelumnya">Sebelumnya</a>
+            @endif
+
+            <span class="small text-muted text-nowrap" aria-current="page">
+                Halaman {{ $paginator->currentPage() }} dari {{ $paginator->lastPage() }}
+            </span>
+
+            @if ($paginator->hasMorePages())
+                <a class="btn btn-sm btn-outline-secondary" href="{{ $paginator->nextPageUrl() }}" rel="next" aria-label="Halaman berikutnya">Berikutnya</a>
+            @else
+                <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">Berikutnya</span>
+            @endif
+        </div>
+
+        <ul class="pagination mb-0 d-none d-md-flex">
             <li class="page-item {{ $paginator->onFirstPage() ? 'disabled' : '' }}">
                 @if ($paginator->onFirstPage())
                     <span class="page-link" aria-disabled="true">Sebelumnya</span>
