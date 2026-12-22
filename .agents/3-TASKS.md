@@ -52,6 +52,26 @@ Dokumen ini adalah **indeks task**. Sumber status task utama berada di berkas ta
   - Cakupan: Perbaikan komponen tabel perbandingan agar bebas scroll, penambahan aturan tabel/overflow pada guidelines UI, pembaruan feature test, testing, dan verifikasi desktop/mobile.
   - Rentang ID: T-117 s.d. T-120
   - Acuan: Review `portal/audit-logs/312`, inspeksi Playwright DOM/computed style, keputusan pengguna 2026-12-22
+- [2026-12-22 — Peningkatan Data Operasional Admin & Filter Transaksi](./3-TASKS/2026-12-22_admin-transaction-data-enhancements.md)
+  - Cakupan: Filter/field data operasional admin, dropdown filter transaksi admin/portal, endpoint & halaman detail payload transaksi, dokumentasi kontrak, testing, dan verifikasi.
+  - Rentang ID: T-121 s.d. T-128
+  - Acuan: Review `admin/tagihans`, `admin/pembayarans`, `admin/transactions`, schema/payload Gateway, keputusan pengguna 2026-12-22
+- [2026-12-22 — Filter Ringkas Tagihan & Konsistensi Status](./3-TASKS/2026-12-22_compact-tagihan-filter.md)
+  - Cakupan: Filter ringkas kriteria + nilai + status untuk tagihans admin/portal, dukungan legacy query, perbaikan label/warna status, testing, dan verifikasi.
+  - Rentang ID: T-129 s.d. T-133
+  - Acuan: Review UI `admin/tagihans` dengan `senior-product-engineering`, keputusan pengguna 2026-12-22
+- [2026-12-22 — Perbaikan Overflow Pagination Halaman Admin](./3-TASKS/2026-12-22_responsive-pagination-fix.md)
+  - Cakupan: Pagination responsif mobile/desktop pada komponen bersama, aturan guidelines, pembaruan test, testing, dan verifikasi Playwright.
+  - Rentang ID: T-134 s.d. T-137
+  - Acuan: Review overflow `admin/tagihans` mobile, inspeksi Playwright elemen pagination, keputusan pengguna 2026-12-22
+- [2026-12-22 — Tombol Mobile Pagination](./3-TASKS/2026-12-22_pagination-mobile-button-style.md)
+  - Cakupan: Guidelines tombol pagination mobile, penerapan gaya tombol Bootstrap pada prev/next mobile, pembaruan test, testing, dan verifikasi Playwright.
+  - Rentang ID: T-138 s.d. T-141
+  - Acuan: Verifikasi Playwright pagination mobile `admin/tagihans`, keputusan pengguna 2026-12-22
+- [2026-12-22 — Konsistensi UI Menyeluruh Admin & Portal](./3-TASKS/2026-12-22_global-ui-consistency.md)
+  - Cakupan: Filter ringkas 4 resource data admin/portal, komponen filter bersama, konsistensi filter card halaman list lain, label status & fallback semantik, testing, dan verifikasi Playwright.
+  - Rentang ID: T-142 s.d. T-149
+  - Acuan: Keputusan UI `admin/tagihans`, audit Playwright halaman admin, keputusan pengguna 2026-12-22
 
 ## Status
 
