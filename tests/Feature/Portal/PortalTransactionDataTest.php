@@ -18,7 +18,10 @@ test('portal transaction data resources forward filters and redact sensitive fie
                 'id' => 10,
                 'bill_code' => 'REF-10',
                 'customer_name' => '<b>Budi</b>',
+                'cust_id' => 'CUST-1',
+                'smt_id' => '20261',
                 'va_no' => '8800123456',
+                'due_date' => '2026-12-31 23:59:59',
                 'payment_method' => 'VA',
                 'channel' => 'BCA',
                 'type' => 'payment',
@@ -51,7 +54,18 @@ test('portal transaction data resources forward filters and redact sensitive fie
     $tagihans->assertDontSee('Tidak tersedia');
 
     $this->get('/portal/pembayarans')->assertOk()->assertSee('Data Pembayaran');
-    $this->get('/portal/transactions')->assertOk()->assertSee('Data Transaksi');
+    $transactions = $this->get('/portal/transactions')->assertOk();
+    $transactions->assertSee('Data Transaksi');
+    $transactions->assertSee('<select id="filter-type" name="type" class="form-select">', false);
+    $transactions->assertSee('<select id="filter-status" name="status" class="form-select">', false);
+    $transactions->assertSeeText('Inquiry');
+    $transactions->assertSeeText('Payment');
+    $transactions->assertSeeText('Reversal');
+    $transactions->assertSeeText('Menunggu');
+    $transactions->assertSeeText('Berhasil');
+    $transactions->assertSeeText('Gagal');
+    $transactions->assertDontSee('Detail Payload');
+    $transactions->assertDontSee('/admin/transactions/');
     $this->get('/portal/logs')->assertOk()->assertSee('Log Bank');
 
     expect(collect($recorded)->map(fn (ClientRequest $request): string => $request->url())->all())->toBe([
@@ -62,6 +76,64 @@ test('portal transaction data resources forward filters and redact sensitive fie
     ]);
     expect(collect($recorded)->every(fn (ClientRequest $request): bool => $request->method() === 'GET'
         && ! str_contains($request->url(), 'organization_id')))->toBeTrue();
+});
+
+test('portal tagihan uses compact filter and forwards mapped criterion', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+
+        return Http::response([
+            'data' => [],
+            'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 0],
+        ], 200);
+    });
+    $this->actingAsPortalUser('member', 10);
+
+    $response = $this->get('/portal/tagihans?filter_field=cust_id&filter_value=CUST-1&status=unpaid')->assertOk();
+    $response->assertSee('<select id="filter-field" name="filter_field" class="form-select">', false);
+    $response->assertSee('value="cust_id" selected', false);
+    $response->assertSee('id="filter-value" name="filter_value"', false);
+    $response->assertSee('value="CUST-1"', false);
+    $response->assertSee('value="unpaid" selected', false);
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/tagihans?cust_id=CUST-1&status=unpaid');
+});
+
+test('portal operational data compact filters map criteria and preserve legacy queries', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+
+        return Http::response([
+            'data' => [],
+            'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 0],
+        ], 200);
+    });
+    $this->actingAsPortalUser('member', 10);
+
+    $pembayaran = $this->get('/portal/pembayarans?filter_field=cust_id&filter_value=CUST-1')->assertOk();
+    $pembayaran->assertSee('Filter Berdasarkan');
+    $pembayaran->assertSee('value="cust_id" selected', false);
+    $pembayaran->assertSee('value="CUST-1"', false);
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/pembayarans?cust_id=CUST-1');
+
+    $recorded = [];
+    $transactions = $this->get('/portal/transactions?filter_field=bill_code&filter_value=REF-10&type=inquiry&status=pending')->assertOk();
+    $transactions->assertSee('<input type="hidden" name="filter_field" value="bill_code">', false);
+    $transactions->assertSee('value="REF-10"', false);
+    $transactions->assertSee('value="inquiry" selected', false);
+    $transactions->assertSee('value="pending" selected', false);
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/transactions?bill_code=REF-10&type=inquiry&status=pending');
+
+    $recorded = [];
+    $logs = $this->get('/portal/logs?filter_field=direction&filter_value=out&operation=create')->assertOk();
+    $logs->assertSee('value="direction" selected', false);
+    $logs->assertSee('value="out"', false);
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/logs?direction=out&operation=create');
+
+    $recorded = [];
+    $this->get('/portal/logs?filter_field=password&filter_value=secret')->assertOk();
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/logs');
 });
 
 test('all external roles can read empty transaction data while internal users are rejected', function () {

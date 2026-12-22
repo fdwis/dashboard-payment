@@ -14,22 +14,14 @@
         </div>
     </div>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" action="{{ route('admin.'.$resource.'.index') }}" class="row g-3 align-items-end">
-                @foreach ($filterFields as $name => $label)
-                    <div class="col-md-3">
-                        <label for="filter-{{ $name }}" class="form-label">{{ $label }}</label>
-                        <input id="filter-{{ $name }}" name="{{ $name }}" type="text" value="{{ $filters[$name] ?? '' }}" class="form-control">
-                    </div>
-                @endforeach
-                <div class="col-md-auto d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">Filter</button>
-                    <a href="{{ route('admin.'.$resource.'.index') }}" class="btn btn-outline-secondary">Reset</a>
-                </div>
-            </form>
-        </div>
-    </div>
+    <x-transaction-data-filter
+        :action="route('admin.'.$resource.'.index')"
+        :reset-url="route('admin.'.$resource.'.index')"
+        :filter-criteria="$filterCriteria"
+        :filter-options="$filterOptions"
+        :active-filter="$activeFilter"
+        :filters="$filters"
+    />
 
     <div class="card">
         <div class="card-body p-0">
@@ -37,7 +29,7 @@
                 <x-slot:head>
                     <tr>
                         @foreach ($columns as $column)
-                            <th scope="col">{{ $column['label'] }}</th>
+                            <th scope="col" @class(['text-end' => ($column['align'] ?? null) === 'end'])>{{ $column['label'] }}</th>
                         @endforeach
                     </tr>
                 </x-slot:head>
@@ -46,11 +38,13 @@
                     <tr>
                         @foreach ($columns as $key => $column)
                             @php $value = data_get($item, $key); @endphp
-                            <td>
+                            <td @class(['text-end' => ($column['align'] ?? null) === 'end'])>
                                 @if (($column['type'] ?? 'text') === 'row_number')
                                     <x-row-number :paginator="$paginator" :loop="$rowLoop" />
+                                @elseif (($column['type'] ?? 'text') === 'transaction_action')
+                                    <a href="{{ route($column['route'], data_get($item, $column['route_param'] ?? 'id')) }}" class="btn btn-sm btn-outline-primary">Detail Payload</a>
                                 @else
-                                    <x-ui-value :value="$value" :type="$column['type']" />
+                                    <x-ui-value :value="$value" :type="$column['type']" :fallback="$column['fallback'] ?? 'Tidak tersedia'" />
                                 @endif
                             </td>
                         @endforeach

@@ -26,4 +26,12 @@ class TransactionDataService
 
         return $this->gateway->get($actor, '/'.$resource, $filters)->data ?? [];
     }
+
+    /**
+     * @return array<mixed>
+     */
+    public function find(User $actor, int|string $id): array
+    {
+        return $this->gateway->get($actor, '/transactions/'.rawurlencode((string) $id))->data ?? [];
+    }
 }

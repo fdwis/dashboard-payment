@@ -132,12 +132,12 @@ test('transaction data tables number rows sequentially across columns', function
     $this->actingAsFullAdmin('super-admin');
 
     $adminHtml = $this->get('/admin/tagihans')->assertOk()->getContent();
-    expect($adminHtml)->toMatch('/>No\.<\/th>.*?<td>\s*1\s*<\/td>.*?<td>\s*2\s*<\/td>.*?<td>\s*3\s*<\/td>/s');
-    expect($adminHtml)->not->toMatch('/<td>\s*1\s*<\/td>\s*<td>\s*1\s*<\/td>/s');
+    expect($adminHtml)->toMatch('/>No\.<\/th>.*?<td[^>]*>\s*1\s*<\/td>.*?<td[^>]*>\s*2\s*<\/td>.*?<td[^>]*>\s*3\s*<\/td>/s');
+    expect($adminHtml)->not->toMatch('/<td[^>]*>\s*1\s*<\/td>\s*<td[^>]*>\s*1\s*<\/td>/s');
 
     $this->actingAsPortalUser('owner', 10);
     $portalHtml = $this->get('/portal/tagihans')->assertOk()->getContent();
-    expect($portalHtml)->toMatch('/>No\.<\/th>.*?<td>\s*1\s*<\/td>.*?<td>\s*2\s*<\/td>.*?<td>\s*3\s*<\/td>/s');
+    expect($portalHtml)->toMatch('/>No\.<\/th>.*?<td[^>]*>\s*1\s*<\/td>.*?<td[^>]*>\s*2\s*<\/td>.*?<td[^>]*>\s*3\s*<\/td>/s');
 });
 
 test('row numbers continue across pages while links keep using ids', function () {

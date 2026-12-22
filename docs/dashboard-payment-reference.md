@@ -682,7 +682,13 @@ Gateway (sudah ada di kontrak existing):
 | Webhook key | `GET|POST /api/admin/referral-clients/{parentId}/webhook-keys`, `POST /api/admin/webhook-keys/{keyId}/activate`, `POST .../revoke` | Super-admin internal |
 | IP whitelist | `GET/POST /api/admin/ip-whitelists`, `GET/PATCH/DELETE /api/admin/ip-whitelists/{id}` | Baca internal aktif; mutasi super-admin internal |
 | Notify log | `GET /api/admin/notify-logs`, `GET /api/admin/notify-logs/{id}`, `POST .../retry`, `POST .../retry-failed` | Internal aktif read + retry; super-admin penuh |
-| Data & audit | `GET /api/admin/audit-logs`, `GET .../{id}`, `GET /api/admin/tagihans`, `/pembayarans`, `/transactions`, `/logs` | Internal aktif read; super-admin penuh |
+| Data & audit | `GET /api/admin/audit-logs`, `GET .../{id}`, `GET /api/admin/tagihans`, `/pembayarans`, `/transactions`, `/transactions/{id}`, `/logs` | Internal aktif read; super-admin penuh |
+
+Catatan kontrak data operasional admin:
+
+- `GET /api/admin/tagihans` menerima filter `status`, `bill_code`, `cust_id`, `smt_id`, `va_no`; payload memuat `cust_id`, `smt_id`, dan `due_date` (sumber `tagihans.tgl_jatuh_tempo`, ditampilkan sebagai **Tgl Kedaluwarsa**).
+- `GET /api/admin/pembayarans` menerima filter `bill_code`, `cust_id`, `smt_id`, `va_no`, `channel`; payload memuat snapshot `customer_name`, `cust_id`, `va_no` dari relasi `tagihans`.
+- `GET /api/admin/transactions` tidak memuat `request_payload`/`response_payload`; detail payload hanya melalui `GET /api/admin/transactions/{id}` yang mengembalikan payload ter-decode dan tersanitasi untuk internal aktif. Filter Tipe/Status memakai enum `inquiry|payment|reversal` dan `pending|success|failed`.
 
 #### Portal `/api/portal/*`
 

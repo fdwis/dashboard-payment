@@ -7,16 +7,19 @@ use Illuminate\Http\Request;
 class TransactionDataTable
 {
     /**
-     * @return array<string, array{label: string, type: string}>
+     * @return array<string, array{label: string, type: string, fallback?: string, align?: string, route?: string, route_param?: string}>
      */
-    public static function columns(string $resource): array
+    public static function columns(string $resource, bool $includeAdminTransactionActions = false): array
     {
         return match ($resource) {
             'tagihans' => [
                 'row_number' => ['label' => 'No.', 'type' => 'row_number'],
                 'bill_code' => ['label' => 'Kode Tagihan', 'type' => 'text'],
                 'customer_name' => ['label' => 'Nama', 'type' => 'text'],
+                'cust_id' => ['label' => 'ID Pelanggan', 'type' => 'text'],
+                'smt_id' => ['label' => 'SMT ID', 'type' => 'text'],
                 'va_no' => ['label' => 'VA', 'type' => 'text'],
+                'due_date' => ['label' => 'Tgl Kedaluwarsa', 'type' => 'datetime', 'fallback' => 'Belum diatur'],
                 'status' => ['label' => 'Status', 'type' => 'badge'],
                 'total_amount' => ['label' => 'Nominal', 'type' => 'currency'],
                 'created_at' => ['label' => 'Dibuat', 'type' => 'datetime'],
@@ -24,6 +27,9 @@ class TransactionDataTable
             'pembayarans' => [
                 'row_number' => ['label' => 'No.', 'type' => 'row_number'],
                 'bill_code' => ['label' => 'Kode Tagihan', 'type' => 'text'],
+                'customer_name' => ['label' => 'Nama Pelanggan', 'type' => 'text'],
+                'cust_id' => ['label' => 'ID Pelanggan', 'type' => 'text'],
+                'va_no' => ['label' => 'VA Pelanggan', 'type' => 'text'],
                 'payment_method' => ['label' => 'Metode', 'type' => 'text'],
                 'channel' => ['label' => 'Channel', 'type' => 'text'],
                 'amount' => ['label' => 'Nominal', 'type' => 'currency'],
@@ -38,6 +44,15 @@ class TransactionDataTable
                 'amount' => ['label' => 'Nominal', 'type' => 'currency'],
                 'bank_reference' => ['label' => 'Referensi Bank', 'type' => 'text'],
                 'created_at' => ['label' => 'Waktu', 'type' => 'datetime'],
+                ...($includeAdminTransactionActions ? [
+                    'action' => [
+                        'label' => 'Aksi',
+                        'type' => 'transaction_action',
+                        'align' => 'end',
+                        'route' => 'admin.transactions.show',
+                        'route_param' => 'id',
+                    ],
+                ] : []),
             ],
             'logs' => [
                 'row_number' => ['label' => 'No.', 'type' => 'row_number'],
@@ -59,12 +74,16 @@ class TransactionDataTable
         return match ($resource) {
             'tagihans' => [
                 'bill_code' => 'Kode Tagihan',
+                'va_no' => 'VA',
                 'cust_id' => 'ID Pelanggan',
                 'smt_id' => 'SMT ID',
                 'status' => 'Status',
             ],
             'pembayarans' => [
                 'bill_code' => 'Kode Tagihan',
+                'cust_id' => 'ID Pelanggan',
+                'smt_id' => 'SMT ID',
+                'va_no' => 'VA Pelanggan',
                 'channel' => 'Channel',
             ],
             'transactions' => [
@@ -82,13 +101,118 @@ class TransactionDataTable
     }
 
     /**
+     * @return array<string, string>
+     */
+    public static function filterCriteria(string $resource): array
+    {
+        return match ($resource) {
+            'tagihans' => [
+                'bill_code' => 'Kode Tagihan',
+                'va_no' => 'VA',
+                'cust_id' => 'ID Pelanggan',
+                'smt_id' => 'SMT ID',
+            ],
+            'pembayarans' => [
+                'bill_code' => 'Kode Tagihan',
+                'va_no' => 'VA Pelanggan',
+                'cust_id' => 'ID Pelanggan',
+                'smt_id' => 'SMT ID',
+                'channel' => 'Channel',
+            ],
+            'transactions' => [
+                'bill_code' => 'Kode Tagihan',
+            ],
+            'logs' => [
+                'bill_code' => 'Kode Tagihan',
+                'direction' => 'Arah',
+                'operation' => 'Operasi',
+            ],
+            default => [],
+        };
+    }
+
+    /**
+     * @return array<string, array<string, string>>
+     */
+    public static function filterOptions(string $resource): array
+    {
+        return match ($resource) {
+            'tagihans' => [
+                'status' => [
+                    'paid' => 'Lunas',
+                    'unpaid' => 'Belum dibayar',
+                    'partial' => 'Dibayar sebagian',
+                    'canceled' => 'Dibatalkan',
+                ],
+            ],
+            'transactions' => [
+                'type' => [
+                    'inquiry' => 'Inquiry',
+                    'payment' => 'Payment',
+                    'reversal' => 'Reversal',
+                ],
+                'status' => [
+                    'pending' => 'Menunggu',
+                    'success' => 'Berhasil',
+                    'failed' => 'Gagal',
+                ],
+            ],
+            default => [],
+        };
+    }
+
+    /**
+     * @return array{field: string, value: string}
+     */
+    public static function activeCriterion(Request $request, string $resource, array $filters = []): array
+    {
+        $criteria = self::filterCriteria($resource);
+
+        if ($criteria === []) {
+            return ['field' => '', 'value' => ''];
+        }
+
+        $field = $request->query('filter_field');
+
+        if (is_string($field) && array_key_exists($field, $criteria)) {
+            $value = $request->query('filter_value');
+
+            return [
+                'field' => $field,
+                'value' => is_scalar($value) ? trim((string) $value) : '',
+            ];
+        }
+
+        foreach ($criteria as $key => $label) {
+            if (isset($filters[$key]) && trim((string) $filters[$key]) !== '') {
+                return ['field' => $key, 'value' => trim((string) $filters[$key])];
+            }
+        }
+
+        return ['field' => (string) array_key_first($criteria), 'value' => ''];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function filters(Request $request, string $resource): array
     {
         $filters = [];
+        $criteria = self::filterCriteria($resource);
+        $compositeField = $request->query('filter_field');
+        $compositeValue = $request->query('filter_value');
+        $validCompositeField = is_string($compositeField) && array_key_exists($compositeField, $criteria)
+            ? $compositeField
+            : null;
+        $validCompositeValue = is_scalar($compositeValue) ? trim((string) $compositeValue) : '';
 
         foreach ([...array_keys(self::filterFields($resource)), 'per_page', 'page'] as $key) {
+            if ($validCompositeField === $key && $validCompositeValue !== '') {
+                $filters[$key] = $validCompositeValue;
+
+                continue;
+            }
+
             if ($request->filled($key)) {
                 $filters[$key] = $request->query($key);
             }

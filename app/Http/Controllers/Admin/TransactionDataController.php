@@ -36,6 +36,19 @@ class TransactionDataController extends Controller
         return $this->renderResource($request, 'logs', 'Log Bank');
     }
 
+    public function transaction(Request $request, string $transaction): View
+    {
+        $responsePayload = $this->data->find($request->user(), $transaction);
+        $transactionData = $this->payload->redact($this->payload->record($responsePayload));
+
+        return view('admin.data.transaction-show', [
+            'transactionId' => $transaction,
+            'transactionData' => $transactionData,
+            'requestPayloadText' => $this->formatPayload($transactionData['request_payload'] ?? null),
+            'responsePayloadText' => $this->formatPayload($transactionData['response_payload'] ?? null),
+        ]);
+    }
+
     private function renderResource(Request $request, string $resource, string $title): View
     {
         $filters = TransactionDataTable::filters($request, $resource);
@@ -49,10 +62,44 @@ class TransactionDataController extends Controller
         return view('admin.data.index', [
             'resource' => $resource,
             'title' => $title,
-            'columns' => TransactionDataTable::columns($resource),
+            'columns' => TransactionDataTable::columns($resource, true),
             'filterFields' => TransactionDataTable::filterFields($resource),
+            'filterOptions' => TransactionDataTable::filterOptions($resource),
+            'filterCriteria' => TransactionDataTable::filterCriteria($resource),
+            'activeFilter' => TransactionDataTable::activeCriterion($request, $resource, $filters),
             'paginator' => $paginator,
             'filters' => $filters,
         ]);
+    }
+
+    private function formatPayload(mixed $payload): ?string
+    {
+        if (is_string($payload)) {
+            $trimmed = trim($payload);
+
+            if ($trimmed === '') {
+                return null;
+            }
+
+            $decoded = json_decode($trimmed, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                return $trimmed;
+            }
+
+            $payload = $decoded;
+        }
+
+        if ($payload === null || $payload === '' || $payload === []) {
+            return null;
+        }
+
+        if (is_array($payload)) {
+            $encoded = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            return $encoded === false ? null : $encoded;
+        }
+
+        return (string) $payload;
     }
 }

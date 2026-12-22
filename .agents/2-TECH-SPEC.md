@@ -410,6 +410,7 @@ Semua route web memakai session cookie Dashboard, CSRF, dan middleware sesuai ar
 | GET | `/admin/tagihans` | Daftar tagihan | Internal aktif |
 | GET | `/admin/pembayarans` | Daftar pembayaran | Internal aktif |
 | GET | `/admin/transactions` | Daftar transaksi | Internal aktif |
+| GET | `/admin/transactions/{id}` | Detail transaksi + request/response payload | Internal aktif |
 | GET | `/admin/logs` | Daftar log bank | Internal aktif |
 | GET | `/admin/audit-logs` | Daftar audit log | Internal aktif |
 | GET | `/admin/audit-logs/{id}` | Detail audit log | Internal aktif |
@@ -447,7 +448,7 @@ Semua route web memakai session cookie Dashboard, CSRF, dan middleware sesuai ar
 
 | Area Dashboard | Endpoint Gateway |
 |---|---|
-| Internal | `/api/admin/organizations*`, `/api/admin/users*`, `/api/admin/oauth-clients*`, `/api/admin/referral-clients*`, `/api/admin/referral-notify-configs*`, `/api/admin/webhook-keys*`, `/api/admin/ip-whitelists*`, `/api/admin/notify-logs*`, `/api/admin/audit-logs*`, `/api/admin/tagihans`, `/api/admin/pembayarans`, `/api/admin/transactions`, `/api/admin/logs` |
+| Internal | `/api/admin/organizations*`, `/api/admin/users*`, `/api/admin/oauth-clients*`, `/api/admin/referral-clients*`, `/api/admin/referral-notify-configs*`, `/api/admin/webhook-keys*`, `/api/admin/ip-whitelists*`, `/api/admin/notify-logs*`, `/api/admin/audit-logs*`, `/api/admin/tagihans`, `/api/admin/pembayarans`, `/api/admin/transactions*`, `/api/admin/logs` |
 | Portal | `/api/portal/organization`, `/api/portal/oauth-client*`, `/api/portal/payment-types`, `/api/portal/referral-notify-configs*`, `/api/portal/referral-clients*`, `/api/portal/webhook-keys*`, `/api/portal/ip-whitelists*`, `/api/portal/notify-logs*`, `/api/portal/audit-logs*`, `/api/portal/tagihans`, `/api/portal/pembayarans`, `/api/portal/transactions`, `/api/portal/logs` |
 
 ### Kontrak UI/Blade
@@ -553,6 +554,7 @@ Semua route web memakai session cookie Dashboard, CSRF, dan middleware sesuai ar
 - **Referral Notify Config create (admin):** `referal_client_id` memakai native select dari seluruh Referral Parent (`GET /api/admin/referral-clients` lintas halaman) dengan label nama OAuth Client (`client_name`) dan kode referal tanpa menampilkan ID parent; fallback ke `client_id` bila `client_name` kosong. `jenis_pembayaran_id` memakai native select dari `GET /api/admin/payment-types`. Keduanya mempertahankan `old()` dan error validasi.
 - **Referral Notify Config filter (admin):** kedua filter memakai native select dengan opsi `Semua`; label Referral Client memakai `client_name` OAuth Client dengan fallback `client_id`; pilihan aktif dipertahankan dari query string dan query ke Gateway tetap memakai `referal_client_id`/`jenis_pembayaran_id`.
 - **Lookup admin payment types:** endpoint `GET /api/admin/payment-types` dengan assertion internal mengembalikan `data[].id`/`data[].name` dari `jenis_pembayarans` terurut berdasarkan `id`; endpoint client dan portal tidak diubah.
+- **Data operasional admin:** `GET /api/admin/tagihans` menerima filter `status`, `bill_code`, `cust_id`, `smt_id`, `va_no`; payload memuat snapshot `cust_id`, `smt_id`, dan `due_date` (ditampilkan sebagai **Tgl Kedaluwarsa**, sumber `tagihans.tgl_jatuh_tempo`). `GET /api/admin/pembayarans` menerima filter `bill_code`, `cust_id`, `smt_id`, `va_no`, `channel`; payload memuat snapshot `customer_name`, `cust_id`, `va_no` dari relasi `tagihans`. `GET /api/admin/transactions` tetap tanpa `request_payload`/`response_payload`; detail payload hanya melalui `GET /api/admin/transactions/{id}` (internal aktif read) yang mengembalikan payload ter-decode dan tersanitasi. Filter Tipe/Status transaksi di Dashboard admin dan portal memakai enum `inquiry|payment|reversal` dan `pending|success|failed`.
 - Kontrak rinci mengikuti `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`.
 
 ### Alur Domain Utama

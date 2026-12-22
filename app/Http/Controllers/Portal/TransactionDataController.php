@@ -51,6 +51,9 @@ class TransactionDataController extends Controller
             'title' => $title,
             'columns' => TransactionDataTable::columns($resource),
             'filterFields' => TransactionDataTable::filterFields($resource),
+            'filterOptions' => TransactionDataTable::filterOptions($resource),
+            'filterCriteria' => TransactionDataTable::filterCriteria($resource),
+            'activeFilter' => TransactionDataTable::activeCriterion($request, $resource, $filters),
             'paginator' => $paginator,
             'filters' => $filters,
         ]);

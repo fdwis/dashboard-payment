@@ -159,6 +159,7 @@ Route::middleware('role:'.RoleMatrix::ADMIN_DATA_VIEW)->group(function () {
     Route::get('/tagihans', [TransactionDataController::class, 'tagihans'])->name('tagihans.index');
     Route::get('/pembayarans', [TransactionDataController::class, 'pembayarans'])->name('pembayarans.index');
     Route::get('/transactions', [TransactionDataController::class, 'transactions'])->name('transactions.index');
+    Route::get('/transactions/{id}', [TransactionDataController::class, 'transaction'])->whereNumber('id')->name('transactions.show');
     Route::get('/logs', [TransactionDataController::class, 'logs'])->name('logs.index');
 });
 
