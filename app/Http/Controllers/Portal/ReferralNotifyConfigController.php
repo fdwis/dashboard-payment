@@ -45,13 +45,8 @@ class ReferralNotifyConfigController extends Controller
 
     public function create(Request $request): View
     {
-        $organizationData = $this->payload->redact($this->payload->record(
-            $this->organization->profile($request->user()),
-        ));
-
         return view('portal.referral-notify-configs.create', [
-            'oauthClientId' => $this->payload->pick($organizationData, ['oauth_client_id']),
-            'referralClientId' => $this->payload->pick($organizationData, ['referal_client_id', 'referral_client_id']),
+            'referralClientContext' => $this->referralClientContext($request->user()),
             'paymentTypes' => $this->paymentTypes($request->user()),
         ]);
     }

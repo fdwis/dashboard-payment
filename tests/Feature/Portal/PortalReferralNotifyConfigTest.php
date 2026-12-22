@@ -94,6 +94,7 @@ test('owner and admin manage referral notify configs urls and parent url', funct
             return Http::response(['data' => [
                 'id' => 10,
                 'name' => 'Tenant Org',
+                'code_referal' => '777777',
                 'status' => 'active',
                 'oauth_client_id' => 'client-10',
                 'referal_client_id' => 1,
@@ -134,10 +135,21 @@ test('owner and admin manage referral notify configs urls and parent url', funct
     $this->get('/portal/referral-notify-configs/create')
         ->assertOk()
         ->assertSee('Tambah Referral Notify Config')
-        ->assertSee('client-10')
+        ->assertSee('Setiap jenis pembayaran hanya dapat memiliki satu config untuk organisasi Anda.')
+        ->assertSee('Referral Client: Tenant Org')
+        ->assertSee('Kode Referal: 777777')
         ->assertSee('Virtual Account')
         ->assertSee('QRIS')
-        ->assertSee('id="referal_client_id_display"', false)
+        ->assertSee('Pilih jenis pembayaran yang belum memiliki config untuk organisasi ini.')
+        ->assertSee('placeholder="Contoh: Virtual Account BCA"', false)
+        ->assertSee('Nama yang tampil di daftar dan detail config, maksimal 100 karakter.')
+        ->assertSee('aria-describedby="jenis_pembayaran_id-help"', false)
+        ->assertSee('aria-describedby="display_name-help"', false)
+        ->assertDontSee('client-10')
+        ->assertDontSee('OAuth Client ID')
+        ->assertDontSee('Referral Client ID')
+        ->assertDontSee('id="referal_client_id_display"', false)
+        ->assertDontSee('oauth_client_id_display', false)
         ->assertDontSee('name="referal_client_id"', false);
 
     $this->post('/portal/referral-notify-configs', [
@@ -257,6 +269,7 @@ test('create form keeps selected payment type after validation error', function 
             return Http::response(['data' => [
                 'id' => 10,
                 'name' => 'Tenant Org',
+                'code_referal' => '777777',
                 'status' => 'active',
                 'oauth_client_id' => 'client-10',
                 'referal_client_id' => 1,
@@ -282,7 +295,33 @@ test('create form keeps selected payment type after validation error', function 
         ])
         ->assertOk()
         ->assertSee('Nama tampilan maksimal 100 karakter.')
-        ->assertSee('value="3" selected', false);
+        ->assertSee('value="3" selected', false)
+        ->assertSee('aria-describedby="display_name-help display_name-error"', false)
+        ->assertSee('id="display_name-error"', false);
+});
+
+test('create form disables submit when payment types reference data is empty', function () {
+    Http::fake(function (ClientRequest $request) {
+        if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/portal/organization')) {
+            return Http::response(['data' => [
+                'id' => 10,
+                'status' => 'active',
+                'oauth_client_id' => 'client-10',
+                'referal_client_id' => 1,
+            ]], 200);
+        }
+
+        return Http::response(['data' => []], 200);
+    });
+    $this->actingAsPortalUser('admin', 10);
+
+    $response = $this->get('/portal/referral-notify-configs/create')->assertOk();
+    $response->assertSee('Belum diatur');
+    $response->assertSee('Data referensi jenis pembayaran belum tersedia.');
+    $response->assertSee('role="alert"', false);
+    $response->assertSee('aria-disabled="true"', false);
+    $response->assertDontSee('client-10');
+    expect($response->getContent())->toMatch('/<select[^>]*id="jenis_pembayaran_id"[^>]*disabled/s');
 });
 
 test('referral notify config maps url policy 422 and archive conflict 409', function () {
