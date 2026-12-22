@@ -145,6 +145,68 @@ test('pagination component preserves query string and renders accessible navigat
     expect($html)->toContain('page=2');
     expect($html)->toContain('Berikutnya');
     expect($html)->toContain('Sebelumnya');
+    expect($html)->toContain('aria-disabled="true"');
+    expect($html)->toContain('class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">Sebelumnya');
+    expect($html)->toContain('class="btn btn-sm btn-outline-secondary" href="http://localhost/items?filter=active&amp;page=2" rel="next"');
+});
+
+test('pagination component uses compact mobile controls and bounded desktop links', function () {
+    $paginator = new LengthAwarePaginator(
+        collect(range(1, 10)),
+        2250,
+        10,
+        100,
+        ['path' => 'http://localhost/items', 'query' => ['filter' => 'active']],
+    );
+
+    $html = Blade::render('<x-pagination :paginator="$paginator" />', ['paginator' => $paginator]);
+
+    expect($html)->toContain('d-flex d-md-none align-items-center gap-2');
+    expect($html)->toContain('d-none d-md-flex');
+    expect($html)->toContain('Halaman 100 dari 225');
+    expect($html)->toContain('aria-current="page"');
+    expect($html)->toContain('class="btn btn-sm btn-outline-secondary" href="http://localhost/items?filter=active&amp;page=99" rel="prev"');
+    expect($html)->toContain('class="btn btn-sm btn-outline-secondary" href="http://localhost/items?filter=active&amp;page=101" rel="next"');
+    expect($html)->toContain('filter=active&amp;page=99');
+    expect($html)->toContain('filter=active&amp;page=101');
+    expect($html)->not->toContain('page=10"');
+    expect($html)->not->toContain('page=50"');
+    expect(substr_count($html, 'class="page-item '))->toBeLessThan(15);
+});
+
+test('filter card component renders shared responsive form and standard actions', function () {
+    $html = Blade::render('<x-filter-card action="/items" reset-url="/items"><div class="col-12 col-md-6">Field</div></x-filter-card>');
+
+    expect($html)->toContain('class="card mb-3"');
+    expect($html)->toContain('<form method="GET" action="/items" class="row g-3 align-items-end">');
+    expect($html)->toContain('<div class="col-12 col-md-6">Field</div>');
+    expect($html)->toContain('<button type="submit" class="btn btn-primary">Filter</button>');
+    expect($html)->toContain('<a href="/items" class="btn btn-outline-secondary">Reset</a>');
+});
+
+test('transaction data filter component renders compact criteria options and selected state', function () {
+    $html = Blade::render(
+        '<x-transaction-data-filter action="/transactions" reset-url="/transactions" :filter-criteria="$criteria" :filter-options="$options" :active-filter="$active" :filters="$filters" />',
+        [
+            'criteria' => ['bill_code' => 'Kode Tagihan'],
+            'options' => [
+                'type' => ['inquiry' => 'Inquiry', 'payment' => 'Payment'],
+                'status' => ['pending' => 'Menunggu', 'success' => 'Berhasil'],
+            ],
+            'active' => ['field' => 'bill_code', 'value' => 'REF-10'],
+            'filters' => ['bill_code' => 'REF-10', 'type' => 'payment', 'status' => 'success'],
+        ],
+    );
+
+    expect($html)->toContain('<label for="filter-value" class="form-label">Kode Tagihan</label>');
+    expect($html)->toContain('<input type="hidden" name="filter_field" value="bill_code">');
+    expect($html)->toContain('value="REF-10"');
+    expect($html)->toContain('<label for="filter-type" class="form-label">Tipe</label>');
+    expect($html)->toContain('<select id="filter-type" name="type" class="form-select">');
+    expect($html)->toContain('value="payment" selected');
+    expect($html)->toContain('<select id="filter-status" name="status" class="form-select">');
+    expect($html)->toContain('value="success" selected');
+    expect($html)->not->toContain('id="filter-field"');
 });
 
 test('confirm assets component pushes the local sweetalert plugin once', function () {
