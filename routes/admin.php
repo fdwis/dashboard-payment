@@ -161,6 +161,7 @@ Route::middleware('role:'.RoleMatrix::ADMIN_DATA_VIEW)->group(function () {
     Route::get('/transactions', [TransactionDataController::class, 'transactions'])->name('transactions.index');
     Route::get('/transactions/{id}', [TransactionDataController::class, 'transaction'])->whereNumber('id')->name('transactions.show');
     Route::get('/logs', [TransactionDataController::class, 'logs'])->name('logs.index');
+    Route::get('/logs/{id}', [TransactionDataController::class, 'log'])->whereNumber('id')->name('logs.show');
 });
 
 Route::middleware('role:'.RoleMatrix::ADMIN_AUDIT_LOGS_VIEW)->group(function () {

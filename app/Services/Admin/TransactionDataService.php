@@ -34,4 +34,12 @@ class TransactionDataService
     {
         return $this->gateway->get($actor, '/transactions/'.rawurlencode((string) $id))->data ?? [];
     }
+
+    /**
+     * @return array<mixed>
+     */
+    public function findLog(User $actor, int|string $id): array
+    {
+        return $this->gateway->get($actor, '/logs/'.rawurlencode((string) $id))->data ?? [];
+    }
 }

@@ -209,6 +209,61 @@ test('transaction data filter component renders compact criteria options and sel
     expect($html)->not->toContain('id="filter-field"');
 });
 
+test('transaction data filter component renders log options and preserves per page', function () {
+    $html = Blade::render(
+        '<x-transaction-data-filter action="/logs" reset-url="/logs" :filter-criteria="$criteria" :filter-options="$options" :active-filter="$active" :filters="$filters" :preserve-per-page="$preservePerPage" />',
+        [
+            'criteria' => ['bill_code' => 'Kode Tagihan'],
+            'options' => [
+                'direction' => ['request' => 'Permintaan', 'response' => 'Respons'],
+                'operation' => ['created-bill' => 'Buat Tagihan', 'payment' => 'Pembayaran'],
+            ],
+            'active' => ['field' => 'bill_code', 'value' => 'REF-10'],
+            'filters' => ['bill_code' => 'REF-10', 'direction' => 'response', 'operation' => 'payment', 'per_page' => '25'],
+            'preservePerPage' => '25',
+        ],
+    );
+
+    expect($html)->toContain('<label for="filter-direction" class="form-label">Arah</label>');
+    expect($html)->toContain('<select id="filter-direction" name="direction" class="form-select">');
+    expect($html)->toContain('value="response" selected');
+    expect($html)->toContain('<label for="filter-operation" class="form-label">Operasi</label>');
+    expect($html)->toContain('value="payment" selected');
+    expect($html)->toContain('<input type="hidden" name="per_page" value="25">');
+    expect($html)->not->toContain('filter-per-page');
+});
+
+test('table per page component renders toolbar form with filters and fallback submit', function () {
+    $html = Blade::render(
+        '<x-table-per-page action="/admin/logs" :filters="$filters" :options="$options" :value="25" />',
+        [
+            'filters' => ['bill_code' => 'REF-10', 'direction' => 'response', 'per_page' => '25', 'page' => '2'],
+            'options' => [25, 50, 100],
+        ],
+    );
+
+    expect($html)->toContain('<form method="GET" action="/admin/logs" class="d-flex flex-wrap align-items-center gap-2 ms-md-auto" data-per-page-form>');
+    expect($html)->toContain('<input type="hidden" name="bill_code" value="REF-10">');
+    expect($html)->toContain('<input type="hidden" name="direction" value="response">');
+    expect($html)->not->toContain('name="per_page" value="25"');
+    expect($html)->not->toContain('name="page"');
+    expect($html)->toContain('<label for="per-page" class="small text-muted text-nowrap mb-0">Baris per halaman</label>');
+    expect($html)->toContain('<select id="per-page" name="per_page" class="form-select w-auto" data-per-page-select>');
+    expect($html)->toContain('<option value="25" selected>25 baris</option>');
+    expect($html)->toContain('<option value="50" >50 baris</option>');
+    expect($html)->toContain('<option value="100" >100 baris</option>');
+    expect($html)->toContain('data-per-page-submit>Terapkan</button>');
+});
+
+test('table component renders accessible table label', function () {
+    $html = Blade::render(
+        '<x-table table-label="Daftar Log Bank"><x-slot:head><tr><th>Kolom</th></tr></x-slot:head><tbody><tr><td>Nilai</td></tr></tbody></x-table>',
+    );
+
+    expect($html)->toContain('class="table-responsive"');
+    expect($html)->toContain('aria-label="Daftar Log Bank"');
+});
+
 test('confirm assets component pushes the local sweetalert plugin once', function () {
     $component = file_get_contents(base_path('resources/views/components/confirm-assets.blade.php'));
 
@@ -224,6 +279,7 @@ test('javascript modules provide progressive enhancement without logging secrets
         'resources/js/modules/copy-secret.js',
         'resources/js/modules/alerts.js',
         'resources/js/modules/mfa-code-input.js',
+        'resources/js/modules/per-page.js',
         'resources/js/modules/sidebar.js',
         'resources/js/modules/theme-settings.js',
     ];

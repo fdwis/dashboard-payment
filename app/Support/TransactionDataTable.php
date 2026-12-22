@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 class TransactionDataTable
 {
     /**
-     * @return array<string, array{label: string, type: string, fallback?: string, align?: string, route?: string, route_param?: string}>
+     * @return array<string, array{label: string, type: string, fallback?: string, align?: string, route?: string, route_param?: string, mobile_hidden?: bool}>
      */
     public static function columns(string $resource, bool $includeAdminTransactionActions = false): array
     {
@@ -55,12 +55,24 @@ class TransactionDataTable
                 ] : []),
             ],
             'logs' => [
-                'row_number' => ['label' => 'No.', 'type' => 'row_number'],
+                'row_number' => ['label' => 'No.', 'type' => 'row_number', 'mobile_hidden' => true],
+                ...($includeAdminTransactionActions ? [
+                    'organization_name' => ['label' => 'Klien/Organisasi', 'type' => 'text'],
+                ] : []),
                 'bill_code' => ['label' => 'Kode Tagihan', 'type' => 'text'],
-                'direction' => ['label' => 'Arah', 'type' => 'text'],
-                'operation' => ['label' => 'Operasi', 'type' => 'text'],
-                'endpoint' => ['label' => 'Endpoint', 'type' => 'text'],
+                'direction' => ['label' => 'Arah', 'type' => 'log_direction'],
+                'operation' => ['label' => 'Operasi', 'type' => 'log_operation'],
+                'endpoint' => ['label' => 'Endpoint', 'type' => 'endpoint'],
                 'created_at' => ['label' => 'Waktu', 'type' => 'datetime'],
+                ...($includeAdminTransactionActions ? [
+                    'action' => [
+                        'label' => 'Aksi',
+                        'type' => 'transaction_action',
+                        'align' => 'end',
+                        'route' => 'admin.logs.show',
+                        'route_param' => 'id',
+                    ],
+                ] : []),
             ],
             default => [],
         };
@@ -124,8 +136,6 @@ class TransactionDataTable
             ],
             'logs' => [
                 'bill_code' => 'Kode Tagihan',
-                'direction' => 'Arah',
-                'operation' => 'Operasi',
             ],
             default => [],
         };
@@ -157,8 +167,29 @@ class TransactionDataTable
                     'failed' => 'Gagal',
                 ],
             ],
+            'logs' => [
+                'direction' => [
+                    'request' => 'Permintaan',
+                    'response' => 'Respons',
+                ],
+                'operation' => [
+                    'created-bill' => 'Buat Tagihan',
+                    'canceled-bill' => 'Batalkan Tagihan',
+                    'inquiry' => 'Inquiry',
+                    'payment' => 'Pembayaran',
+                    'reversal' => 'Reversal',
+                ],
+            ],
             default => [],
         };
+    }
+
+    /**
+     * @return list<int>
+     */
+    public static function perPageOptions(string $resource): array
+    {
+        return in_array($resource, ['tagihans', 'pembayarans', 'transactions', 'logs'], true) ? [25, 50, 100] : [];
     }
 
     /**

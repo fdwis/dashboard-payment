@@ -66,7 +66,7 @@
 
     @canCapability(\App\Support\RoleMatrix::ADMIN_DATA_VIEW)
         <li class="pc-item pc-caption"><label>Data Transaksi</label></li>
-        @foreach (['tagihans' => ['Tagihan', 'ti-file-invoice'], 'pembayarans' => ['Pembayaran', 'ti-credit-card'], 'transactions' => ['Transaksi', 'ti-refresh'], 'logs' => ['Log Bank', 'ti-list-details']] as $resource => [$label, $icon])
+        @foreach (['tagihans' => ['Tagihan', 'ti-file-invoice'], 'pembayarans' => ['Pembayaran', 'ti-credit-card'], 'transactions' => ['Transaksi', 'ti-refresh'], 'logs' => ['Log Bank', 'ti-building-bank']] as $resource => [$label, $icon])
             <li class="pc-item">
                 <a class="pc-link ps-4{{ $active('admin.'.$resource.'.*') }}" href="{{ route('admin.'.$resource.'.index') }}"@if (request()->routeIs('admin.'.$resource.'.*')) aria-current="page" @endif>
                     <span class="pc-micon"><i class="ti {{ $icon }}" aria-hidden="true"></i></span>

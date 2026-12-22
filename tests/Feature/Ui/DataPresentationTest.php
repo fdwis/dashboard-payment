@@ -18,6 +18,12 @@ test('ui value formats currency dates and derived statuses consistently', functi
     expect(UiValue::statusLabel('canceled'))->toBe('Dibatalkan');
     expect(UiValue::statusLabel('cancelled'))->toBe('Dibatalkan');
     expect(UiValue::statusLabel('partial'))->toBe('Dibayar sebagian');
+    expect(UiValue::logDirectionLabel('request'))->toBe('Permintaan');
+    expect(UiValue::logDirectionLabel('response'))->toBe('Respons');
+    expect(UiValue::logDirectionVariant('response'))->toBe('success');
+    expect(UiValue::logOperationLabel('created-bill'))->toBe('Buat Tagihan');
+    expect(UiValue::logOperationLabel('payment'))->toBe('Pembayaran');
+    expect(UiValue::endpointLabel('https://gateway.test/api/h2h'))->toBe('gateway.test/api/h2h');
     expect(UiValue::oauthStatus(['revoked' => true]))->toBe('revoked');
     expect(UiValue::oauthStatus(['revoked' => false]))->toBe('active');
     expect(UiValue::referralConfigStatus(['is_active' => false]))->toBe('archived');

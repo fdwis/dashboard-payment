@@ -34,6 +34,25 @@ class UiValue
         'unknown' => 'Tidak diketahui',
     ];
 
+    /**
+     * @var array<string, string>
+     */
+    private const LOG_DIRECTION_LABELS = [
+        'request' => 'Permintaan',
+        'response' => 'Respons',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    private const LOG_OPERATION_LABELS = [
+        'created-bill' => 'Buat Tagihan',
+        'canceled-bill' => 'Batalkan Tagihan',
+        'inquiry' => 'Inquiry',
+        'payment' => 'Pembayaran',
+        'reversal' => 'Reversal',
+    ];
+
     public static function format(mixed $value, string $type = 'text', string $fallback = 'Tidak tersedia'): string
     {
         return match ($type) {
@@ -105,6 +124,54 @@ class UiValue
 
         return self::STATUS_LABELS[$normalized]
             ?? ucfirst(str_replace(['_', '-'], ' ', $normalized));
+    }
+
+    public static function logDirectionLabel(mixed $direction): string
+    {
+        $value = self::text($direction, '');
+
+        if ($value === '') {
+            return 'Tidak tersedia';
+        }
+
+        $normalized = strtolower($value);
+
+        return self::LOG_DIRECTION_LABELS[$normalized] ?? self::statusLabel($value);
+    }
+
+    public static function logDirectionVariant(mixed $direction): string
+    {
+        return match (strtolower(self::text($direction, ''))) {
+            'request' => 'info',
+            'response' => 'success',
+            default => 'secondary',
+        };
+    }
+
+    public static function logOperationLabel(mixed $operation): string
+    {
+        $value = self::text($operation, '');
+
+        if ($value === '') {
+            return 'Tidak tersedia';
+        }
+
+        $normalized = strtolower($value);
+
+        return self::LOG_OPERATION_LABELS[$normalized] ?? self::statusLabel($value);
+    }
+
+    public static function endpointLabel(mixed $endpoint, string $fallback = 'Belum diatur', int $limit = 24): string
+    {
+        $value = self::text($endpoint, $fallback);
+        $display = preg_replace('#^https?://#i', '', $value) ?? $value;
+        $display = rtrim($display, '/');
+
+        if (mb_strlen($display) > $limit) {
+            return mb_substr($display, 0, max(1, $limit - 1)).'…';
+        }
+
+        return $display;
     }
 
     /**

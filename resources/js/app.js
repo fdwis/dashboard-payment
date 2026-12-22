@@ -4,6 +4,7 @@ import { initConfirmDialogs } from './modules/confirm';
 import { initCopySecrets } from './modules/copy-secret';
 import { initMfaCodeInput } from './modules/mfa-code-input';
 import { initMfaCountdown } from './modules/mfa-countdown';
+import { initPerPageAutoSubmit } from './modules/per-page';
 import { initSidebar } from './modules/sidebar';
 import { initSubmitGuards } from './modules/submit-guard';
 import { initThemeSettings } from './modules/theme-settings';
@@ -17,6 +18,7 @@ function initApp() {
     initAlerts();
     initMfaCountdown();
     initMfaCodeInput();
+    initPerPageAutoSubmit();
 }
 
 if (document.readyState === 'loading') {

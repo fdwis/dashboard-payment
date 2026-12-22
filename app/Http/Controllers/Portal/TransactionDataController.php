@@ -49,6 +49,9 @@ class TransactionDataController extends Controller
         return view('portal.data.index', [
             'resource' => $resource,
             'title' => $title,
+            'description' => $resource === 'logs'
+                ? 'Riwayat request/response H2H dan aktivitas tagihan organisasi Anda. Field sensitif diredaksi sebelum ditampilkan.'
+                : 'Data read-only tenant-scoped. Field sensitif diredaksi sebelum ditampilkan.',
             'columns' => TransactionDataTable::columns($resource),
             'filterFields' => TransactionDataTable::filterFields($resource),
             'filterOptions' => TransactionDataTable::filterOptions($resource),
@@ -56,6 +59,8 @@ class TransactionDataController extends Controller
             'activeFilter' => TransactionDataTable::activeCriterion($request, $resource, $filters),
             'paginator' => $paginator,
             'filters' => $filters,
+            'perPageOptions' => TransactionDataTable::perPageOptions($resource),
+            'perPage' => (int) ($filters['per_page'] ?? 50),
         ]);
     }
 }

@@ -49,6 +49,18 @@ class TransactionDataController extends Controller
         ]);
     }
 
+    public function log(Request $request, string $log): View
+    {
+        $responsePayload = $this->data->findLog($request->user(), $log);
+        $logData = $this->payload->redact($this->payload->record($responsePayload));
+
+        return view('admin.data.log-show', [
+            'logId' => $log,
+            'logData' => $logData,
+            'payloadText' => $this->formatPayload($logData['payload'] ?? null),
+        ]);
+    }
+
     private function renderResource(Request $request, string $resource, string $title): View
     {
         $filters = TransactionDataTable::filters($request, $resource);
@@ -62,6 +74,9 @@ class TransactionDataController extends Controller
         return view('admin.data.index', [
             'resource' => $resource,
             'title' => $title,
+            'description' => $resource === 'logs'
+                ? 'Riwayat request/response H2H, pembuatan tagihan, dan inquiry lintas tenant. Field sensitif diredaksi sebelum ditampilkan.'
+                : 'Data read-only lintas tenant. Field sensitif diredaksi sebelum ditampilkan.',
             'columns' => TransactionDataTable::columns($resource, true),
             'filterFields' => TransactionDataTable::filterFields($resource),
             'filterOptions' => TransactionDataTable::filterOptions($resource),
@@ -69,6 +84,8 @@ class TransactionDataController extends Controller
             'activeFilter' => TransactionDataTable::activeCriterion($request, $resource, $filters),
             'paginator' => $paginator,
             'filters' => $filters,
+            'perPageOptions' => TransactionDataTable::perPageOptions($resource),
+            'perPage' => (int) ($filters['per_page'] ?? 50),
         ]);
     }
 

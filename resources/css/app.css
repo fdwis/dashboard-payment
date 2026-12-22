@@ -44,3 +44,48 @@
     width: 5rem;
     height: auto;
 }
+
+@media (min-width: 768px) {
+    .table-log-bank {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .table-log-bank > :not(caption) > * > * {
+        padding: 0.5rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .table-log-bank .col-row_number {
+        width: 4%;
+    }
+
+    .table-log-bank .col-organization_name {
+        width: 12%;
+    }
+
+    .table-log-bank .col-bill_code {
+        width: 17%;
+    }
+
+    .table-log-bank .col-direction {
+        width: 9%;
+    }
+
+    .table-log-bank .col-operation {
+        width: 11%;
+    }
+
+    .table-log-bank .col-endpoint {
+        width: 20%;
+    }
+
+    .table-log-bank .col-created_at {
+        width: 13%;
+    }
+
+    .table-log-bank .col-action {
+        width: 14%;
+    }
+}

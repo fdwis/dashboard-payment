@@ -181,15 +181,62 @@ test('admin operational data compact filters map criteria and preserve legacy qu
     expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/transactions?bill_code=REF-10&type=payment&status=success');
 
     $recorded = [];
-    $logs = $this->get('/admin/logs?filter_field=operation&filter_value=create')->assertOk();
-    $logs->assertSee('value="operation" selected', false);
-    $logs->assertSee('value="create"', false);
-    $logs->assertDontSee('id="filter-status"', false);
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/logs?operation=create');
+    $logs = $this->get('/admin/logs?filter_field=bill_code&filter_value=REF-10&direction=response&operation=payment&per_page=25')->assertOk();
+    $logs->assertSee('<input type="hidden" name="filter_field" value="bill_code">', false);
+    $logs->assertSee('value="REF-10"', false);
+    $logs->assertSee('<label for="filter-direction" class="form-label">Arah</label>', false);
+    $logs->assertSee('<select id="filter-direction" name="direction" class="form-select">', false);
+    $logs->assertSee('value="response" selected', false);
+    $logs->assertSeeText('Respons');
+    $logs->assertSee('<label for="filter-operation" class="form-label">Operasi</label>', false);
+    $logs->assertSee('<select id="filter-operation" name="operation" class="form-select">', false);
+    $logs->assertSee('value="payment" selected', false);
+    $logs->assertSeeText('Pembayaran');
+    $logs->assertSee('<input type="hidden" name="per_page" value="25">', false);
+    $logs->assertSee('<label for="per-page" class="small text-muted text-nowrap mb-0">Baris per halaman</label>', false);
+    $logs->assertSee('<select id="per-page" name="per_page" class="form-select w-auto" data-per-page-select>', false);
+    $logs->assertSee('<option value="25" selected>25 baris</option>', false);
+    $logs->assertSee('data-per-page-form', false);
+    $logs->assertSee('data-per-page-submit>Terapkan</button>', false);
+    expect(strpos($logs->getContent(), 'data-per-page-form'))->toBeLessThan(strpos($logs->getContent(), '<table'));
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/logs?bill_code=REF-10&direction=response&operation=payment&per_page=25');
 
     $recorded = [];
-    $this->get('/admin/logs?filter_field=password&filter_value=secret&direction=out')->assertOk();
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/logs?direction=out');
+    $legacyLogs = $this->get('/admin/logs?direction=request&operation=created-bill')->assertOk();
+    $legacyLogs->assertSee('value="request" selected', false);
+    $legacyLogs->assertSee('value="created-bill" selected', false);
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/logs?direction=request&operation=created-bill');
+
+    $recorded = [];
+    $this->get('/admin/logs?filter_field=password&filter_value=secret&per_page=50')->assertOk();
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/admin/logs?per_page=50');
+});
+
+test('admin operational data pages render per_page toolbar and forward page size', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+
+        return Http::response([
+            'data' => [],
+            'meta' => ['current_page' => 1, 'per_page' => 25, 'total' => 0],
+        ], 200);
+    });
+    $this->actingAsFullAdmin('staff');
+
+    foreach (['tagihans', 'pembayarans', 'transactions', 'logs'] as $resource) {
+        $response = $this->get('/admin/'.$resource.'?per_page=25')->assertOk();
+        $response->assertSee('data-per-page-form', false);
+        $response->assertSee('<option value="25" selected>25 baris</option>', false);
+        expect(strpos($response->getContent(), 'data-per-page-form'))->toBeLessThan(strpos($response->getContent(), '<table'));
+    }
+
+    expect(array_map(fn (ClientRequest $request): string => $request->url(), $recorded))->toBe([
+        'http://gateway.test/api/admin/tagihans?per_page=25',
+        'http://gateway.test/api/admin/pembayarans?per_page=25',
+        'http://gateway.test/api/admin/transactions?per_page=25',
+        'http://gateway.test/api/admin/logs?per_page=25',
+    ]);
 });
 
 test('admin tagihan shows localized statuses with matching badge colors', function () {
@@ -299,6 +346,138 @@ test('admin transaction detail shows escaped payloads with sensitive data redact
     $raw->assertDontSee('<script>alert(1)</script>', false);
 
     $this->get('/admin/transactions/999')->assertStatus(404)->assertSee('Data Tidak Ditemukan');
+});
+
+test('admin log detail shows localized summary and escaped sanitized payload', function () {
+    Http::fake(function (ClientRequest $request) {
+        $url = $request->url();
+
+        if (str_ends_with($url, '/api/admin/logs')) {
+            return Http::response([
+                'data' => [[
+                    'id' => 31,
+                    'bill_code' => 'REF-31',
+                    'client_id' => 'client-abc',
+                    'organization_name' => 'Org Log',
+                    'direction' => 'request',
+                    'operation' => 'created-bill',
+                    'endpoint' => 'https://gateway.test/api/tagihan/create',
+                    'created_at' => '2026-12-18 10:00:00',
+                ]],
+                'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1],
+            ], 200);
+        }
+
+        if (str_ends_with($url, '/api/admin/logs/31')) {
+            return Http::response(['data' => [
+                'id' => 31,
+                'bill_code' => 'REF-31',
+                'client_id' => 'client-abc',
+                'organization_name' => 'Org Log',
+                'direction' => 'request',
+                'operation' => 'created-bill',
+                'endpoint' => 'https://gateway.test/api/tagihan/create',
+                'payload' => [
+                    'bill_code' => 'REF-31',
+                    'password' => 'secret-log',
+                    'nested' => ['token' => 'token-log'],
+                    'note' => '<b>ok</b>',
+                    'visible' => 'aman',
+                ],
+                'created_at' => '2026-12-18 10:00:00',
+            ]], 200);
+        }
+
+        if (str_ends_with($url, '/api/admin/logs/32')) {
+            return Http::response(['data' => [
+                'id' => 32,
+                'bill_code' => null,
+                'client_id' => 'client-abc',
+                'direction' => 'response',
+                'operation' => 'payment',
+                'endpoint' => 'https://gateway.test/api/h2h',
+                'payload' => null,
+                'created_at' => '2026-12-18 11:00:00',
+            ]], 200);
+        }
+
+        return Http::response(['message' => 'Data tidak ditemukan.'], 404);
+    });
+    $this->actingAsFullAdmin('staff');
+
+    $list = $this->get('/admin/logs')->assertOk();
+    $list->assertSeeText('Detail Payload');
+    $list->assertSee(route('admin.logs.show', 31), false);
+    $list->assertSee('aria-label="Daftar Log Bank"', false);
+    $list->assertSee('ti-building-bank', false);
+    $list->assertSeeText('Riwayat request/response H2H');
+    $list->assertSeeText('Klien/Organisasi');
+    $list->assertSeeText('Org Log');
+    $list->assertSeeText('Permintaan');
+    $list->assertSeeText('Buat Tagihan');
+    $list->assertSeeText('Baris per halaman');
+    expect($list->getContent())->not->toContain('>request<')->not->toContain('>created-bill<');
+
+    $detail = $this->get('/admin/logs/31')->assertOk();
+    $detail->assertSeeText('Detail Log Bank');
+    $detail->assertSeeText('Kembali ke daftar');
+    $detail->assertSee(route('admin.logs.index'), false);
+    $detail->assertSeeText('Klien/Organisasi');
+    $detail->assertSeeText('Org Log');
+    $detail->assertSeeText('Kode Tagihan: REF-31');
+    $detail->assertSeeText('Permintaan');
+    $detail->assertSeeText('Buat Tagihan');
+    $detail->assertSeeText('Payload');
+    $detail->assertSeeText('Informasi Teknis');
+    $detail->assertSeeText('ID Log');
+    $detail->assertSeeText('Client ID');
+    $detail->assertSeeText('aman');
+    $detail->assertSee('&quot;note&quot;: &quot;&lt;b&gt;ok&lt;/b&gt;&quot;', false);
+    $detail->assertDontSee('<b>ok</b>', false);
+    $detail->assertDontSee('secret-log');
+    $detail->assertDontSee('token-log');
+
+    $empty = $this->get('/admin/logs/32')->assertOk();
+    $empty->assertSeeText('Respons');
+    $empty->assertSeeText('Pembayaran');
+    $empty->assertSeeText('Tidak ada data');
+
+    $this->get('/admin/logs/999')->assertNotFound();
+});
+
+test('admin log detail action is hidden on portal and blocked for external users', function () {
+    Http::fake(function (ClientRequest $request) {
+        if (str_contains($request->url(), '/api/portal/logs')) {
+            return Http::response([
+                'data' => [[
+                    'id' => 41,
+                    'bill_code' => 'REF-41',
+                    'direction' => 'response',
+                    'operation' => 'payment',
+                    'endpoint' => 'https://gateway.test/api/h2h',
+                    'created_at' => '2026-12-18 10:00:00',
+                ]],
+                'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1],
+            ], 200);
+        }
+
+        return Http::response([
+            'data' => [],
+            'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 0],
+        ], 200);
+    });
+    $this->actingAsPortalUser('owner', 10);
+
+    $portalLogs = $this->get('/portal/logs')->assertOk();
+    $portalLogs->assertDontSeeText('Detail Payload');
+    $portalLogs->assertDontSee(route('admin.logs.show', 31), false);
+    $portalLogs->assertSee('aria-label="Daftar Log Bank"', false);
+    $portalLogs->assertSee('ti-building-bank', false);
+    $portalLogs->assertSeeText('Respons');
+    $portalLogs->assertSeeText('Pembayaran');
+    expect($portalLogs->getContent())->not->toContain('>response<')->not->toContain('>payment<');
+
+    $this->get('/admin/logs/31')->assertForbidden();
 });
 
 test('portal transaction detail route is not available to external users', function () {

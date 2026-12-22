@@ -126,14 +126,58 @@ test('portal operational data compact filters map criteria and preserve legacy q
     expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/transactions?bill_code=REF-10&type=inquiry&status=pending');
 
     $recorded = [];
-    $logs = $this->get('/portal/logs?filter_field=direction&filter_value=out&operation=create')->assertOk();
-    $logs->assertSee('value="direction" selected', false);
-    $logs->assertSee('value="out"', false);
-    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/logs?direction=out&operation=create');
+    $logs = $this->get('/portal/logs?filter_field=bill_code&filter_value=REF-10&direction=response&operation=payment&per_page=25')->assertOk();
+    $logs->assertSee('<input type="hidden" name="filter_field" value="bill_code">', false);
+    $logs->assertSee('value="REF-10"', false);
+    $logs->assertSee('<label for="filter-direction" class="form-label">Arah</label>', false);
+    $logs->assertSee('value="response" selected', false);
+    $logs->assertSee('<label for="filter-operation" class="form-label">Operasi</label>', false);
+    $logs->assertSee('value="payment" selected', false);
+    $logs->assertSee('<input type="hidden" name="per_page" value="25">', false);
+    $logs->assertSee('<label for="per-page" class="small text-muted text-nowrap mb-0">Baris per halaman</label>', false);
+    $logs->assertSee('<select id="per-page" name="per_page" class="form-select w-auto" data-per-page-select>', false);
+    $logs->assertSee('<option value="25" selected>25 baris</option>', false);
+    $logs->assertSeeText('Respons');
+    $logs->assertSeeText('Pembayaran');
+    expect(strpos($logs->getContent(), 'data-per-page-form'))->toBeLessThan(strpos($logs->getContent(), '<table'));
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/logs?bill_code=REF-10&direction=response&operation=payment&per_page=25');
+
+    $recorded = [];
+    $legacy = $this->get('/portal/logs?direction=request&operation=created-bill')->assertOk();
+    $legacy->assertSee('value="request" selected', false);
+    $legacy->assertSee('value="created-bill" selected', false);
+    expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/logs?direction=request&operation=created-bill');
 
     $recorded = [];
     $this->get('/portal/logs?filter_field=password&filter_value=secret')->assertOk();
     expect($recorded[0]->url())->toBe('http://gateway.test/api/portal/logs');
+});
+
+test('portal operational data pages render per_page toolbar and forward page size', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+
+        return Http::response([
+            'data' => [],
+            'meta' => ['current_page' => 1, 'per_page' => 25, 'total' => 0],
+        ], 200);
+    });
+    $this->actingAsPortalUser('member', 10);
+
+    foreach (['tagihans', 'pembayarans', 'transactions', 'logs'] as $resource) {
+        $response = $this->get('/portal/'.$resource.'?per_page=25')->assertOk();
+        $response->assertSee('data-per-page-form', false);
+        $response->assertSee('<option value="25" selected>25 baris</option>', false);
+        expect(strpos($response->getContent(), 'data-per-page-form'))->toBeLessThan(strpos($response->getContent(), '<table'));
+    }
+
+    expect(array_map(fn (ClientRequest $request): string => $request->url(), $recorded))->toBe([
+        'http://gateway.test/api/portal/tagihans?per_page=25',
+        'http://gateway.test/api/portal/pembayarans?per_page=25',
+        'http://gateway.test/api/portal/transactions?per_page=25',
+        'http://gateway.test/api/portal/logs?per_page=25',
+    ]);
 });
 
 test('all external roles can read empty transaction data while internal users are rejected', function () {

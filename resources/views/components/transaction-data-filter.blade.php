@@ -5,9 +5,14 @@
     'filterOptions' => [],
     'activeFilter' => ['field' => '', 'value' => ''],
     'filters' => [],
+    'preservePerPage' => null,
 ])
 
-<x-filter-card :action="$action" :reset-url="$resetUrl">
+<x-filter-card
+    :action="$action"
+    :reset-url="$resetUrl"
+    :hidden-params="$preservePerPage ? ['per_page' => $preservePerPage] : []"
+>
     @if (count($filterCriteria) > 1)
         <div class="col-12 col-md-3">
             <label for="filter-field" class="form-label">Filter Berdasarkan</label>
@@ -36,6 +41,9 @@
                 $optionLabel = match ($name) {
                     'type' => 'Tipe',
                     'status' => 'Status',
+                    'direction' => 'Arah',
+                    'operation' => 'Operasi',
+                    'per_page' => 'Baris per halaman',
                     default => ucfirst((string) $name),
                 };
             @endphp
