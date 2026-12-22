@@ -10,7 +10,7 @@
     <div class="d-flex align-items-center justify-content-between mb-3">
         <div>
             <h1 class="h4 mb-1">Webhook Signing Keys</h1>
-            <p class="text-muted mb-0">Referral parent #{{ $parentId }}</p>
+            <p class="text-muted mb-0">{{ $referralParentLabel ?? 'Referral parent terpilih' }}</p>
         </div>
         <a href="{{ route('admin.referral-clients.show', $parentId) }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>

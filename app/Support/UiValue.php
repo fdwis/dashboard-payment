@@ -157,6 +157,92 @@ class UiValue
         return 'Tidak tersedia';
     }
 
+    public static function clientName(mixed $clientName, mixed $clientId, mixed $fallback = 'Belum diatur'): string
+    {
+        $name = self::text($clientName, '');
+
+        if ($name !== '') {
+            return $name;
+        }
+
+        $id = self::text($clientId, '');
+
+        if ($id !== '') {
+            return $id;
+        }
+
+        return self::text($fallback, 'Tidak tersedia');
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $parent
+     */
+    public static function referralParentLabel(?array $parent, mixed $fallback = 'Belum diatur'): string
+    {
+        if (! is_array($parent) || $parent === []) {
+            return self::text($fallback, 'Tidak tersedia');
+        }
+
+        $name = self::clientName($parent['client_name'] ?? null, $parent['client_id'] ?? null, $fallback);
+        $code = self::text($parent['code_referal'] ?? null, '');
+
+        return $code !== '' ? $name.' — Kode: '.$code : $name;
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    public static function auditActorLabel(array $item, string $fallback = 'Tidak tersedia'): string
+    {
+        $actor = $item['actor'] ?? $item['user'] ?? null;
+
+        $candidates = [
+            is_array($actor) ? ($actor['name'] ?? null) : null,
+            is_array($actor) ? ($actor['email'] ?? null) : null,
+            $item['actor_name'] ?? null,
+            $item['actor_email'] ?? null,
+            $item['user_name'] ?? null,
+            $item['user_email'] ?? null,
+        ];
+
+        foreach ($candidates as $candidate) {
+            $label = self::text($candidate, '');
+
+            if ($label !== '') {
+                return $label;
+            }
+        }
+
+        $id = self::text($item['actor_user_id'] ?? $item['user_id'] ?? null, '');
+
+        return $id !== '' ? 'User #'.$id : $fallback;
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    public static function auditOrganizationLabel(array $item, string $fallback = 'Global'): string
+    {
+        $organization = $item['organization'] ?? null;
+
+        $candidates = [
+            is_array($organization) ? ($organization['name'] ?? null) : null,
+            $item['organization_name'] ?? null,
+        ];
+
+        foreach ($candidates as $candidate) {
+            $label = self::text($candidate, '');
+
+            if ($label !== '') {
+                return $label;
+            }
+        }
+
+        $id = self::text($item['organization_id'] ?? null, '');
+
+        return $id !== '' ? 'Organisasi #'.$id : $fallback;
+    }
+
     public static function relationLabel(mixed $relation, mixed $fallback): string
     {
         if (is_array($relation)) {

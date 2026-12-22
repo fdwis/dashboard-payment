@@ -13,7 +13,7 @@ class TransactionDataTable
     {
         return match ($resource) {
             'tagihans' => [
-                'id' => ['label' => 'ID', 'type' => 'text'],
+                'row_number' => ['label' => 'No.', 'type' => 'row_number'],
                 'bill_code' => ['label' => 'Kode Tagihan', 'type' => 'text'],
                 'customer_name' => ['label' => 'Nama', 'type' => 'text'],
                 'va_no' => ['label' => 'VA', 'type' => 'text'],
@@ -22,7 +22,7 @@ class TransactionDataTable
                 'created_at' => ['label' => 'Dibuat', 'type' => 'datetime'],
             ],
             'pembayarans' => [
-                'id' => ['label' => 'ID', 'type' => 'text'],
+                'row_number' => ['label' => 'No.', 'type' => 'row_number'],
                 'bill_code' => ['label' => 'Kode Tagihan', 'type' => 'text'],
                 'payment_method' => ['label' => 'Metode', 'type' => 'text'],
                 'channel' => ['label' => 'Channel', 'type' => 'text'],
@@ -31,7 +31,7 @@ class TransactionDataTable
                 'created_at' => ['label' => 'Dibuat', 'type' => 'datetime'],
             ],
             'transactions' => [
-                'id' => ['label' => 'ID', 'type' => 'text'],
+                'row_number' => ['label' => 'No.', 'type' => 'row_number'],
                 'bill_code' => ['label' => 'Kode Tagihan', 'type' => 'text'],
                 'type' => ['label' => 'Tipe', 'type' => 'text'],
                 'status' => ['label' => 'Status', 'type' => 'badge'],
@@ -40,7 +40,7 @@ class TransactionDataTable
                 'created_at' => ['label' => 'Waktu', 'type' => 'datetime'],
             ],
             'logs' => [
-                'id' => ['label' => 'ID', 'type' => 'text'],
+                'row_number' => ['label' => 'No.', 'type' => 'row_number'],
                 'bill_code' => ['label' => 'Kode Tagihan', 'type' => 'text'],
                 'direction' => ['label' => 'Arah', 'type' => 'text'],
                 'operation' => ['label' => 'Operasi', 'type' => 'text'],

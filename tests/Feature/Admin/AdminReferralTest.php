@@ -44,6 +44,88 @@ test('referral read routes are available to staff but mutations require super ad
     $this->delete('/admin/referral-notify-configs/2/notify-url')->assertForbidden();
 });
 
+test('referral parent pages display oauth client names and link to filtered child configs', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+        $url = $request->url();
+
+        if (str_ends_with($url, '/api/admin/payment-types')) {
+            return Http::response(['data' => [['id' => 3, 'name' => 'Virtual Account']]], 200);
+        }
+
+        if (preg_match('#/api/admin/referral-clients/(\d+)$#', $url, $matches) === 1) {
+            return Http::response(['data' => [
+                'id' => (int) $matches[1],
+                'client_id' => 'client-2',
+                'client_name' => 'Client Two',
+                'code_referal' => '222222',
+                'url_notify' => 'https://hook.example.test/parent',
+                'url_approval_status' => 'approved',
+                'notify_configs_count' => 3,
+            ]], 200);
+        }
+
+        if (str_contains($url, '/api/admin/referral-clients')) {
+            return Http::response([
+                'data' => [
+                    ['id' => 1, 'client_id' => 'client-1', 'client_name' => 'Client One', 'code_referal' => '111111', 'url_approval_status' => 'approved', 'notify_configs_count' => 1],
+                    ['id' => 2, 'client_id' => 'client-2', 'client_name' => 'Client Two', 'code_referal' => '222222', 'url_approval_status' => 'not_configured', 'notify_configs_count' => 0],
+                    ['id' => 3, 'client_id' => 'client-3', 'client_name' => null, 'code_referal' => '333333', 'url_approval_status' => 'not_configured', 'notify_configs_count' => 0],
+                ],
+                'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 15, 'total' => 3],
+            ], 200);
+        }
+
+        if (str_contains($url, '/api/admin/referral-notify-configs')) {
+            return Http::response([
+                'data' => [[
+                    'id' => 8,
+                    'referal_client_id' => 2,
+                    'jenis_pembayaran_id' => 3,
+                    'jenis_pembayaran' => ['id' => 3, 'nama' => 'Virtual Account'],
+                    'display_name' => 'Config Anak Dua',
+                    'is_active' => true,
+                ]],
+                'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 15, 'total' => 1],
+            ], 200);
+        }
+
+        return Http::response(['data' => []], 200);
+    });
+    $this->actingAsFullAdmin('super-admin');
+
+    $index = $this->get('/admin/referral-clients')->assertOk();
+    $index->assertSeeText('Nama Client')
+        ->assertSeeText('Client One')
+        ->assertSeeText('Client Two')
+        ->assertSeeText('client-3')
+        ->assertDontSeeText('Client ID');
+
+    $show = $this->get('/admin/referral-clients/2')->assertOk();
+    $show->assertSeeTextInOrder([
+        'Nama Client', 'Client Two',
+        'Client ID', 'client-2',
+        'Kode Referal', '222222',
+        'Status URL', 'Disetujui',
+        'URL Induk', 'https://hook.example.test/parent',
+        'Config Anak', '3',
+    ]);
+    $show->assertSee(route('admin.referral-notify-configs.index', ['referal_client_id' => 2]), false);
+
+    $configs = $this->get('/admin/referral-notify-configs?referal_client_id=2')->assertOk();
+    $configs->assertSeeText('Config Anak Dua')
+        ->assertSeeText('Client Two')
+        ->assertSee('value="2" selected', false);
+
+    $configRequest = collect($recorded)->first(
+        fn (ClientRequest $request) => $request->method() === 'GET'
+            && str_contains($request->url(), '/api/admin/referral-notify-configs'),
+    );
+    parse_str((string) parse_url($configRequest->url(), PHP_URL_QUERY), $configQuery);
+    expect($configQuery['referal_client_id'] ?? null)->toBe('2');
+});
+
 test('super admin manages referral parent and parent notify url', function () {
     $recorded = [];
     Http::fake(function (ClientRequest $request) use (&$recorded) {
@@ -206,7 +288,7 @@ test('super admin manages referral notify config archive restore and child url',
         ->assertOk()
         ->assertSee('Client One')
         ->assertSee('Kode: 123456')
-        ->assertSee('(#1)')
+        ->assertDontSee('(#1)')
         ->assertDontSee('Client: client-1')
         ->assertSee('Virtual Account')
         ->assertSee('QRIS')

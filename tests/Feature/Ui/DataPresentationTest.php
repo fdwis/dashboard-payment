@@ -20,6 +20,16 @@ test('ui value formats currency dates and derived statuses consistently', functi
     expect(UiValue::referralConfigStatus(['is_active' => false]))->toBe('archived');
     expect(UiValue::grantTypes(['grant_types' => ['client_credentials', 'authorization_code']]))->toBe('client_credentials, authorization_code');
     expect(UiValue::relationLabel(['nama' => 'Virtual Account'], 3))->toBe('Virtual Account');
+    expect(UiValue::clientName('Client A', 'client-a'))->toBe('Client A');
+    expect(UiValue::clientName(null, 'client-a'))->toBe('client-a');
+    expect(UiValue::clientName('', ''))->toBe('Belum diatur');
+    expect(UiValue::referralParentLabel(['client_name' => 'Client A', 'code_referal' => '123456']))->toBe('Client A — Kode: 123456');
+    expect(UiValue::referralParentLabel(['client_id' => 'client-a']))->toBe('client-a');
+    expect(UiValue::referralParentLabel([], '7'))->toBe('7');
+    expect(UiValue::auditActorLabel(['actor_user_id' => 3]))->toBe('User #3');
+    expect(UiValue::auditActorLabel(['actor' => ['name' => 'Admin Audit']]))->toBe('Admin Audit');
+    expect(UiValue::auditOrganizationLabel(['organization_id' => 4]))->toBe('Organisasi #4');
+    expect(UiValue::auditOrganizationLabel([]))->toBe('Global');
 });
 
 test('available relation fields render without placeholder dashes', function () {

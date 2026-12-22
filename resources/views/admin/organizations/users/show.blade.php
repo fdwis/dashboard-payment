@@ -15,7 +15,7 @@
     <div class="d-flex align-items-center justify-content-between mb-3">
         <div>
             <h1 class="h4 mb-1">Detail User Eksternal</h1>
-            <p class="text-muted mb-0">Organisasi #{{ $organizationId }} &middot; User #{{ $userId }}</p>
+            <p class="text-muted mb-0">Organisasi: {{ $organizationName ?? 'Organisasi' }} &middot; User: {{ data_get($userData, 'name', 'User') }}</p>
         </div>
         <a href="{{ route('admin.organizations.users.index', $organizationId) }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>

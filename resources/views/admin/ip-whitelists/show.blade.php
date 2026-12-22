@@ -15,7 +15,7 @@
     <div class="d-flex align-items-center justify-content-between mb-3">
         <div>
             <h1 class="h4 mb-1">Detail IP Whitelist</h1>
-            <p class="text-muted mb-0">ID: {{ $entryId }}</p>
+            <p class="text-muted mb-0">{{ data_get($entryData, 'cidr', 'Detail entri IP whitelist') }}</p>
         </div>
         <a href="{{ route('admin.ip-whitelists.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>

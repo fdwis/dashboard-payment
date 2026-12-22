@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreOrganizationRequest;
 use App\Http\Requests\Admin\UpdateOrganizationRequest;
 use App\Services\Admin\OrganizationService;
+use App\Services\Admin\ReferralService;
+use App\Services\Gateway\GatewayException;
 use App\Services\Support\SecretReveal;
 use App\Support\GatewayPayload;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +18,7 @@ class OrganizationController extends Controller
 {
     public function __construct(
         private readonly OrganizationService $organizations,
+        private readonly ReferralService $referrals,
         private readonly GatewayPayload $payload,
         private readonly SecretReveal $secrets,
     ) {}
@@ -70,10 +73,24 @@ class OrganizationController extends Controller
         $organizationData = $this->payload->record($responsePayload);
         $revealedSecret = $this->secrets->consume();
         $organizationId = $organization;
+        $referralParentId = $this->payload->pick($organizationData, ['referral_client_id', 'referal_client_id']);
+        $referralParentData = [];
+
+        if (is_numeric($referralParentId) && (int) $referralParentId > 0) {
+            try {
+                $referralParentData = $this->payload->record(
+                    $this->referrals->find($request->user(), (int) $referralParentId),
+                );
+            } catch (GatewayException) {
+                $referralParentData = [];
+            }
+        }
 
         return view('admin.organizations.show', [
             'organizationId' => $organizationId,
             'organizationData' => $organizationData,
+            'referralParentId' => $referralParentId,
+            'referralParentData' => $referralParentData,
             'revealedSecret' => $revealedSecret,
         ]);
     }

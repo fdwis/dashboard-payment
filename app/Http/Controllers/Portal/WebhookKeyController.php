@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Services\Gateway\GatewayException;
+use App\Services\Portal\PortalOrganizationService;
 use App\Services\Portal\PortalWebhookKeyService;
 use App\Services\Support\SecretReveal;
 use App\Support\GatewayPayload;
+use App\Support\UiValue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,6 +17,7 @@ class WebhookKeyController extends Controller
 {
     public function __construct(
         private readonly PortalWebhookKeyService $keys,
+        private readonly PortalOrganizationService $organizations,
         private readonly GatewayPayload $payload,
         private readonly SecretReveal $secrets,
     ) {}
@@ -27,9 +31,23 @@ class WebhookKeyController extends Controller
         );
         $paginator = $this->payload->paginateItems($items, $responsePayload, $request);
         $revealedSecret = $this->secrets->consume();
+        $organizationData = [];
+
+        try {
+            $organizationData = $this->payload->record($this->organizations->profile($request->user()));
+        } catch (GatewayException) {
+            $organizationData = [];
+        }
+
+        $referralParentLabel = UiValue::referralParentLabel([
+            'client_name' => $this->payload->pick($organizationData, ['client_name', 'oauth_client.name', 'oauth_client_name', 'name']),
+            'client_id' => $this->payload->pick($organizationData, ['oauth_client_id', 'client_id']),
+            'code_referal' => $this->payload->pick($organizationData, ['code_referal', 'referral_code']),
+        ], 'Referral parent terpilih');
 
         return view('portal.webhook-keys.index', [
             'parentId' => $parentId,
+            'referralParentLabel' => $referralParentLabel,
             'paginator' => $paginator,
             'revealedSecret' => $revealedSecret,
         ]);

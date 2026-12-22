@@ -10,7 +10,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Tambah User Eksternal</h1>
-            <p class="text-muted mb-0">Organisasi #{{ $organizationId }}</p>
+            <p class="text-muted mb-0">Organisasi: {{ $organizationName ?? 'Organisasi' }}</p>
         </div>
         <a href="{{ route('admin.organizations.users.index', $organizationId) }}" class="btn btn-outline-secondary" data-unsaved-confirm data-unsaved-source="create-form" data-unsaved-message="Perubahan yang belum disimpan akan hilang.">Kembali ke daftar</a>
     </div>

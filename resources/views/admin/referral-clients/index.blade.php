@@ -26,13 +26,13 @@
         <div class="card-body p-0">
             <x-table>
                 <x-slot:head>
-                    <tr><th>ID</th><th>Client ID</th><th>Kode Referal</th><th>Status URL</th><th>Config Anak</th><th class="text-end">Aksi</th></tr>
+                    <tr><th scope="col">No.</th><th scope="col">Nama Client</th><th scope="col">Kode Referal</th><th scope="col">Status URL</th><th scope="col">Config Anak</th><th scope="col" class="text-end">Aksi</th></tr>
                 </x-slot:head>
                 @forelse ($paginator as $item)
                     @php $urlStatus = data_get($item, 'url_approval_status', data_get($item, 'notify_url_status', 'unknown')); @endphp
                     <tr>
-                        <td><x-ui-value :value="data_get($item, 'id')" /></td>
-                        <td><x-ui-value :value="data_get($item, 'client_id')" /></td>
+                        <td><x-row-number :paginator="$paginator" :loop="$loop" /></td>
+                        <td><x-ui-value :value="\App\Support\UiValue::clientName(data_get($item, 'client_name'), data_get($item, 'client_id'))" fallback="Belum diatur" /></td>
                         <td><x-ui-value :value="data_get($item, 'code_referal')" /></td>
                         <td><x-ui-value :value="$urlStatus" type="badge" /></td>
                         <td><x-ui-value :value="data_get($item, 'notify_configs_count', data_get($item, 'children_count'))" fallback="Belum ada config" /></td>

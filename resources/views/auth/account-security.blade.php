@@ -22,7 +22,7 @@
                 <dt class="col-sm-3">Role</dt>
                 <dd class="col-sm-9">
                     @if ($user->isExternal())
-                        {{ $user->organization_role }} &middot; Organisasi #{{ $user->organization_id }}
+                        {{ $user->organization_role }}@if (! empty($organizationName)) &middot; {{ $organizationName }}@endif
                     @else
                         {{ $user->role }}
                     @endif

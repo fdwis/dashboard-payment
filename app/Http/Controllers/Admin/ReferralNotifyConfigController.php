@@ -7,7 +7,9 @@ use App\Http\Requests\Admin\StoreReferralNotifyConfigRequest;
 use App\Http\Requests\Admin\UpdateReferralNotifyConfigRequest;
 use App\Services\Admin\ReferralNotifyConfigService;
 use App\Services\Admin\ReferralService;
+use App\Services\Gateway\GatewayException;
 use App\Support\GatewayPayload;
+use App\Support\UiValue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -74,6 +76,18 @@ class ReferralNotifyConfigController extends Controller
         $childUrl = $this->payload->pick($configData, ['url_notify', 'child_notify_url', 'url_anak', 'notify_url', 'url']);
         $approvalStatus = $this->payload->pick($configData, ['url_approval_status', 'approval_status', 'notify_url_status', 'url_status']);
         $effectiveUrlSource = $this->payload->pick($configData, ['effective_url_source']);
+        $parentId = $this->payload->pick($configData, ['referal_client_id', 'referral_client_id', 'parent_id']);
+        $referralParentData = [];
+
+        if ($parentId !== null && $parentId !== '') {
+            try {
+                $referralParentData = $this->payload->record(
+                    $this->referrals->find($request->user(), $parentId),
+                );
+            } catch (GatewayException) {
+                $referralParentData = [];
+            }
+        }
 
         return view('admin.referral-notify-configs.show', [
             'configId' => $config,
@@ -82,6 +96,7 @@ class ReferralNotifyConfigController extends Controller
             'effectiveUrlSource' => $effectiveUrlSource,
             'childUrl' => $childUrl,
             'approvalStatus' => $approvalStatus,
+            'referralClientLabel' => UiValue::referralParentLabel($referralParentData, $parentId ?? 'Belum diatur'),
         ]);
     }
 

@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\ReferralService;
 use App\Services\Admin\WebhookKeyService;
+use App\Services\Gateway\GatewayException;
 use App\Services\Support\SecretReveal;
 use App\Support\GatewayPayload;
+use App\Support\UiValue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,6 +17,7 @@ class WebhookKeyController extends Controller
 {
     public function __construct(
         private readonly WebhookKeyService $keys,
+        private readonly ReferralService $referrals,
         private readonly GatewayPayload $payload,
         private readonly SecretReveal $secrets,
     ) {}
@@ -24,9 +28,17 @@ class WebhookKeyController extends Controller
         $items = $this->payload->items($responsePayload);
         $paginator = $this->payload->paginateItems($items, $responsePayload, $request);
         $revealedSecret = $this->secrets->consume();
+        $referralParentData = [];
+
+        try {
+            $referralParentData = $this->payload->record($this->referrals->find($request->user(), $parent));
+        } catch (GatewayException) {
+            $referralParentData = [];
+        }
 
         return view('admin.webhook-keys.index', [
             'parentId' => $parent,
+            'referralParentLabel' => UiValue::referralParentLabel($referralParentData, 'Referral parent terpilih'),
             'paginator' => $paginator,
             'revealedSecret' => $revealedSecret,
         ]);

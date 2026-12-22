@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Portal\StoreReferralNotifyConfigRequest;
 use App\Http\Requests\Portal\UpdateReferralNotifyConfigRequest;
 use App\Models\User;
+use App\Services\Gateway\GatewayException;
 use App\Services\Portal\PortalOrganizationService;
 use App\Services\Portal\PortalReferralNotifyConfigService;
 use App\Support\GatewayPayload;
@@ -38,6 +39,7 @@ class ReferralNotifyConfigController extends Controller
             'paginator' => $paginator,
             'filters' => $filters,
             'paymentTypes' => $this->paymentTypes($request->user()),
+            'referralClientContext' => $this->referralClientContext($request->user()),
         ]);
     }
 
@@ -92,6 +94,7 @@ class ReferralNotifyConfigController extends Controller
             'childUrl' => $childUrl,
             'approvalStatus' => $approvalStatus,
             'parentId' => $parentId,
+            'referralClientContext' => $this->referralClientContext($request->user()),
         ]);
     }
 
@@ -122,6 +125,24 @@ class ReferralNotifyConfigController extends Controller
         return redirect()
             ->route('portal.referral-notify-configs.show', $config)
             ->with('status', 'Config referral notify berhasil dipulihkan.');
+    }
+
+    /**
+     * @return array{client_name: mixed, client_id: mixed, code_referal: mixed}
+     */
+    private function referralClientContext(User $actor): array
+    {
+        try {
+            $organizationData = $this->payload->record($this->organization->profile($actor));
+        } catch (GatewayException) {
+            $organizationData = [];
+        }
+
+        return [
+            'client_name' => $this->payload->pick($organizationData, ['client_name', 'oauth_client.name', 'oauth_client_name', 'name']),
+            'client_id' => $this->payload->pick($organizationData, ['oauth_client_id', 'client_id']),
+            'code_referal' => $this->payload->pick($organizationData, ['code_referal', 'referral_code']),
+        ];
     }
 
     /**

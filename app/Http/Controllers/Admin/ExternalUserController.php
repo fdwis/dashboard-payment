@@ -7,6 +7,8 @@ use App\Http\Requests\Admin\StoreExternalUserRequest;
 use App\Http\Requests\Admin\UpdateExternalUserStatusRequest;
 use App\Models\User;
 use App\Services\Admin\ExternalUserService;
+use App\Services\Admin\OrganizationService;
+use App\Services\Gateway\GatewayException;
 use App\Support\GatewayPayload;
 use App\Support\RootProtection;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +19,7 @@ class ExternalUserController extends Controller
 {
     public function __construct(
         private readonly ExternalUserService $externalUsers,
+        private readonly OrganizationService $organizations,
         private readonly GatewayPayload $payload,
         private readonly RootProtection $rootProtection,
     ) {}
@@ -36,15 +39,17 @@ class ExternalUserController extends Controller
 
         return view('admin.organizations.users.index', [
             'organizationId' => $organization,
+            'organizationName' => $this->organizationName($request, $organization),
             'paginator' => $paginator,
             'filters' => $filters,
         ]);
     }
 
-    public function create(string $organization): View
+    public function create(Request $request, string $organization): View
     {
         return view('admin.organizations.users.create', [
             'organizationId' => $organization,
+            'organizationName' => $this->organizationName($request, $organization),
         ]);
     }
 
@@ -78,9 +83,23 @@ class ExternalUserController extends Controller
 
         return view('admin.organizations.users.show', [
             'organizationId' => $organization,
+            'organizationName' => $this->organizationName($request, $organization),
             'userId' => $user,
             'userData' => $userData,
         ]);
+    }
+
+    private function organizationName(Request $request, string $organizationId): string
+    {
+        try {
+            $organizationData = $this->payload->record(
+                $this->organizations->find($request->user(), $organizationId),
+            );
+        } catch (GatewayException) {
+            $organizationData = [];
+        }
+
+        return (string) $this->payload->pick($organizationData, ['name'], 'Organisasi');
     }
 
     public function updateStatus(UpdateExternalUserStatusRequest $request, string $user): RedirectResponse

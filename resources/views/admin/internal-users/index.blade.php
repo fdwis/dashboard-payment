@@ -31,7 +31,7 @@
             <x-table>
                 <x-slot:head>
                     <tr>
-                        <th scope="col">ID</th>
+                        <th scope="col">No.</th>
                         <th scope="col">Nama</th>
                         <th scope="col">Email</th>
                         <th scope="col">Role</th>
@@ -47,7 +47,7 @@
                         $canManage = ! $isRoot && $targetRole !== \App\Models\User::ROLE_SUPER_ADMIN;
                     @endphp
                     <tr>
-                        <td>{{ $targetId }}</td>
+                        <td><x-row-number :paginator="$paginator" :loop="$loop" /></td>
                         <td>{{ data_get($item, 'name', '—') }} @if ($isRoot)<x-badge status="primary">Root</x-badge>@endif</td>
                         <td>{{ data_get($item, 'email', '—') }}</td>
                         <td><x-badge :status="$targetRole ?: 'secondary'">{{ $targetRole ?: 'user' }}</x-badge></td>

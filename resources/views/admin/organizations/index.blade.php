@@ -24,7 +24,7 @@
             <x-table>
                 <x-slot:head>
                     <tr>
-                        <th scope="col">ID</th>
+                        <th scope="col">No.</th>
                         <th scope="col">Nama</th>
                         <th scope="col">Kode Referal</th>
                         <th scope="col">Status</th>
@@ -34,7 +34,7 @@
 
                 @forelse ($paginator as $item)
                     <tr>
-                        <td><x-ui-value :value="data_get($item, 'id')" /></td>
+                        <td><x-row-number :paginator="$paginator" :loop="$loop" /></td>
                         <td><x-ui-value :value="data_get($item, 'name')" /></td>
                         <td><x-ui-value :value="data_get($item, 'code_referal')" fallback="Belum diatur" /></td>
                         <td><x-ui-value :value="data_get($item, 'status')" type="badge" /></td>

@@ -10,7 +10,7 @@
     <div class="d-flex align-items-center justify-content-between mb-3">
         <div>
             <h1 class="h4 mb-1">User Eksternal</h1>
-            <p class="text-muted mb-0">Organisasi #{{ $organizationId }}</p>
+            <p class="text-muted mb-0">Organisasi: {{ $organizationName ?? 'Organisasi' }}</p>
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('admin.organizations.users.create', $organizationId) }}" class="btn btn-primary btn-sm">Tambah User</a>

@@ -62,17 +62,18 @@
         <div class="card-body p-0">
             <x-table>
                 <x-slot:head>
-                    <tr><th>ID</th><th>Referral Client</th><th>Jenis Pembayaran</th><th>Nama Tampilan</th><th>Status</th><th class="text-end">Aksi</th></tr>
+                    <tr><th scope="col">No.</th><th scope="col">Referral Client</th><th scope="col">Jenis Pembayaran</th><th scope="col">Nama Tampilan</th><th scope="col">Status</th><th scope="col" class="text-end">Aksi</th></tr>
                 </x-slot:head>
                 @forelse ($paginator as $item)
                     @php
                         $parentId = data_get($item, 'referal_client_id', data_get($item, 'referral_client_id', data_get($item, 'parent_id')));
                         $status = \App\Support\UiValue::referralConfigStatus($item);
                         $paymentLabel = \App\Support\UiValue::relationLabel(data_get($item, 'jenis_pembayaran'), data_get($item, 'jenis_pembayaran_id'));
+                        $referralClientLabel = \App\Support\UiValue::referralParentLabel($referralClientContext ?? [], $parentId ?? 'Belum diatur');
                     @endphp
                     <tr>
-                        <td><x-ui-value :value="data_get($item, 'id')" /></td>
-                        <td><x-ui-value :value="$parentId" /></td>
+                        <td><x-row-number :paginator="$paginator" :loop="$loop" /></td>
+                        <td><x-ui-value :value="$referralClientLabel" fallback="Belum diatur" /></td>
                         <td><x-ui-value :value="$paymentLabel" /></td>
                         <td><x-ui-value :value="data_get($item, 'display_name')" /></td>
                         <td><x-ui-value :value="$status" type="badge" /></td>

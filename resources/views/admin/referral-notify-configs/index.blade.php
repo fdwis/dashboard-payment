@@ -7,7 +7,10 @@
 @endsection
 
 @section('content')
-    @php $canManage = app(\App\Support\RoleMatrix::class)->allows(auth()->user(), \App\Support\RoleMatrix::ADMIN_REFERRAL_NOTIFY_CONFIG_MANAGE); @endphp
+    @php
+        $canManage = app(\App\Support\RoleMatrix::class)->allows(auth()->user(), \App\Support\RoleMatrix::ADMIN_REFERRAL_NOTIFY_CONFIG_MANAGE);
+        $referralClientsById = collect($referralClients)->keyBy('id');
+    @endphp
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Referral Notify Config</h1>
@@ -31,7 +34,7 @@
                         <option value="">Semua</option>
                         @foreach ($referralClients as $referralClient)
                             <option value="{{ $referralClient['id'] }}" @selected((string) ($filters['referal_client_id'] ?? '') === (string) $referralClient['id'])>
-                                {{ $referralClient['client_name'] !== '' ? $referralClient['client_name'] : ($referralClient['client_id'] !== '' ? $referralClient['client_id'] : 'Client belum diatur') }} — Kode: {{ $referralClient['code_referal'] !== '' ? $referralClient['code_referal'] : 'Belum diatur' }} (#{{ $referralClient['id'] }})
+                                {{ $referralClient['client_name'] !== '' ? $referralClient['client_name'] : ($referralClient['client_id'] !== '' ? $referralClient['client_id'] : 'Client belum diatur') }} — Kode: {{ $referralClient['code_referal'] !== '' ? $referralClient['code_referal'] : 'Belum diatur' }}
                             </option>
                         @endforeach
                     </select>
@@ -67,16 +70,23 @@
         <div class="card-body p-0">
             <x-table>
                 <x-slot:head>
-                    <tr><th>ID</th><th>Referral Client</th><th>Jenis Pembayaran</th><th>Nama Tampilan</th><th>Status</th><th class="text-end">Aksi</th></tr>
+                    <tr><th scope="col">No.</th><th scope="col">Referral Client</th><th scope="col">Jenis Pembayaran</th><th scope="col">Nama Tampilan</th><th scope="col">Status</th><th scope="col" class="text-end">Aksi</th></tr>
                 </x-slot:head>
                 @forelse ($paginator as $item)
                     @php
                         $status = \App\Support\UiValue::referralConfigStatus($item);
                         $paymentLabel = \App\Support\UiValue::relationLabel(data_get($item, 'jenis_pembayaran'), data_get($item, 'jenis_pembayaran_id'));
+                        $parentId = data_get($item, 'referal_client_id');
+                        $referralClient = $referralClientsById->get($parentId);
+                        $clientLabel = \App\Support\UiValue::clientName(
+                            data_get($referralClient, 'client_name'),
+                            data_get($referralClient, 'client_id'),
+                            $parentId ?? 'Belum diatur',
+                        );
                     @endphp
                     <tr>
-                        <td><x-ui-value :value="data_get($item, 'id')" /></td>
-                        <td><x-ui-value :value="data_get($item, 'referal_client_id')" /></td>
+                        <td><x-row-number :paginator="$paginator" :loop="$loop" /></td>
+                        <td><x-ui-value :value="$clientLabel" fallback="Belum diatur" /></td>
                         <td><x-ui-value :value="$paymentLabel" /></td>
                         <td><x-ui-value :value="data_get($item, 'display_name')" /></td>
                         <td><x-ui-value :value="$status" type="badge" /></td>

@@ -16,9 +16,10 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail Referral Parent</h1>
-            <p class="text-muted mb-0">ID: {{ $referralClientId }}</p>
+            <p class="text-muted mb-0">{{ \App\Support\UiValue::referralParentLabel($referralData, 'Referral Parent') }}</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.referral-notify-configs.index', ['referal_client_id' => $referralClientId]) }}" class="btn btn-outline-primary">Lihat Config Anak</a>
             @if ($canManage)
                 <a href="{{ route('admin.referral-clients.webhook-keys.index', $referralClientId) }}" class="btn btn-outline-primary">Signing Keys</a>
             @endif
@@ -29,6 +30,7 @@
     <div class="card mb-3">
         <div class="card-body">
             <dl class="row mb-0">
+                <dt class="col-sm-3">Nama Client</dt><dd class="col-sm-9"><x-ui-value :value="\App\Support\UiValue::clientName(data_get($referralData, 'client_name'), data_get($referralData, 'client_id'))" fallback="Belum diatur" /></dd>
                 <dt class="col-sm-3">Client ID</dt><dd class="col-sm-9"><x-ui-value :value="data_get($referralData, 'client_id')" /></dd>
                 <dt class="col-sm-3">Kode Referal</dt>
                 <dd class="col-sm-9">

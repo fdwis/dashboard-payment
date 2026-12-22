@@ -15,7 +15,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail OAuth Client</h1>
-            <p class="text-muted mb-0">ID: {{ $clientId }}</p>
+            <p class="text-muted mb-0">{{ data_get($clientData, 'name', 'Metadata OAuth client') }}</p>
         </div>
         <a href="{{ route('admin.oauth-clients.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>

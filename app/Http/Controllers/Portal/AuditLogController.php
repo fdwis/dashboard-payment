@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Services\Portal\PortalAuditLogService;
 use App\Support\GatewayPayload;
+use App\Support\UiValue;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -42,6 +43,8 @@ class AuditLogController extends Controller
     {
         $responsePayload = $this->logs->find($request->user(), $id);
         $logData = $this->payload->redact($this->payload->record($responsePayload));
+        $logData['actor_label'] = UiValue::auditActorLabel($logData);
+        $logData['organization_label'] = UiValue::auditOrganizationLabel($logData);
 
         return view('portal.audit-logs.show', [
             'logId' => $id,

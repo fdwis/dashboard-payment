@@ -16,7 +16,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail Organisasi</h1>
-            <p class="text-muted mb-0">ID: {{ $organizationId }}</p>
+            <p class="text-muted mb-0">{{ data_get($organizationData, 'name', 'Identitas organisasi') }}</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('admin.organizations.users.index', $organizationId) }}" class="btn btn-outline-primary">User Eksternal</a>
@@ -46,7 +46,7 @@
                 <dt class="col-sm-3">OAuth Client</dt>
                 <dd class="col-sm-9"><x-ui-value :value="data_get($organizationData, 'oauth_client_id', data_get($organizationData, 'oauth_client.client_id', data_get($organizationData, 'client_id')))" /></dd>
                 <dt class="col-sm-3">Referral Parent</dt>
-                <dd class="col-sm-9"><x-ui-value :value="data_get($organizationData, 'referral_client_id', data_get($organizationData, 'referal_client_id'))" /></dd>
+                <dd class="col-sm-9"><x-ui-value :value="\App\Support\UiValue::referralParentLabel($referralParentData, $referralParentId ?? 'Belum diatur')" fallback="Belum diatur" /></dd>
             </dl>
         </div>
     </div>

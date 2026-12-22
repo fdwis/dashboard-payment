@@ -21,12 +21,13 @@
             'parent' => 'URL Induk (Fallback)',
             default => 'Belum tersedia',
         };
+        $referralClientLabel = \App\Support\UiValue::referralParentLabel($referralClientContext ?? [], $parentId ?? 'Belum diatur');
     @endphp
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail Referral Notify Config</h1>
-            <p class="text-muted mb-0">ID: {{ $configId }}</p>
+            <p class="text-muted mb-0">{{ data_get($configData, 'display_name') ? data_get($configData, 'display_name').' · '.$paymentLabel : 'Konfigurasi URL webhook' }}</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             @if ($canManageKeys && $parentId !== null && $parentId !== '')
@@ -40,7 +41,7 @@
         <div class="card-body">
             <dl class="row mb-0">
                 <dt class="col-sm-3">Referral Client</dt>
-                <dd class="col-sm-9"><x-ui-value :value="$parentId" /></dd>
+                <dd class="col-sm-9"><x-ui-value :value="$referralClientLabel" fallback="Belum diatur" /></dd>
                 <dt class="col-sm-3">Jenis Pembayaran</dt>
                 <dd class="col-sm-9"><x-ui-value :value="$paymentLabel" /></dd>
                 <dt class="col-sm-3">Nama Tampilan</dt>
@@ -147,7 +148,7 @@
             <div class="card">
                 <div class="card-body">
                     <h2 class="h5 mb-3">URL Webhook Induk (Fallback)</h2>
-                    <p class="text-muted small">Referral parent #{{ $parentId }}. URL induk digunakan sebagai fallback jika URL anak tidak aktif.</p>
+                    <p class="text-muted small">Referral Client: {{ $referralClientLabel }}. URL induk digunakan sebagai fallback jika URL anak tidak aktif.</p>
                     <form method="POST" action="{{ route('portal.referral-clients.notify-url.update', $parentId) }}" novalidate>
                         @csrf
                         @method('PUT')

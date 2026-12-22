@@ -53,15 +53,15 @@
         <div class="card-body p-0">
             <x-table>
                 <x-slot:head>
-                    <tr><th>ID</th><th>Waktu</th><th>Event</th><th>Actor</th><th>Organisasi</th><th>Request ID</th><th class="text-end">Aksi</th></tr>
+                    <tr><th scope="col">No.</th><th scope="col">Waktu</th><th scope="col">Event</th><th scope="col">Actor</th><th scope="col">Organisasi</th><th scope="col">Request ID</th><th scope="col" class="text-end">Aksi</th></tr>
                 </x-slot:head>
                 @forelse ($paginator as $item)
                     <tr>
-                        <td><x-ui-value :value="data_get($item, 'id')" /></td>
+                        <td><x-row-number :paginator="$paginator" :loop="$loop" /></td>
                         <td><x-ui-value :value="data_get($item, 'created_at', data_get($item, 'timestamp'))" type="datetime" /></td>
                         <td><x-ui-value :value="data_get($item, 'event', data_get($item, 'action'))" /></td>
-                        <td><x-ui-value :value="data_get($item, 'actor_user_id', data_get($item, 'user_id'))" /></td>
-                        <td><x-ui-value :value="data_get($item, 'organization_id')" fallback="Global" /></td>
+                        <td><x-ui-value :value="\App\Support\UiValue::auditActorLabel($item)" /></td>
+                        <td><x-ui-value :value="\App\Support\UiValue::auditOrganizationLabel($item)" fallback="Global" /></td>
                         <td><x-ui-value :value="data_get($item, 'request_id')" /></td>
                         <td class="text-end">
                             <a href="{{ route('admin.audit-logs.show', data_get($item, 'id')) }}" class="btn btn-sm btn-outline-secondary">Detail</a>

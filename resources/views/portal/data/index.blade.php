@@ -44,11 +44,16 @@
                     </tr>
                 </x-slot:head>
                 @forelse ($paginator as $item)
+                    @php $rowLoop = $loop; @endphp
                     <tr>
                         @foreach ($columns as $key => $column)
                             @php $value = data_get($item, $key); @endphp
                             <td>
-                                <x-ui-value :value="$value" :type="$column['type']" />
+                                @if (($column['type'] ?? 'text') === 'row_number')
+                                    <x-row-number :paginator="$paginator" :loop="$rowLoop" />
+                                @else
+                                    <x-ui-value :value="$value" :type="$column['type']" />
+                                @endif
                             </td>
                         @endforeach
                     </tr>

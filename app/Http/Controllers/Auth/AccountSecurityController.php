@@ -10,7 +10,10 @@ use App\Services\Auth\AuthRateLimiter;
 use App\Services\Auth\EmailChangeService;
 use App\Services\Auth\SecurityEventService;
 use App\Services\Auth\SessionSecurityService;
+use App\Services\Gateway\GatewayException;
+use App\Services\Portal\PortalOrganizationService;
 use App\Support\AccountHome;
+use App\Support\GatewayPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,8 +21,12 @@ use Illuminate\View\View;
 
 class AccountSecurityController extends Controller
 {
-    public function show(Request $request, AccountHome $accountHome): View
-    {
+    public function show(
+        Request $request,
+        AccountHome $accountHome,
+        PortalOrganizationService $organizations,
+        GatewayPayload $payload,
+    ): View {
         $user = $request->user();
         $pendingEmailChange = EmailChangeRequest::query()
             ->where('user_id', $user->id)
@@ -27,11 +34,22 @@ class AccountSecurityController extends Controller
             ->where('expires_at', '>', now())
             ->orderByDesc('id')
             ->first();
+        $organizationName = null;
+
+        if ($user->isExternal()) {
+            try {
+                $organizationData = $payload->record($organizations->profile($user));
+                $organizationName = $payload->pick($organizationData, ['name']);
+            } catch (GatewayException) {
+                $organizationName = null;
+            }
+        }
 
         return view('auth.account-security', [
             'user' => $user,
             'pendingEmailChange' => $pendingEmailChange,
             'homePath' => $accountHome->pathFor($user),
+            'organizationName' => is_string($organizationName) && trim($organizationName) !== '' ? $organizationName : null,
         ]);
     }
 

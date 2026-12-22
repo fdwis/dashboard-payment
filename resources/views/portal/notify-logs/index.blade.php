@@ -68,11 +68,11 @@
         <div class="card-body p-0">
             <x-table>
                 <x-slot:head>
-                    <tr><th>ID</th><th>Kode Tagihan</th><th>Event ID</th><th>Status</th><th>Percobaan</th><th>Waktu</th><th class="text-end">Aksi</th></tr>
+                    <tr><th scope="col">No.</th><th scope="col">Kode Tagihan</th><th scope="col">Event ID</th><th scope="col">Status</th><th scope="col">Percobaan</th><th scope="col">Waktu</th><th scope="col" class="text-end">Aksi</th></tr>
                 </x-slot:head>
                 @forelse ($paginator as $item)
                     <tr>
-                        <td><x-ui-value :value="data_get($item, 'id')" /></td>
+                        <td><x-row-number :paginator="$paginator" :loop="$loop" /></td>
                         <td><x-ui-value :value="data_get($item, 'transaction_id', data_get($item, 'kode_tagihan'))" /></td>
                         <td><x-ui-value :value="data_get($item, 'event_id')" /></td>
                         <td><x-ui-value :value="data_get($item, 'status')" type="badge" /></td>

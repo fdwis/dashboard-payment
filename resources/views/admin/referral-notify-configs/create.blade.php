@@ -26,7 +26,7 @@
                         <option value="">Pilih Referral Client</option>
                         @foreach ($referralClients as $referralClient)
                             <option value="{{ $referralClient['id'] }}" @selected((string) old('referal_client_id') === (string) $referralClient['id'])>
-                                {{ $referralClient['client_name'] !== '' ? $referralClient['client_name'] : ($referralClient['client_id'] !== '' ? $referralClient['client_id'] : 'Client belum diatur') }} — Kode: {{ $referralClient['code_referal'] !== '' ? $referralClient['code_referal'] : 'Belum diatur' }} (#{{ $referralClient['id'] }})
+                                {{ $referralClient['client_name'] !== '' ? $referralClient['client_name'] : ($referralClient['client_id'] !== '' ? $referralClient['client_id'] : 'Client belum diatur') }} — Kode: {{ $referralClient['code_referal'] !== '' ? $referralClient['code_referal'] : 'Belum diatur' }}
                             </option>
                         @endforeach
                     </select>

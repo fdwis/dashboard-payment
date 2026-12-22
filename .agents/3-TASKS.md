@@ -36,6 +36,14 @@ Dokumen ini adalah **indeks task**. Sumber status task utama berada di berkas ta
   - Cakupan: Field `client_name` pada response referral parent, label select Referral Client admin menampilkan nama OAuth Client, testing, dan verifikasi.
   - Rentang ID: T-96 s.d. T-100
   - Acuan: `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`, `payment-gateway/docs/DASHBOARD-INTEGRATION-REFERENCE.md`
+- [2026-12-22 — Nama OAuth Client pada Referral Parent & Navigasi Config Anak](./3-TASKS/2026-12-22_referral-client-name-and-config-anak.md)
+  - Cakupan: Tampilan nama OAuth Client pada daftar dan detail Referral Parent admin, snapshot detail, tombol Config Anak terfilter, kolom Referral Client pada daftar Referral Notify Config admin, testing, dan verifikasi.
+  - Rentang ID: T-101 s.d. T-105
+  - Acuan: Rencana implementasi review `admin/referral-clients`, `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`
+- [2026-12-22 — Pembersihan ID Internal & Informasi Teknis UI](./3-TASKS/2026-12-22_ui-id-cleanup-and-technical-info.md)
+  - Cakupan: Kolom nomor urut di seluruh tabel admin/portal, pembersihan subtitle ID dan resolusi nama relasi, pemisahan Informasi Teknis pada Audit/Notify Logs, penghapusan akhiran `(#ID)` pada label select, testing, dan verifikasi.
+  - Rentang ID: T-106 s.d. T-111
+  - Acuan: Review UI `senior-product-engineering`, keputusan pengguna 2026-12-22, `.agents/2-TECH-SPEC.md`, `docs/dashboard-payment-reference.md`
 
 ## Status
 

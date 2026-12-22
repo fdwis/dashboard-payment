@@ -21,7 +21,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="h4 mb-1">Detail Referral Notify Config</h1>
-            <p class="text-muted mb-0">ID: {{ $configId }}</p>
+            <p class="text-muted mb-0">{{ data_get($configData, 'display_name') ? data_get($configData, 'display_name').' · '.$paymentLabel : 'Konfigurasi URL webhook' }}</p>
         </div>
         <a href="{{ route('admin.referral-notify-configs.index') }}" class="btn btn-outline-secondary">Kembali ke daftar</a>
     </div>
@@ -29,7 +29,7 @@
     <div class="card mb-3">
         <div class="card-body">
             <dl class="row mb-0">
-                <dt class="col-sm-3">Referral Client</dt><dd class="col-sm-9"><x-ui-value :value="data_get($configData, 'referal_client_id')" /></dd>
+                <dt class="col-sm-3">Referral Client</dt><dd class="col-sm-9"><x-ui-value :value="$referralClientLabel" fallback="Belum diatur" /></dd>
                 <dt class="col-sm-3">Jenis Pembayaran</dt><dd class="col-sm-9"><x-ui-value :value="$paymentLabel" /></dd>
                 <dt class="col-sm-3">Nama Tampilan</dt><dd class="col-sm-9"><x-ui-value :value="data_get($configData, 'display_name')" /></dd>
                 <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><x-ui-value :value="$status" type="badge" /></dd>
