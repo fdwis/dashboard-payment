@@ -1,0 +1,3 @@
+[submodule ".ai/guidelines/ui-development"]
+	path = .ai/guidelines/ui-development
+	url = https://github.com/fdwis/guidelines-laravel-ablepro.git
