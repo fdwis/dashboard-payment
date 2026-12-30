@@ -12,12 +12,20 @@ class SecurityHeaders
     {
         $response = $next($request);
 
-        $response->headers->set('Content-Security-Policy', $this->contentSecurityPolicy());
+        $referrerPolicy = $request->attributes->get('dashboard.referrer_policy');
+
+        $response->headers->set('Content-Security-Policy', $this->contentSecurityPolicy($request));
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->headers->set(
+            'Referrer-Policy',
+            is_string($referrerPolicy) && $referrerPolicy !== ''
+                ? $referrerPolicy
+                : 'strict-origin-when-cross-origin',
+        );
 
-        if ($request->attributes->get('dashboard.secret_revealed') === true) {
+        if ($request->attributes->get('dashboard.secret_revealed') === true
+            || $request->attributes->get('dashboard.no_store') === true) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
             $response->headers->set('Pragma', 'no-cache');
         }
@@ -25,11 +33,16 @@ class SecurityHeaders
         return $response;
     }
 
-    private function contentSecurityPolicy(): string
+    private function contentSecurityPolicy(Request $request): string
     {
         $scriptSrc = ["'self'"];
         $styleSrc = ["'self'", "'unsafe-inline'"];
         $connectSrc = ["'self'"];
+        $nonce = $request->attributes->get('dashboard.csp_nonce');
+
+        if (is_string($nonce) && preg_match('/^[A-Za-z0-9+\/=_-]{16,128}$/', $nonce) === 1) {
+            $scriptSrc[] = "'nonce-".$nonce."'";
+        }
 
         $hotFile = public_path('hot');
 

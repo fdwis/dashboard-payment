@@ -6,7 +6,14 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\MfaController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\SandboxHandoffController;
+use App\Http\Middleware\EnsureSandboxPasswordChangeAllowed;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware('sandbox.handoff')->group(function () {
+    Route::post('/auth/handoff', [SandboxHandoffController::class, 'exchange'])
+        ->name('handoff.exchange');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
@@ -38,6 +45,8 @@ Route::get('/account/email/verify/{token}', [AccountSecurityController::class, '
 
 Route::middleware(['session.not-expired', 'auth.full'])->group(function () {
     Route::get('/account/security', [AccountSecurityController::class, 'show'])->name('account.security');
-    Route::put('/account/password', [AccountSecurityController::class, 'updatePassword'])->name('account.password.update');
+    Route::put('/account/password', [AccountSecurityController::class, 'updatePassword'])
+        ->middleware(EnsureSandboxPasswordChangeAllowed::class)
+        ->name('account.password.update');
     Route::put('/account/email', [AccountSecurityController::class, 'updateEmail'])->name('account.email.update');
 });

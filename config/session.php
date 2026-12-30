@@ -127,7 +127,9 @@ return [
 
     'cookie' => env(
         'SESSION_COOKIE',
-        'payment_dashboard_session'
+        env('APP_ENV', 'production') === 'sandbox'
+            ? 'sandbox_payment_dashboard_session'
+            : 'payment_dashboard_session'
     ),
 
     /*
@@ -167,7 +169,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV', 'production') === 'production'),
+    'secure' => env('SESSION_SECURE_COOKIE', in_array(env('APP_ENV', 'production'), ['production', 'sandbox'], true)),
 
     /*
     |--------------------------------------------------------------------------

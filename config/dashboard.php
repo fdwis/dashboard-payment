@@ -86,6 +86,7 @@ return [
         'email_verification_resend' => ['attempts' => 3, 'decay_seconds' => 600],
         'email_change_request' => ['attempts' => 3, 'decay_seconds' => 600],
         'email_change_verify' => ['attempts' => 10, 'decay_seconds' => 600],
+        'handoff' => ['attempts' => 10, 'decay_seconds' => 60],
     ],
 
     'email_verification' => [
