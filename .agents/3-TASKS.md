@@ -88,6 +88,11 @@ Dokumen ini adalah **indeks task**. Sumber status task utama berada di berkas ta
   - Cakupan: Guidelines konteks otomatis form, penghapusan ID internal mentah, ringkasan konteks referral, helper/placeholder/aria-describedby, kondisi data referensi kosong, testing, dan verifikasi Playwright.
   - Rentang ID: T-175 s.d. T-178
   - Acuan: Review UI `portal/referral-notify-configs/create` dengan `senior-product-engineering`, keputusan pengguna 2026-12-22
+- [2026-12-30 — Sandbox Environment (lintas repo Payment Gateway–Dashboard Payment)](../../payment-gateway/.agents/3-TASKS/2026-12-30_sandbox-environment.md)
+  - Cakupan: Implementasi coding dan test Sandbox Environment (config, migration/model, feature gate, dummy payload webhook API/portal, internal SSO API, command reset, outbox production, SSO handoff/back-channel Dashboard, login/MFA/password sandbox, admin Sandbox Links, banner/status reset, halaman Webhook Test, verifikasi akhir).
+  - Rentang ID: SBX-01 s.d. SBX-28
+  - Acuan: `payment-gateway/.agents/2-TECH-SPEC-SANDBOX.md` (Disetujui 2026-12-30)
+  - Catatan: Berkas task kanonik berada di repo Payment Gateway; indeks ini hanya menautkan task list gabungan.
 
 ## Status
 
