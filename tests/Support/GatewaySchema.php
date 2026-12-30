@@ -66,5 +66,94 @@ class GatewaySchema
                 $table->bigInteger('expiration')->index();
             });
         }
+
+        if (! Schema::hasTable('sandbox_organization_links')) {
+            Schema::create('sandbox_organization_links', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('production_organization_id')->unique('sandbox_organization_links_production_organization_id_unique');
+                $table->unsignedBigInteger('sandbox_organization_id')->unique('sandbox_organization_links_sandbox_organization_id_unique');
+                $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('sandbox_user_links')) {
+            Schema::create('sandbox_user_links', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('production_user_id')->unique('sandbox_user_links_production_user_id_unique');
+                $table->unsignedBigInteger('production_organization_id');
+                $table->unsignedBigInteger('sandbox_user_id')->unique('sandbox_user_links_sandbox_user_id_unique');
+                $table->dateTime('last_synced_at')->nullable();
+                $table->timestamps();
+
+                $table->index('production_organization_id', 'sandbox_user_links_production_organization_id_index');
+            });
+        }
+
+        if (! Schema::hasTable('sandbox_handoff_codes')) {
+            Schema::create('sandbox_handoff_codes', function (Blueprint $table): void {
+                $table->id();
+                $table->char('code_hash', 64)->unique('sandbox_handoff_codes_code_hash_unique');
+                $table->unsignedBigInteger('production_user_id');
+                $table->unsignedBigInteger('sandbox_user_id');
+                $table->char('production_request_id', 36)->unique('sandbox_handoff_codes_production_request_id_unique');
+                $table->dateTime('expires_at');
+                $table->dateTime('consumed_at')->nullable();
+                $table->timestamps();
+
+                $table->index('expires_at', 'sandbox_handoff_codes_expires_at_index');
+                $table->index(['sandbox_user_id', 'consumed_at'], 'sandbox_handoff_codes_user_consumed_index');
+            });
+        }
+
+        if (! Schema::hasTable('sso_assertion_replays')) {
+            Schema::create('sso_assertion_replays', function (Blueprint $table): void {
+                $table->id();
+                $table->string('issuer', 255);
+                $table->char('jti', 36);
+                $table->string('audience', 100);
+                $table->dateTime('expires_at');
+                $table->timestamp('created_at')->nullable()->useCurrent();
+
+                $table->unique(['issuer', 'jti'], 'sso_assertion_replays_issuer_jti_unique');
+                $table->index('expires_at', 'sso_assertion_replays_expires_at_index');
+            });
+        }
+
+        if (! Schema::hasTable('sandbox_sso_events')) {
+            Schema::create('sandbox_sso_events', function (Blueprint $table): void {
+                $table->id();
+                $table->char('event_id', 36)->unique('sandbox_sso_events_event_id_unique');
+                $table->string('type', 50);
+                $table->unsignedBigInteger('production_user_id');
+                $table->unsignedBigInteger('sandbox_user_id')->nullable();
+                $table->string('outcome', 30);
+                $table->dateTime('processed_at')->nullable();
+                $table->timestamps();
+
+                $table->index(['production_user_id', 'type'], 'sandbox_sso_events_production_user_type_index');
+                $table->index('created_at', 'sandbox_sso_events_created_at_index');
+            });
+        }
+
+        if (! Schema::hasTable('sso_outbox_events')) {
+            Schema::create('sso_outbox_events', function (Blueprint $table): void {
+                $table->id();
+                $table->char('event_id', 36)->unique('sso_outbox_events_event_id_unique');
+                $table->string('type', 50);
+                $table->unsignedBigInteger('production_user_id');
+                $table->string('source', 20);
+                $table->text('payload')->nullable();
+                $table->string('status', 20)->default('pending');
+                $table->unsignedSmallInteger('attempts')->default(0);
+                $table->dateTime('available_at')->useCurrent();
+                $table->dateTime('processed_at')->nullable();
+                $table->string('last_error', 500)->nullable();
+                $table->timestamps();
+
+                $table->index(['status', 'available_at'], 'sso_outbox_events_status_available_at_index');
+                $table->index(['production_user_id', 'type'], 'sso_outbox_events_production_user_type_index');
+                $table->index('created_at', 'sso_outbox_events_created_at_index');
+            });
+        }
     }
 }
