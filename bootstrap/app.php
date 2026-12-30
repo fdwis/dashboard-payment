@@ -4,6 +4,8 @@ use App\Http\Middleware\EnsureFullLogin;
 use App\Http\Middleware\EnsureInternalUser;
 use App\Http\Middleware\EnsurePortalUser;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureSandboxBridgeAssertion;
+use App\Http\Middleware\EnsureSandboxHandoffAccess;
 use App\Http\Middleware\EnsureSessionNotExpired;
 use App\Http\Middleware\SecurityHeaders;
 use App\Services\Gateway\GatewayException;
@@ -31,6 +33,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('portal')
                 ->name('portal.')
                 ->group(base_path('routes/portal.php'));
+
+            Route::middleware('sandbox.bridge-assertion')
+                ->prefix('internal/sso')
+                ->name('internal.sso.')
+                ->group(base_path('routes/internal.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -43,7 +50,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'internal' => EnsureInternalUser::class,
             'portal' => EnsurePortalUser::class,
             'role' => EnsureRole::class,
+            'sandbox.bridge-assertion' => EnsureSandboxBridgeAssertion::class,
+            'sandbox.handoff' => EnsureSandboxHandoffAccess::class,
         ]);
+
+        $middleware->preventRequestForgery(except: ['auth/handoff']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (GatewayException $exception, Request $request) {
