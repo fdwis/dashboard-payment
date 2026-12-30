@@ -6,6 +6,8 @@
     $userRole = $currentUser
         ? ($currentUser->isExternal() ? $currentUser->organization_role : $currentUser->role)
         : null;
+    $showSandboxHandoff = $currentUser
+        && app(\App\Support\SandboxHandoffSwitch::class)->enabledFor($currentUser);
 @endphp
 
 <header class="pc-header">
@@ -27,6 +29,17 @@
 
         <div class="ms-auto">
             <ul class="list-unstyled align-items-center">
+                @if ($showSandboxHandoff)
+                    <li class="pc-h-item">
+                        <form method="POST" action="{{ route('portal.sandbox.handoff') }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-primary" data-sandbox-handoff-button>
+                                <i class="ti ti-device-laptop me-1" aria-hidden="true"></i>Buka Sandbox
+                            </button>
+                        </form>
+                    </li>
+                @endif
+
                 <li class="pc-h-item">
                     <a href="#" class="pc-head-link me-0" data-bs-toggle="offcanvas" data-bs-target="#offcanvas_pc_layout" aria-controls="offcanvas_pc_layout" aria-label="Pengaturan tampilan">
                         <i class="ti ti-settings" aria-hidden="true"></i>

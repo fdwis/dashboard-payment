@@ -8,8 +8,11 @@ use App\Http\Controllers\Portal\NotifyUrlController;
 use App\Http\Controllers\Portal\OAuthClientController;
 use App\Http\Controllers\Portal\OrganizationController;
 use App\Http\Controllers\Portal\ReferralNotifyConfigController;
+use App\Http\Controllers\Portal\SandboxHandoffController;
+use App\Http\Controllers\Portal\SandboxWebhookTestController;
 use App\Http\Controllers\Portal\TransactionDataController;
 use App\Http\Controllers\Portal\WebhookKeyController;
+use App\Http\Middleware\EnsureSandboxWebhookTestAvailable;
 use App\Support\RoleMatrix;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +23,23 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::get('/organization', [OrganizationController::class, 'show'])
     ->middleware('role:'.RoleMatrix::PORTAL_ORGANIZATION_VIEW)
     ->name('organization');
+
+Route::post('/sandbox/handoff', SandboxHandoffController::class)
+    ->middleware('role:'.RoleMatrix::PORTAL_DASHBOARD_VIEW)
+    ->name('sandbox.handoff');
+
+Route::middleware([EnsureSandboxWebhookTestAvailable::class, 'role:'.RoleMatrix::PORTAL_SANDBOX_WEBHOOK_TEST])->group(function () {
+    Route::get('/sandbox/webhook-test', [SandboxWebhookTestController::class, 'index'])
+        ->name('sandbox.webhook-test.index');
+    Route::post('/sandbox/webhook-test', [SandboxWebhookTestController::class, 'submit'])
+        ->name('sandbox.webhook-test.submit');
+    Route::post('/sandbox/webhook-test/payload', [SandboxWebhookTestController::class, 'generatePayload'])
+        ->name('sandbox.webhook-test.payload');
+    Route::post('/sandbox/webhook-test/generate', [SandboxWebhookTestController::class, 'generatePayload'])
+        ->name('sandbox.webhook-test.generate');
+    Route::post('/sandbox/webhook-test/send', [SandboxWebhookTestController::class, 'send'])
+        ->name('sandbox.webhook-test.send');
+});
 
 Route::get('/oauth-client', [OAuthClientController::class, 'show'])
     ->middleware('role:'.RoleMatrix::PORTAL_OAUTH_CLIENT_VIEW)
