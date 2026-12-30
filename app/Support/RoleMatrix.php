@@ -40,6 +40,8 @@ class RoleMatrix
 
     public const ADMIN_AUDIT_LOGS_VIEW = 'admin.audit-logs.view';
 
+    public const ADMIN_SANDBOX_LINKS_MANAGE = 'admin.sandbox-links.manage';
+
     public const PORTAL_DASHBOARD_VIEW = 'portal.dashboard.view';
 
     public const PORTAL_ORGANIZATION_VIEW = 'portal.organization.view';
@@ -70,6 +72,8 @@ class RoleMatrix
 
     public const PORTAL_AUDIT_LOGS_VIEW = 'portal.audit-logs.view';
 
+    public const PORTAL_SANDBOX_WEBHOOK_TEST = 'portal.sandbox-webhook-test';
+
     /**
      * @var list<string>
      */
@@ -89,6 +93,7 @@ class RoleMatrix
         self::ADMIN_NOTIFY_LOGS_RETRY,
         self::ADMIN_DATA_VIEW,
         self::ADMIN_AUDIT_LOGS_VIEW,
+        self::ADMIN_SANDBOX_LINKS_MANAGE,
     ];
 
     /**
@@ -124,6 +129,7 @@ class RoleMatrix
         self::PORTAL_NOTIFY_LOGS_RETRY,
         self::PORTAL_DATA_VIEW,
         self::PORTAL_AUDIT_LOGS_VIEW,
+        self::PORTAL_SANDBOX_WEBHOOK_TEST,
     ];
 
     /**
@@ -142,6 +148,7 @@ class RoleMatrix
         self::PORTAL_NOTIFY_LOGS_RETRY,
         self::PORTAL_DATA_VIEW,
         self::PORTAL_AUDIT_LOGS_VIEW,
+        self::PORTAL_SANDBOX_WEBHOOK_TEST,
     ];
 
     /**

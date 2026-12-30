@@ -11,8 +11,10 @@ use App\Http\Controllers\Admin\OAuthClientController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\ReferralController;
 use App\Http\Controllers\Admin\ReferralNotifyConfigController;
+use App\Http\Controllers\Admin\SandboxLinkController;
 use App\Http\Controllers\Admin\TransactionDataController;
 use App\Http\Controllers\Admin\WebhookKeyController;
+use App\Http\Middleware\EnsureSandboxLinksAvailable;
 use App\Support\RoleMatrix;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +61,11 @@ Route::middleware('role:'.RoleMatrix::ADMIN_INTERNAL_ROLES_MANAGE)->group(functi
     Route::patch('/users/{user}/role', [InternalRoleController::class, 'updateRole'])
         ->whereNumber('user')
         ->name('users.role.update');
+});
+
+Route::middleware([EnsureSandboxLinksAvailable::class, 'role:'.RoleMatrix::ADMIN_SANDBOX_LINKS_MANAGE])->group(function () {
+    Route::get('/sandbox-links', [SandboxLinkController::class, 'index'])->name('sandbox-links.index');
+    Route::post('/sandbox-links', [SandboxLinkController::class, 'store'])->name('sandbox-links.store');
 });
 
 Route::middleware('role:'.RoleMatrix::ADMIN_OAUTH_CLIENTS_MANAGE)->group(function () {

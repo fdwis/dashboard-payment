@@ -94,6 +94,17 @@
         </li>
     @endcanCapability
 
+    @if (\App\Support\SandboxEnvironmentGate::active())
+        @canCapability(\App\Support\RoleMatrix::ADMIN_SANDBOX_LINKS_MANAGE)
+            <li class="pc-item">
+                <a class="pc-link{{ $active('admin.sandbox-links.*') }}" href="{{ route('admin.sandbox-links.index') }}"@if (request()->routeIs('admin.sandbox-links.*')) aria-current="page" @endif>
+                    <span class="pc-micon"><i class="ti ti-plug-connected" aria-hidden="true"></i></span>
+                    <span class="pc-mtext">Sandbox Links</span>
+                </a>
+            </li>
+        @endcanCapability
+    @endif
+
     <li class="pc-item">
         <a class="pc-link{{ $active('account.security') }}" href="{{ route('account.security') }}"@if (request()->routeIs('account.security')) aria-current="page" @endif>
             <span class="pc-micon"><i class="ti ti-shield-check" aria-hidden="true"></i></span>
