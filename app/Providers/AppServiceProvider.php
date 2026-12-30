@@ -3,12 +3,14 @@
 namespace App\Providers;
 
 use App\Auth\GatewayUserProvider;
+use App\Services\Sandbox\SandboxBannerService;
 use App\Support\Migration\DashboardMigrationRepository;
 use App\Support\RoleMatrix;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\MigrationServiceProvider;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -50,6 +52,10 @@ class AppServiceProvider extends ServiceProvider
 
         Blade::if('canCapability', function (string $capability): bool {
             return app(RoleMatrix::class)->allows(auth()->user(), $capability);
+        });
+
+        View::composer('layouts.partials.sandbox-banner', function ($view): void {
+            $view->with('sandboxBanner', app(SandboxBannerService::class)->forCurrentUser());
         });
     }
 }
