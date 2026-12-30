@@ -8,6 +8,20 @@
         <p class="text-muted mb-0">Silakan pilih password baru Anda.</p>
     </div>
 
+    @if (! empty($linkedAccount))
+        <x-alert variant="info" :dismissible="false">
+            Akun ini tertaut ke Portal Production. Silakan ubah password melalui Portal Production.
+        </x-alert>
+        <div class="d-grid mt-3">
+            <a href="{{ route('login') }}" class="btn btn-primary">Kembali ke Login</a>
+        </div>
+    @else
+        @if (! empty($sandboxEnvironment))
+            <x-alert variant="info" :dismissible="false">
+                Akun yang tertaut ke Portal Production harus mengubah password melalui Portal Production. Reset password lokal hanya untuk akun platform sandbox yang tidak tertaut.
+            </x-alert>
+        @endif
+
     <form method="POST" action="{{ route('password.update') }}" novalidate>
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">
@@ -61,4 +75,5 @@
             </button>
         </div>
     </form>
+    @endif
 @endsection

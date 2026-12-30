@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Services\Sandbox\SandboxLinkedAccountPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -23,6 +24,7 @@ class LoginService
         private readonly SessionSecurityService $sessionSecurity,
         private readonly MfaChallengeService $mfaChallenges,
         private readonly AuthRateLimiter $rateLimiter,
+        private readonly SandboxLinkedAccountPolicy $sandboxLinks,
     ) {}
 
     public function attempt(Request $request, string $email, string $password): string
@@ -47,6 +49,8 @@ class LoginService
 
             return self::OUTCOME_FAILED;
         }
+
+        $this->sandboxLinks->ensureEmailVerified($user);
 
         if ($user->email_verified_at === null) {
             $this->attempts->record($email, $user, false, 'email_unverified', $request);

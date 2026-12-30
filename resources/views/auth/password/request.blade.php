@@ -8,6 +8,12 @@
         <a href="{{ route('login') }}" class="link-primary">Kembali ke Login</a>
     </div>
 
+    @if (! empty($sandboxEnvironment))
+        <x-alert variant="info" :dismissible="false">
+            Akun yang tertaut ke Portal Production harus mengubah password melalui Portal Production. Reset password lokal hanya untuk akun platform sandbox yang tidak tertaut.
+        </x-alert>
+    @endif
+
     <form method="POST" action="{{ route('password.email') }}" novalidate>
         @csrf
 

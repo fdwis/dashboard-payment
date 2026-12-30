@@ -4,22 +4,34 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Mail\ResetPasswordMail;
+use App\Models\SsoOutboxEvent;
 use App\Models\User;
 use App\Services\Auth\AuthRateLimiter;
 use App\Services\Auth\SecurityEventService;
 use App\Services\Auth\SessionSecurityService;
+use App\Services\Sandbox\SandboxLinkedAccountPolicy;
+use App\Services\Sandbox\SandboxOutboxDispatcher;
+use App\Services\Sandbox\SandboxOutboxWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Throwable;
 
 class PasswordResetController extends Controller
 {
+    public function __construct(
+        private readonly SandboxLinkedAccountPolicy $sandboxLinks,
+    ) {}
+
     public function requestForm(): View
     {
-        return view('auth.password.request');
+        return view('auth.password.request', [
+            'sandboxEnvironment' => $this->sandboxLinks->isSandboxEnvironment(),
+        ]);
     }
 
     public function sendResetLink(
@@ -46,6 +58,16 @@ class PasswordResetController extends Controller
 
         $user = User::query()->where('email', $email)->first();
 
+        if ($user instanceof User && $this->sandboxLinks->isLinked($user)) {
+            $message = $this->sandboxLinks->passwordChangeMessage();
+
+            return redirect()
+                ->back()
+                ->withInput($request->only('email'))
+                ->with('error', $message)
+                ->withErrors(['email' => $message]);
+        }
+
         if ($user instanceof User && $user->isActive()) {
             $token = Password::broker()->createToken($user);
             $expiresMinutes = max(1, (int) config('auth.passwords.users.expire', 60));
@@ -70,9 +92,19 @@ class PasswordResetController extends Controller
 
     public function resetForm(Request $request, string $token): View
     {
+        $email = trim((string) $request->query('email', ''));
+        $linkedAccount = false;
+
+        if ($email !== '') {
+            $user = User::query()->where('email', $email)->first();
+            $linkedAccount = $user instanceof User && $this->sandboxLinks->isLinked($user);
+        }
+
         return view('auth.password.reset', [
             'token' => $token,
-            'email' => (string) $request->query('email', ''),
+            'email' => $email,
+            'linkedAccount' => $linkedAccount,
+            'sandboxEnvironment' => $this->sandboxLinks->isSandboxEnvironment(),
         ]);
     }
 
@@ -81,6 +113,8 @@ class PasswordResetController extends Controller
         AuthRateLimiter $rateLimiter,
         SessionSecurityService $sessionSecurity,
         SecurityEventService $events,
+        SandboxOutboxWriter $outboxWriter,
+        SandboxOutboxDispatcher $outboxDispatcher,
     ): RedirectResponse {
         $min = max(8, (int) config('dashboard.password.min_length', 8));
         $max = max($min, (int) config('dashboard.password.max_length', 255));
@@ -110,23 +144,55 @@ class PasswordResetController extends Controller
         $email = trim((string) $validated['email']);
         $user = User::query()->where('email', $email)->first();
 
+        if ($user instanceof User && $this->sandboxLinks->isLinked($user)) {
+            $message = $this->sandboxLinks->passwordChangeMessage();
+
+            return redirect()
+                ->back()
+                ->withInput($request->only('email'))
+                ->with('error', $message)
+                ->withErrors(['email' => $message]);
+        }
+
         if (! $user instanceof User || ! $user->isActive() || ! Password::broker()->tokenExists($user, (string) $validated['token'])) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => 'Token reset password tidak valid atau sudah kedaluwarsa.']);
         }
 
-        $user->password = (string) $validated['password'];
-        $user->save();
+        $newPassword = (string) $validated['password'];
 
-        Password::broker()->deleteToken($user);
-        $sessionSecurity->invalidateAllSessions($user);
-        $sessionSecurity->clearRememberToken($user);
+        $outboxEvent = DB::transaction(function () use (
+            $user,
+            $newPassword,
+            $sessionSecurity,
+            $outboxWriter,
+        ): ?SsoOutboxEvent {
+            $user->password = $newPassword;
+            $user->save();
+
+            Password::broker()->deleteToken($user);
+            $sessionSecurity->invalidateAllSessions($user);
+            $sessionSecurity->clearRememberToken($user);
+
+            return $outboxWriter->recordPasswordReset(
+                $user,
+                (string) $user->getRawOriginal('password'),
+            );
+        });
 
         $events->record('auth.password.reset_completed', $user, [
             'account_type' => $user->account_type,
             'organization_role' => $user->organization_role,
         ], $request);
+
+        if ($outboxEvent !== null) {
+            try {
+                $outboxDispatcher->dispatch($outboxEvent);
+            } catch (Throwable) {
+                // Event tetap pending untuk diproses worker/drain.
+            }
+        }
 
         return redirect()
             ->route('login')

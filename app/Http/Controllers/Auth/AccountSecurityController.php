@@ -12,15 +12,24 @@ use App\Services\Auth\SecurityEventService;
 use App\Services\Auth\SessionSecurityService;
 use App\Services\Gateway\GatewayException;
 use App\Services\Portal\PortalOrganizationService;
+use App\Services\Sandbox\SandboxLinkedAccountPolicy;
+use App\Services\Sandbox\SandboxOutboxDispatcher;
+use App\Services\Sandbox\SandboxOutboxWriter;
 use App\Support\AccountHome;
 use App\Support\GatewayPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Throwable;
 
 class AccountSecurityController extends Controller
 {
+    public function __construct(
+        private readonly SandboxLinkedAccountPolicy $sandboxLinks,
+    ) {}
+
     public function show(
         Request $request,
         AccountHome $accountHome,
@@ -45,11 +54,15 @@ class AccountSecurityController extends Controller
             }
         }
 
+        $sandboxLinked = $this->sandboxLinks->isLinked($user);
+
         return view('auth.account-security', [
             'user' => $user,
             'pendingEmailChange' => $pendingEmailChange,
             'homePath' => $accountHome->pathFor($user),
             'organizationName' => is_string($organizationName) && trim($organizationName) !== '' ? $organizationName : null,
+            'sandboxLinked' => $sandboxLinked,
+            'sandboxPasswordMessage' => $sandboxLinked ? $this->sandboxLinks->passwordChangeMessage() : null,
         ]);
     }
 
@@ -57,11 +70,31 @@ class AccountSecurityController extends Controller
         UpdatePasswordRequest $request,
         SessionSecurityService $sessionSecurity,
         SecurityEventService $events,
+        SandboxOutboxWriter $outboxWriter,
+        SandboxOutboxDispatcher $outboxDispatcher,
     ): RedirectResponse {
         $user = $request->user();
 
-        $user->password = (string) $request->validated('password');
-        $user->save();
+        if ($this->sandboxLinks->isLinked($user)) {
+            $message = $this->sandboxLinks->passwordChangeMessage();
+
+            return redirect()
+                ->route('account.security')
+                ->with('error', $message)
+                ->withErrors(['password' => $message]);
+        }
+
+        $newPassword = (string) $request->validated('password');
+
+        $outboxEvent = DB::transaction(function () use ($user, $newPassword, $outboxWriter) {
+            $user->password = $newPassword;
+            $user->save();
+
+            return $outboxWriter->recordPasswordChanged(
+                $user,
+                (string) $user->getRawOriginal('password'),
+            );
+        });
 
         $request->session()->regenerate();
         $sessionSecurity->invalidateOtherSessions($user, $request->session()->getId());
@@ -71,6 +104,14 @@ class AccountSecurityController extends Controller
             'account_type' => $user->account_type,
             'organization_role' => $user->organization_role,
         ], $request);
+
+        if ($outboxEvent !== null) {
+            try {
+                $outboxDispatcher->dispatch($outboxEvent);
+            } catch (Throwable) {
+                // Event tetap pending untuk diproses worker/drain.
+            }
+        }
 
         return redirect()
             ->route('account.security')

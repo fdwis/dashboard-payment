@@ -34,62 +34,69 @@
     <div class="card mb-3">
         <div class="card-body">
             <h2 class="h5 mb-1">Ubah Password</h2>
-            <p class="text-muted mb-4">Setelah password diubah, sesi lain akan dikeluarkan.</p>
 
-            <form method="POST" action="{{ route('account.password.update') }}" novalidate
-                  data-confirm="Setelah password diubah, sesi lain akan dikeluarkan dari akun Anda."
-                  data-confirm-title="Ubah password?"
-                  data-confirm-confirm-label="Simpan Password"
-                  data-confirm-variant="primary">
-                @csrf
-                @method('PUT')
+            @if (! empty($sandboxLinked))
+                <x-alert variant="info" :dismissible="false">
+                    {{ $sandboxPasswordMessage }}
+                </x-alert>
+            @else
+                <p class="text-muted mb-4">Setelah password diubah, sesi lain akan dikeluarkan.</p>
 
-                <div class="mb-3">
-                    <label for="current_password" class="form-label">Password Saat Ini</label>
-                    <input
-                        id="current_password"
-                        name="current_password"
-                        type="password"
-                        autocomplete="current-password"
-                        required
-                        class="form-control @error('current_password') is-invalid @enderror"
-                        @error('current_password') aria-describedby="current_password-error" @enderror
-                    >
-                    <x-form-error name="current_password" />
-                </div>
+                <form method="POST" action="{{ route('account.password.update') }}" novalidate
+                      data-confirm="Setelah password diubah, sesi lain akan dikeluarkan dari akun Anda."
+                      data-confirm-title="Ubah password?"
+                      data-confirm-confirm-label="Simpan Password"
+                      data-confirm-variant="primary">
+                    @csrf
+                    @method('PUT')
 
-                <div class="mb-3">
-                    <label for="password" class="form-label">Password Baru</label>
-                    <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        autocomplete="new-password"
-                        required
-                        minlength="{{ (int) config('dashboard.password.min_length', 8) }}"
-                        maxlength="{{ (int) config('dashboard.password.max_length', 255) }}"
-                        class="form-control @error('password') is-invalid @enderror"
-                        @error('password') aria-describedby="password-error" @enderror
-                    >
-                    <x-form-error name="password" />
-                </div>
+                    <div class="mb-3">
+                        <label for="current_password" class="form-label">Password Saat Ini</label>
+                        <input
+                            id="current_password"
+                            name="current_password"
+                            type="password"
+                            autocomplete="current-password"
+                            required
+                            class="form-control @error('current_password') is-invalid @enderror"
+                            @error('current_password') aria-describedby="current_password-error" @enderror
+                        >
+                        <x-form-error name="current_password" />
+                    </div>
 
-                <div class="mb-4">
-                    <label for="password_confirmation" class="form-label">Konfirmasi Password Baru</label>
-                    <input
-                        id="password_confirmation"
-                        name="password_confirmation"
-                        type="password"
-                        autocomplete="new-password"
-                        required
-                        class="form-control"
-                    >
-                </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password Baru</label>
+                        <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            autocomplete="new-password"
+                            required
+                            minlength="{{ (int) config('dashboard.password.min_length', 8) }}"
+                            maxlength="{{ (int) config('dashboard.password.max_length', 255) }}"
+                            class="form-control @error('password') is-invalid @enderror"
+                            @error('password') aria-describedby="password-error" @enderror
+                        >
+                        <x-form-error name="password" />
+                    </div>
 
-                <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan…">
-                    Simpan Password
-                </button>
-            </form>
+                    <div class="mb-4">
+                        <label for="password_confirmation" class="form-label">Konfirmasi Password Baru</label>
+                        <input
+                            id="password_confirmation"
+                            name="password_confirmation"
+                            type="password"
+                            autocomplete="new-password"
+                            required
+                            class="form-control"
+                        >
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" data-loading-label="Menyimpan…">
+                        Simpan Password
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
 

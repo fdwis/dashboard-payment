@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\Auth\SecurityEventService;
 use App\Services\Auth\SessionSecurityService;
+use App\Services\Sandbox\SandboxOutboxDispatcher;
+use App\Services\Sandbox\SandboxOutboxWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use Throwable;
 
 class LogoutController extends Controller
 {
@@ -15,6 +19,8 @@ class LogoutController extends Controller
         Request $request,
         SessionSecurityService $sessionSecurity,
         SecurityEventService $events,
+        SandboxOutboxWriter $outboxWriter,
+        SandboxOutboxDispatcher $outboxDispatcher,
     ): RedirectResponse {
         $user = $request->user();
 
@@ -28,6 +34,18 @@ class LogoutController extends Controller
 
         $sessionSecurity->logoutCurrent($request);
         Cookie::queue(Cookie::forget((string) config('session.cookie')));
+
+        if ($user instanceof User) {
+            try {
+                $outboxEvent = $outboxWriter->recordLogout($user);
+
+                if ($outboxEvent !== null) {
+                    $outboxDispatcher->deliverEvent((int) $outboxEvent->id);
+                }
+            } catch (Throwable) {
+                // Logout production tetap sukses; event pending/siap retry oleh worker.
+            }
+        }
 
         return redirect()
             ->route('login')
