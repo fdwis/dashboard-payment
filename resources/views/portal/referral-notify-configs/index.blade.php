@@ -12,6 +12,7 @@
         $user = auth()->user();
         $canManage = $matrix->allows($user, \App\Support\RoleMatrix::PORTAL_REFERRAL_NOTIFY_CONFIG_MANAGE);
         $canManageKeys = $matrix->allows($user, \App\Support\RoleMatrix::PORTAL_WEBHOOK_KEYS_MANAGE);
+        $referralParentLabel = \App\Support\UiValue::referralParentLabel($referralClientContext ?? [], 'Belum diatur');
     @endphp
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -27,6 +28,22 @@
     @unless ($canManage)
         <x-readonly-notice>Anda hanya dapat membaca konfigurasi referral notify. Perubahan konfigurasi dan URL hanya dapat dilakukan Owner atau Admin.</x-readonly-notice>
     @endunless
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Konteks Referral Parent</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Referral Parent</dt>
+                <dd class="col-sm-9"><x-ui-value :value="$referralParentLabel" fallback="Belum diatur" /></dd>
+                <dt class="col-sm-3">URL Induk</dt>
+                <dd class="col-sm-9 text-break"><x-ui-value :value="data_get($referralClientContext, 'url_notify')" fallback="Belum diatur" /></dd>
+                @if (! empty(data_get($referralClientContext, 'url_approval_status')))
+                    <dt class="col-sm-3">Status Approval URL</dt>
+                    <dd class="col-sm-9"><x-ui-value :value="data_get($referralClientContext, 'url_approval_status')" type="badge" /></dd>
+                @endif
+            </dl>
+        </div>
+    </div>
 
     <x-filter-card :action="route('portal.referral-notify-configs.index')" :reset-url="route('portal.referral-notify-configs.index')">
         <div class="col-12 col-md-3">

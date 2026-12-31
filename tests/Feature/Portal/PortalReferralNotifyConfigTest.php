@@ -85,6 +85,83 @@ test('member can read referral notify configs but cannot mutate', function () {
         && $request->url() === 'http://gateway.test/api/portal/payment-types'))->toBeTrue();
 });
 
+test('referral notify config index shows referral parent url from organization profile', function () {
+    $recorded = [];
+    Http::fake(function (ClientRequest $request) use (&$recorded) {
+        $recorded[] = $request;
+
+        if ($request->method() === 'GET' && str_ends_with($request->url(), '/api/portal/organization')) {
+            return Http::response(['data' => [
+                'id' => 10,
+                'name' => 'Tenant Org',
+                'client_name' => 'Referral Parent Org',
+                'code_referal' => '777777',
+                'status' => 'active',
+                'oauth_client_id' => 'client-10',
+                'referal_client_id' => 1,
+                'url_notify' => 'https://parent.example.test/hook',
+                'url_approval_status' => 'approved',
+            ]], 200);
+        }
+
+        if (str_ends_with($request->url(), '/api/portal/payment-types')) {
+            return Http::response(['data' => []], 200);
+        }
+
+        return Http::response([
+            'data' => [],
+            'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 0],
+        ], 200);
+    });
+    $this->actingAsPortalUser('owner', 10);
+
+    $response = $this->get('/portal/referral-notify-configs')->assertOk();
+
+    $response->assertSee('Konteks Referral Parent')
+        ->assertSee('Referral Parent Org')
+        ->assertSee('https://parent.example.test/hook')
+        ->assertSee('Disetujui')
+        ->assertSeeInOrder(['URL Induk', 'https://parent.example.test/hook']);
+
+    $organizationRequests = collect($recorded)->filter(
+        fn (ClientRequest $request): bool => $request->method() === 'GET'
+            && str_ends_with($request->url(), '/api/portal/organization'),
+    );
+
+    expect($organizationRequests)->toHaveCount(1);
+});
+
+test('referral notify config index shows fallback when referral parent url is not configured', function () {
+    Http::fake(function (ClientRequest $request) {
+        if (str_ends_with($request->url(), '/api/portal/organization')) {
+            return Http::response(['data' => [
+                'id' => 10,
+                'name' => 'Tenant Org',
+                'status' => 'active',
+                'referal_client_id' => 1,
+                'url_notify' => null,
+                'url_approval_status' => 'not_configured',
+            ]], 200);
+        }
+
+        if (str_ends_with($request->url(), '/api/portal/payment-types')) {
+            return Http::response(['data' => []], 200);
+        }
+
+        return Http::response([
+            'data' => [],
+            'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 0],
+        ], 200);
+    });
+    $this->actingAsPortalUser('member', 10);
+
+    $response = $this->get('/portal/referral-notify-configs')->assertOk();
+
+    $response->assertSee('Konteks Referral Parent')
+        ->assertSeeInOrder(['URL Induk', 'Belum diatur'])
+        ->assertSee('Belum diatur');
+});
+
 test('owner and admin manage referral notify configs urls and parent url', function () {
     $recorded = [];
     Http::fake(function (ClientRequest $request) use (&$recorded) {
@@ -98,6 +175,8 @@ test('owner and admin manage referral notify configs urls and parent url', funct
                 'status' => 'active',
                 'oauth_client_id' => 'client-10',
                 'referal_client_id' => 1,
+                'url_notify' => 'https://parent.example.test/hook',
+                'url_approval_status' => 'approved',
             ]], 200);
         }
 
@@ -162,6 +241,7 @@ test('owner and admin manage referral notify configs urls and parent url', funct
     $detail->assertSee('&lt;b&gt;Config A&lt;/b&gt;', false);
     $detail->assertDontSee('<b>Config A</b>', false);
     $detail->assertSee('https://child.example.test/hook');
+    $detail->assertSee('value="https://parent.example.test/hook"', false);
     $detail->assertSee('URL Induk (Fallback)');
     $detail->assertSee('fallback', false);
     $detail->assertSee(route('portal.referral-notify-configs.update', 8));

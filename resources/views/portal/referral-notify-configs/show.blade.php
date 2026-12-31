@@ -154,7 +154,7 @@
                         @method('PUT')
                         <div class="mb-3">
                             <label for="parent_url" class="form-label">URL Induk</label>
-                            <input id="parent_url" name="url" type="url" value="{{ old('url') }}" required maxlength="255"
+                            <input id="parent_url" name="url" type="url" value="{{ old('url', data_get($referralClientContext, 'url_notify')) }}" required maxlength="255"
                                    class="form-control @error('url') is-invalid @enderror"
                                    @error('url') aria-describedby="url-error" @enderror>
                             <x-form-error name="url" />

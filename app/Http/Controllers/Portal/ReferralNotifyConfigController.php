@@ -123,7 +123,7 @@ class ReferralNotifyConfigController extends Controller
     }
 
     /**
-     * @return array{client_name: mixed, client_id: mixed, code_referal: mixed}
+     * @return array{client_name: mixed, client_id: mixed, code_referal: mixed, url_notify: mixed, url_approval_status: mixed}
      */
     private function referralClientContext(User $actor): array
     {
@@ -137,6 +137,8 @@ class ReferralNotifyConfigController extends Controller
             'client_name' => $this->payload->pick($organizationData, ['client_name', 'oauth_client.name', 'oauth_client_name', 'name']),
             'client_id' => $this->payload->pick($organizationData, ['oauth_client_id', 'client_id']),
             'code_referal' => $this->payload->pick($organizationData, ['code_referal', 'referral_code']),
+            'url_notify' => $this->payload->pick($organizationData, ['url_notify', 'referral_parent.url_notify', 'referal_client.url_notify']),
+            'url_approval_status' => $this->payload->pick($organizationData, ['url_approval_status', 'referral_parent.url_approval_status', 'referal_client.url_approval_status']),
         ];
     }
 
