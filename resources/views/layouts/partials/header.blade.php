@@ -40,6 +40,43 @@
                     </li>
                 @endif
 
+                @if (! empty($sandboxBanner))
+                    <li class="dropdown pc-h-item">
+                        <button type="button" class="badge rounded-pill bg-orange-500 text-dark border-0 px-3 py-2 d-inline-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Informasi lingkungan sandbox" data-sandbox-environment-toggle>
+                            <i class="ti ti-flask fs-6" aria-hidden="true"></i>
+                            <span>SANDBOX</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-user-profile dropdown-menu-end pc-h-dropdown" data-sandbox-banner role="status" aria-live="polite">
+                            <div class="dropdown-header">
+                                <h5 class="m-0">Lingkungan Sandbox</h5>
+                            </div>
+                            <div class="dropdown-body">
+                                <p class="mb-2 small">Anda berada di <strong>Portal Sandbox</strong>. Data sandbox dapat direset sewaktu-waktu.</p>
+
+                                @if (! empty($sandboxBanner['unavailable']))
+                                    <p class="mb-0 small text-muted">Informasi reset terakhir belum dapat dimuat.</p>
+                                @elseif (! empty($sandboxBanner['last_reset_at']))
+                                    <p class="mb-1 small text-muted">
+                                        Reset terakhir:
+                                        <time datetime="{{ $sandboxBanner['last_reset_at'] }}" title="{{ $sandboxBanner['last_reset_at'] }}">
+                                            {{ \App\Support\UiValue::datetime($sandboxBanner['last_reset_at'], 'Belum tersedia') }}
+                                        </time>
+                                    </p>
+                                    <p class="mb-0 small text-muted">
+                                        @if (! empty($sandboxBanner['last_reset_reason']))
+                                            {{ $sandboxBanner['last_reset_reason'] }}
+                                        @else
+                                            Belum ada alasan reset.
+                                        @endif
+                                    </p>
+                                @else
+                                    <p class="mb-0 small text-muted">Belum ada riwayat reset sandbox.</p>
+                                @endif
+                            </div>
+                        </div>
+                    </li>
+                @endif
+
                 <li class="pc-h-item">
                     <a href="#" class="pc-head-link me-0" data-bs-toggle="offcanvas" data-bs-target="#offcanvas_pc_layout" aria-controls="offcanvas_pc_layout" aria-label="Pengaturan tampilan">
                         <i class="ti ti-settings" aria-hidden="true"></i>

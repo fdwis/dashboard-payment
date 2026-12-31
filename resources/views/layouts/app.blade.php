@@ -17,7 +17,6 @@
 
     @include('layouts.partials.sidebar')
     @include('layouts.partials.header')
-    @include('layouts.partials.sandbox-banner')
 
     <div class="pc-container">
         <div class="pc-content">

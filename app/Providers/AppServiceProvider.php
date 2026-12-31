@@ -54,7 +54,7 @@ class AppServiceProvider extends ServiceProvider
             return app(RoleMatrix::class)->allows(auth()->user(), $capability);
         });
 
-        View::composer('layouts.partials.sandbox-banner', function ($view): void {
+        View::composer('layouts.partials.header', function ($view): void {
             $view->with('sandboxBanner', app(SandboxBannerService::class)->forCurrentUser());
         });
     }

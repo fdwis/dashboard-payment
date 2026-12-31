@@ -98,7 +98,7 @@
         @canCapability(\App\Support\RoleMatrix::ADMIN_SANDBOX_LINKS_MANAGE)
             <li class="pc-item">
                 <a class="pc-link{{ $active('admin.sandbox-links.*') }}" href="{{ route('admin.sandbox-links.index') }}"@if (request()->routeIs('admin.sandbox-links.*')) aria-current="page" @endif>
-                    <span class="pc-micon"><i class="ti ti-plug-connected" aria-hidden="true"></i></span>
+                    <span class="pc-micon"><i class="ti ti-plug" aria-hidden="true"></i></span>
                     <span class="pc-mtext">Sandbox Links</span>
                 </a>
             </li>

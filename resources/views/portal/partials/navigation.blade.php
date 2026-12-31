@@ -52,7 +52,7 @@
         @canCapability(\App\Support\RoleMatrix::PORTAL_SANDBOX_WEBHOOK_TEST)
             <li class="pc-item">
                 <a class="pc-link{{ $active('portal.sandbox.webhook-test.*') }}" href="{{ route('portal.sandbox.webhook-test.index') }}"@if (request()->routeIs('portal.sandbox.webhook-test.*')) aria-current="page" @endif>
-                    <span class="pc-micon"><i class="ti ti-webhook" aria-hidden="true"></i></span>
+                    <span class="pc-micon"><i class="ti ti-test-pipe" aria-hidden="true"></i></span>
                     <span class="pc-mtext">Webhook Test</span>
                 </a>
             </li>
