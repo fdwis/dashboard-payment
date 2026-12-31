@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Support\RoleMatrix;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\UsesGatewayDatabase;
 
@@ -176,7 +177,47 @@ test('security headers are added to responses', function () {
     expect($csp)->toContain("frame-ancestors 'none'");
     expect($csp)->toContain("object-src 'none'");
     expect($csp)->toContain("base-uri 'self'");
+    expect($csp)->toContain("form-action 'self'; frame-ancestors 'none'");
 });
+
+test('security headers allow the handoff origin in form-action', function (string $url, string $expectedOrigin): void {
+    Route::get('/_test/csp-form-action', function (Request $request) use ($url) {
+        $request->attributes->set('dashboard.csp_form_action_url', $url);
+
+        return 'ok';
+    });
+
+    $response = $this->get('/_test/csp-form-action');
+
+    $response->assertOk();
+
+    expect((string) $response->headers->get('Content-Security-Policy'))
+        ->toContain("form-action 'self' ".$expectedOrigin."; frame-ancestors 'none'");
+})->with([
+    'https default port' => ['https://sandbox-portal.example/auth/handoff', 'https://sandbox-portal.example'],
+    'http explicit port' => ['http://dashboard-payment-sandbox.test:8080/auth/handoff', 'http://dashboard-payment-sandbox.test:8080'],
+]);
+
+test('security headers ignore invalid handoff form-action urls', function (string $url): void {
+    Route::get('/_test/csp-form-action', function (Request $request) use ($url) {
+        $request->attributes->set('dashboard.csp_form_action_url', $url);
+
+        return 'ok';
+    });
+
+    $response = $this->get('/_test/csp-form-action');
+
+    $response->assertOk();
+
+    expect((string) $response->headers->get('Content-Security-Policy'))
+        ->toContain("form-action 'self'; frame-ancestors 'none'")
+        ->not->toContain('sandbox-portal');
+})->with([
+    'javascript scheme' => ['javascript:alert(1)'],
+    'missing host' => ['https:///auth/handoff'],
+    'host with directive injection' => ['https://sandbox-portal.example; script-src *'],
+    'host with whitespace' => ['https://sandbox portal.example/auth/handoff'],
+]);
 
 test('root route redirects authenticated users by account type and login state', function () {
     $staff = User::factory()->internalAdmin()->create();

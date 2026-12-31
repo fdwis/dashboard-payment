@@ -178,7 +178,9 @@ test('clicking Buka Sandbox prepares handoff via bridge assertion and renders au
 
     $nonce = (string) $response->viewData('cspNonce');
     expect($nonce)->not->toBeEmpty()
-        ->and((string) $response->headers->get('Content-Security-Policy'))->toContain("'nonce-".$nonce."'");
+        ->and((string) $response->headers->get('Content-Security-Policy'))
+        ->toContain("'nonce-".$nonce."'")
+        ->toContain("form-action 'self' https://sandbox-portal.example; frame-ancestors 'none'");
 
     $prepareRequests = sandboxHandoffPrepareRequestsForTest($recorded);
 

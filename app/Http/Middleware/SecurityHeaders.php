@@ -38,10 +38,17 @@ class SecurityHeaders
         $scriptSrc = ["'self'"];
         $styleSrc = ["'self'", "'unsafe-inline'"];
         $connectSrc = ["'self'"];
+        $formAction = ["'self'"];
         $nonce = $request->attributes->get('dashboard.csp_nonce');
 
         if (is_string($nonce) && preg_match('/^[A-Za-z0-9+\/=_-]{16,128}$/', $nonce) === 1) {
             $scriptSrc[] = "'nonce-".$nonce."'";
+        }
+
+        $formActionOrigin = $this->formActionOrigin($request);
+
+        if ($formActionOrigin !== null) {
+            $formAction[] = $formActionOrigin;
         }
 
         $hotFile = public_path('hot');
@@ -73,10 +80,38 @@ class SecurityHeaders
             'connect-src '.implode(' ', array_unique($connectSrc)),
             "object-src 'none'",
             "base-uri 'self'",
-            "form-action 'self'",
+            'form-action '.implode(' ', array_unique($formAction)),
             "frame-ancestors 'none'",
         ];
 
         return implode('; ', $directives);
+    }
+
+    private function formActionOrigin(Request $request): ?string
+    {
+        $url = $request->attributes->get('dashboard.csp_form_action_url');
+
+        if (! is_string($url) || trim($url) === '') {
+            return null;
+        }
+
+        $parts = parse_url(trim($url));
+
+        if (! is_array($parts)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = (string) ($parts['host'] ?? '');
+        $port = $parts['port'] ?? null;
+
+        if (! in_array($scheme, ['http', 'https'], true)
+            || $host === ''
+            || preg_match('/[\x00-\x20\x7f;,\'"]/', $host) === 1
+            || ($port !== null && ($port < 1 || $port > 65535))) {
+            return null;
+        }
+
+        return $scheme.'://'.$host.($port !== null ? ':'.$port : '');
     }
 }

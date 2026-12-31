@@ -45,6 +45,7 @@ class SandboxHandoffController extends Controller
 
         $nonce = Str::random(32);
         $request->attributes->set('dashboard.csp_nonce', $nonce);
+        $request->attributes->set('dashboard.csp_form_action_url', $handoff['handoff_url']);
 
         return view('portal.sandbox-handoff', [
             'handoffUrl' => $handoff['handoff_url'],

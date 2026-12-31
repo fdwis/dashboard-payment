@@ -58,7 +58,7 @@ test('exchanges a valid handoff code into a sandbox session and redirects to the
         'session.same_site' => 'none',
     ]);
 
-    $response = $this->post('/auth/handoff', ['code' => $fixture['code']]);
+    $response = $this->post('https://localhost/auth/handoff', ['code' => $fixture['code']]);
 
     $response->assertRedirect('/portal/dashboard')
         ->assertCookieMissing(auth()->guard('web')->getRecallerName());
@@ -88,6 +88,26 @@ test('exchanges a valid handoff code into a sandbox session and redirects to the
         ->and($cookie->isHttpOnly())->toBeTrue()
         ->and($cookie->getSameSite())->toBe('lax');
 });
+
+test('sets the sandbox session cookie secure flag from the request scheme or secure cookie config', function (bool $https, bool $secureConfig, bool $expectedSecure): void {
+    $user = User::factory()->externalOwner(12)->create();
+    $fixture = createSandboxHandoffExchangeCodeForTest($user);
+
+    config(['session.secure' => $secureConfig]);
+
+    $response = $this->post($https ? 'https://localhost/auth/handoff' : '/auth/handoff', ['code' => $fixture['code']]);
+
+    $response->assertRedirect('/portal/dashboard');
+
+    $cookie = $response->getCookie('sandbox_payment_dashboard_session', false);
+
+    expect($cookie)->not->toBeNull()
+        ->and($cookie->isSecure())->toBe($expectedSecure);
+})->with([
+    'plain http with secure cookies disabled' => [false, false, false],
+    'plain http with secure cookies enabled' => [false, true, true],
+    'https with secure cookies disabled' => [true, false, true],
+]);
 
 test('rejects a consumed handoff code with a generic login redirect', function (): void {
     $user = User::factory()->externalOwner(12)->create();
@@ -187,7 +207,7 @@ test('keeps the sandbox session cookie separate from an existing production sess
         'session.http_only' => false,
     ]);
 
-    $response = $this->post('/auth/handoff', ['code' => $fixture['code']]);
+    $response = $this->post('https://localhost/auth/handoff', ['code' => $fixture['code']]);
 
     $response->assertRedirect('/portal/dashboard')
         ->assertCookieMissing('payment_dashboard_session');

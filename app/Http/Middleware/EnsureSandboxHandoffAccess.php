@@ -24,7 +24,7 @@ class EnsureSandboxHandoffAccess
 
         config([
             'session.domain' => null,
-            'session.secure' => true,
+            'session.secure' => $request->isSecure() || (bool) config('session.secure'),
             'session.http_only' => true,
             'session.same_site' => in_array($sameSite, ['lax', 'strict'], true) ? $sameSite : 'lax',
         ]);
